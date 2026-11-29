@@ -5,7 +5,8 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsObject, IsOptional, IsString, Lengt
 import { AuthUser } from '../common/auth-user';
 import { CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
 import { CountryService } from '../common/country/country.service';
-import { HomeQueryDto } from './dto/home.dto';
+import { ForYouQueryDto, HomeQueryDto } from './dto/home.dto';
+import { ForYouService } from './for-you.service';
 import { HomeService } from './home.service';
 
 @ApiTags('Home')
@@ -15,7 +16,14 @@ export class HomeController {
   constructor(
     private readonly home: HomeService,
     private readonly countries: CountryService,
+    private readonly forYou: ForYouService,
   ) {}
+
+  /** The endless "For you" list on the home page, a page at a time. Personal with a token, popular for guests. */
+  @Public() @Get('home/for-you')
+  async forYouPage(@Query() q: ForYouQueryDto, @CurrentUser() user?: AuthUser, @Headers('x-country') country?: string) {
+    return this.forYou.page(await this.countries.resolve(country), user?.id, q);
+  }
 
   /** Works for guests. With a token it adds "Recently viewed" and "Recommended". With lat/lng it adds "Nearby sellers". */
   @Public() @Get('home')

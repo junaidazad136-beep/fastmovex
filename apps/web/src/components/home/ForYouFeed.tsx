@@ -1,0 +1,244 @@
+'use client';
+
+import { ArrowUp, CheckCircle2, LayoutGrid, RefreshCw, Sparkles, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '@/lib/api/client';
+import type { ProductCard as Card } from '@/lib/api/types';
+import { useT } from '@/lib/i18n/client';
+import { useSession } from '@/lib/state/session';
+import { useShop } from '@/lib/state/shop';
+import { paths, pick } from '@/lib/urls';
+import { ProductCard } from '../product/ProductCard';
+
+type Reason = { kind: 'viewed' | 'wishlist' | 'bought'; category: { name: string; nameAr: string | null } } | { kind: 'deal' | 'popular' | 'new' | 'category' };
+type Item = Card & { reason: Reason };
+interface Chip { slug: string; name: string; nameAr: string | null }
+interface Page { items: Item[]; page: number; hasMore: boolean; personal: boolean; chips?: Chip[] }
+interface Saved { chip: string; items: Item[]; page: number; hasMore: boolean; personal: boolean; chips: Chip[]; y: number; at: number; who: string }
+
+const KEY = 'fmx_for_you';
+const LIMIT = 20;
+/** a full-width tile after every this many cards, so the feed does not feel like one long grid */
+const TILE_EVERY = 12;
+
+/**
+ * "For you": an endless grid at the bottom of the home page. The next page loads before you reach the end;
+ * chips narrow it to a category; each card says why it is there. Coming back from a product puts you where you were.
+ */
+export function ForYouFeed() {
+  const t = useT();
+  const l = t.locale;
+  const { status, user } = useSession();
+  const { market } = useShop();
+  const who = status === 'user' ? (user?.id ?? 'user') : 'guest';
+  const [chip, setChip] = useState('');
+  const [chips, setChips] = useState<Chip[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [personal, setPersonal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [showTop, setShowTop] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const top = useRef<HTMLElement>(null);
+  const state = useRef({ chip, items, page, hasMore, personal, chips, who });
+  state.current = { chip, items, page, hasMore, personal, chips, who };
+
+  const load = useCallback(async (nextPage: number, forChip: string, replace = false) => {
+    if (busy.current) return;
+    busy.current = true;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const qs = new URLSearchParams({ page: String(nextPage), limit: String(LIMIT) });
+      if (forChip) qs.set('category', forChip);
+      const r = await api<Page>(`/home/for-you?${qs}`, { auth: 'optional' });
+      setItems((x) => {
+        const have = new Set(replace ? [] : x.map((i) => i.id));
+        return [...(replace ? [] : x), ...r.items.filter((i) => !have.has(i.id))];
+      });
+      setPage(r.page);
+      setHasMore(r.hasMore);
+      if (r.chips) { setChips(r.chips); setPersonal(r.personal); }
+    } catch {
+      setFailed(true);
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  }, []);
+
+  // first page (or what was on screen before opening a product)
+  useEffect(() => {
+    if (status === 'loading') return;
+    let saved: Saved | null = null;
+    try { saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Saved | null; } catch { /* private mode */ }
+    if (saved && saved.who === who && Date.now() - saved.at < 15 * 60_000 && saved.items.length) {
+      setChip(saved.chip); setChips(saved.chips); setItems(saved.items); setPage(saved.page); setHasMore(saved.hasMore); setPersonal(saved.personal);
+      const y = saved.y;
+      // once now, and again when the photos above have taken their space
+      const go = () => window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+      requestAnimationFrame(() => requestAnimationFrame(go));
+      setTimeout(go, 400);
+      setTimeout(go, 1000);
+      try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
+      return;
+    }
+    setItems([]); setPage(0); setHasMore(true); setChip('');
+    void load(1, '', true);
+  }, [status, who, load]);
+
+  // remember the feed when leaving for a product, so "back" returns to the same card
+  useEffect(() => {
+    const save = () => {
+      const s = state.current;
+      if (!s.items.length) return;
+      const data: Saved = { chip: s.chip, items: s.items.slice(0, 200), page: s.page, hasMore: s.hasMore, personal: s.personal, chips: s.chips, y: window.scrollY, at: Date.now(), who: s.who };
+      try { sessionStorage.setItem(KEY, JSON.stringify(data)); } catch { /* full or private */ }
+    };
+    const onClick = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('[data-testid="for-you"] a')) save(); };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('pagehide', save);
+    return () => { document.removeEventListener('click', onClick, true); window.removeEventListener('pagehide', save); };
+  }, []);
+
+  // the next page starts loading well before the last card is on screen
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasMore || failed || page === 0) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && !busy.current) void load(state.current.page + 1, state.current.chip);
+    }, { rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, failed, page, load]);
+
+  // "back to top" once the shopper is deep in the feed
+  useEffect(() => {
+    const onScroll = () => {
+      const s = top.current;
+      setShowTop(!!s && window.scrollY > s.offsetTop + window.innerHeight * 1.5);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const pickChip = (slug: string) => {
+    if (slug === chip) return;
+    setChip(slug);
+    setItems([]); setPage(0); setHasMore(true);
+    void load(1, slug, true);
+    const s = top.current;
+    if (s && s.getBoundingClientRect().top < 0) window.scrollTo({ top: s.offsetTop - 70, behavior: 'smooth' });
+  };
+
+  const note = (r: Reason) => {
+    switch (r.kind) {
+      case 'viewed': return t('home.fyViewed', { cat: pick(l, r.category.name, r.category.nameAr) });
+      case 'wishlist': return t('home.fyWishlist', { cat: pick(l, r.category.name, r.category.nameAr) });
+      case 'bought': return t('home.fyBought', { cat: pick(l, r.category.name, r.category.nameAr) });
+      case 'deal': return t('home.fyDeal');
+      case 'popular': return t('home.fyPopular');
+      case 'new': return t('home.fyNew');
+      default: return null;
+    }
+  };
+
+  if (!loading && !failed && page > 0 && items.length === 0 && !chip) return null; // nothing to show at all
+  const title = t('home.forYou');
+  const tiles = [
+    { href: paths.offers(l), Icon: Zap, title: t('home.fyTileDeals'), text: t('home.fyTileDealsText'), cls: 'from-[#ff5a3c] to-[#d9264a]' },
+    { href: `/${l}/categories`, Icon: LayoutGrid, title: t('home.fyTileCats'), text: t('home.fyTileCatsText'), cls: 'from-brand-600 to-[#3b0f8c]' },
+  ];
+
+  return (
+    <section ref={top} className="container-page mt-10 scroll-mt-24" aria-labelledby="for-you-h" data-testid="for-you">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="for-you-h" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink-900 sm:text-2xl">
+            <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-[#ff5a8a] text-white shadow-[0_4px_12px_rgb(109_40_217/0.35)]" aria-hidden><Sparkles className="size-4" /></span>
+            {title}
+          </h2>
+          <p className="mt-1 text-sm text-ink-500">
+            {personal ? t('home.fySubPersonal') : t('home.fySubGuest')}
+            {!personal && status === 'guest' && <> <Link href={paths.login(l, `/${l}`)} className="link font-semibold">{t('home.fySignIn')}</Link></>}
+          </p>
+        </div>
+      </div>
+
+      {chips.length > 0 && (
+        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('home.fyFilter')} data-testid="for-you-chips">
+          {[{ slug: '', name: t('home.fyAll'), nameAr: null }, ...chips].map((c) => {
+            const on = c.slug === chip;
+            return (
+              <button key={c.slug || 'all'} type="button" onClick={() => pickChip(c.slug)} aria-pressed={on}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${on ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'}`}
+                data-testid={`fy-chip-${c.slug || 'all'}`}>
+                {c.slug ? pick(l, c.name, c.nameAr) : c.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5" data-testid="for-you-grid">
+        {items.map((p, i) => {
+          const tile = i > 0 && i % TILE_EVERY === 0 ? tiles[(i / TILE_EVERY - 1) % tiles.length] : null;
+          return (
+            <Fragment key={p.id}>
+              {tile && (
+                <li className="col-span-full">
+                  <Link href={tile.href} className={`feed-in flex items-center gap-4 rounded-2xl bg-gradient-to-r ${tile.cls} p-4 text-white shadow-[0_8px_24px_rgb(0_0_0/0.12)] sm:p-5`} data-testid="for-you-tile">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/20"><tile.Icon className="size-6" aria-hidden /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-base font-extrabold sm:text-lg">{tile.title}</span><span className="block text-sm text-white/85">{tile.text}</span></span>
+                    <span className="hidden rounded-xl bg-white px-4 py-2 text-sm font-bold text-ink-900 sm:block">{t('home.fyGo')}</span>
+                  </Link>
+                </li>
+              )}
+              <li className="feed-in min-w-0" style={{ animationDelay: `${(i % LIMIT) * 30}ms` }}>
+                <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} compact note={note(p.reason)} sizes="(min-width: 1280px) 18vw, (min-width: 768px) 24vw, (min-width: 640px) 31vw, 48vw" />
+              </li>
+            </Fragment>
+          );
+        })}
+        {loading && Array.from({ length: items.length ? 4 : 8 }, (_, i) => (
+          <li key={`s${i}`} aria-hidden className="overflow-hidden rounded-2xl border border-ink-100 bg-white">
+            <div className="skeleton aspect-square rounded-none" />
+            <div className="space-y-2 p-2.5"><div className="skeleton h-3.5 w-11/12" /><div className="skeleton h-3.5 w-2/3" /><div className="skeleton h-5 w-1/2" /><div className="skeleton h-8 w-full" /></div>
+          </li>
+        ))}
+      </ul>
+
+      <div ref={sentinel} aria-hidden className="h-px" />
+      <p className="sr-only" aria-live="polite">{loading ? t('home.fyLoading') : ''}</p>
+
+      {failed && (
+        <div className="mt-4 flex flex-col items-center gap-2 text-center text-sm text-ink-500" role="alert">
+          {t('home.fyError')}
+          <button type="button" onClick={() => void load(page + 1, chip, page === 0)} className="btn-secondary px-4 py-2 text-sm" data-testid="for-you-retry"><RefreshCw className="size-4" aria-hidden />{t('common.retry')}</button>
+        </div>
+      )}
+      {!hasMore && !loading && items.length > 0 && (
+        <div className="mx-auto mt-6 max-w-md rounded-2xl border border-ink-100 bg-white p-6 text-center" data-testid="for-you-end">
+          <CheckCircle2 className="mx-auto size-9 text-success-600" aria-hidden />
+          <p className="mt-2 font-bold text-ink-900">{t('home.fyEnd')}</p>
+          <p className="mt-1 text-sm text-ink-500">{t('home.fyEndText')}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Link href={paths.offers(l)} className="btn-secondary px-4 py-2 text-sm">{t('home.fyTileDeals')}</Link>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="btn-primary px-4 py-2 text-sm"><ArrowUp className="size-4" aria-hidden />{t('home.fyTop')}</button>
+          </div>
+        </div>
+      )}
+      {!loading && chip && items.length === 0 && !failed && <p className="mt-6 text-center text-sm text-ink-500">{t('home.fyEmptyChip')}</p>}
+
+      <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={t('home.fyTop')}
+        className={`fixed end-4 z-30 flex size-11 items-center justify-center rounded-full bg-ink-900 text-white shadow-[0_8px_20px_rgb(0_0_0/0.25)] transition-all duration-200 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-8 ${showTop ? 'opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
+        data-testid="back-to-top" tabIndex={showTop ? 0 : -1}>
+        <ArrowUp className="size-5" aria-hidden />
+      </button>
+    </section>
+  );
+}

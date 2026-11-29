@@ -323,3 +323,7 @@ html[data-theme='dark'] .logo-on-dark { display: block; }
 
 /* An open dialog/sheet: the page behind it must not scroll. */
 html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; overscroll-behavior: none; }
+
+/* "For you" cards come in with a short rise, a few at a time */
+@keyframes feed-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.feed-in { animation: feed-in 360ms cubic-bezier(.2,.7,.2,1) both; }

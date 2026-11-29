@@ -18,7 +18,7 @@ export function compactCount(n: number, locale: string): string {
  * The product card: photo with the discount and a heart, name, rating, old and new price, when it can arrive, and a
  * purple "Add" button. `badge` is a small label on the photo ("Best seller", "Trending"…).
  */
-export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, badge, compact = false }: { p: Card; t: T; minorUnits?: number; priority?: boolean; sizes?: string; badge?: string | null; compact?: boolean }) {
+export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, badge, compact = false, note }: { p: Card; t: T; minorUnits?: number; priority?: boolean; sizes?: string; badge?: string | null; compact?: boolean; note?: string | null }) {
   const locale = t.locale;
   const title = pick(locale, p.title, p.titleAr);
   const { now, was, percent } = effectivePrice(p);
@@ -48,6 +48,10 @@ export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, bad
         </div>
         {!p.inStock && (
           <div className="absolute inset-x-0 bottom-0 bg-ink-900/70 py-1 text-center text-xs font-semibold text-white">{t('product.outOfStock')}</div>
+        )}
+        {/* why this product is here ("You viewed Electronics"), on the photo like Temu / Amazon */}
+        {note && p.inStock && (
+          <span className="pointer-events-none absolute bottom-1.5 start-1.5 max-w-[calc(100%-12px)] truncate rounded-md bg-ink-900/75 px-1.5 py-0.5 text-[10.5px] font-semibold text-white backdrop-blur-sm" data-testid="card-note">{note}</span>
         )}
       </div>
       <div className="flex flex-1 flex-col p-2 pb-2.5 pt-1 @min-[150px]:p-2.5 @min-[150px]:pb-3 @min-[150px]:pt-1.5">

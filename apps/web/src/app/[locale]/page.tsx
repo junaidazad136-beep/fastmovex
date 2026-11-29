@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CategoryTiles, PopularSearches, ProductRail, PromoBanner, StoreRail, ValueProps } from '@/components/home/Sections';
 import { RecentlyViewed } from '@/components/home/RecentlyViewed';
+import { ForYouFeed } from '@/components/home/ForYouFeed';
 import { QuickLinks } from '@/components/home/QuickLinks';
 import { TabbedRail, type RailTab } from '@/components/home/TabbedRail';
 import { RailProducts } from '@/components/home/Sections';
@@ -135,6 +136,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         <Fragment key={i}>{s === 'tabs' ? tabbed : s ? render(s) : null}</Fragment>
       ))}
       <RecentlyViewed />
+      <ForYouFeed />
     </>
   );
 }

@@ -2,11 +2,9 @@ import { X } from 'lucide-react';
 import Link from 'next/link';
 import type { SearchResult } from '@/lib/api/types';
 import type { T } from '@/lib/i18n';
-import { toUrlParams, type ListingQuery } from '@/lib/listing';
-import { ProductGrid } from '../product/ProductCard';
-import { ProductRow } from '../product/ProductRow';
+import { toApiParams, toUrlParams, type ListingQuery } from '@/lib/listing';
 import { QuickChips } from './QuickChips';
-import { ResultsView } from './ResultsView';
+import { InfiniteResults } from './InfiniteResults';
 import { NoResults, SpellingNote } from './SearchHelp';
 import { SearchLogger } from './SearchLogger';
 import { Filters } from './Filters';
@@ -72,16 +70,22 @@ export function Listing({
           <p className="mb-4 rounded-xl bg-sand-50 px-4 py-3 text-sm text-sand-700">{t('search.broadMatch')}</p>
         )}
         {result.items.length ? (
-          <ResultsView
+          <InfiniteResults
+            initial={result.items}
+            params={toApiParams(query, minorUnits)}
+            page={result.page}
+            pageCount={result.pageCount}
+            total={result.total}
+            minorUnits={minorUnits}
             count={<p className="text-[12.5px] text-ink-500" data-testid="result-count-phone"><b className="font-semibold text-ink-900">{t.plural('search.count', result.total)}</b>{query.q ? <> · <bdi>{t.locale === 'ar' ? `«${query.q}»` : `“${query.q}”`}</bdi></> : null}</p>}
-            list={<ul className="space-y-2.5">{result.items.map((p, i) => <li key={p.id}><ProductRow p={p} t={t} minorUnits={minorUnits} priority={i < 3} /></li>)}</ul>}
-            grid={<ProductGrid items={result.items} t={t} minorUnits={minorUnits} priorityCount={4} />}
+            also={query.category || fixed.includes('category') ? undefined : result.facets.categories.slice(0, 3).map((c) => ({ label: t.locale === 'ar' ? c.nameAr : c.name, href: url(basePath, { ...query, category: c.slug, page: 1 }, fixed) }))}
           />
         ) : (
           <NoResults t={t} help={result.noResults} minorUnits={minorUnits} />
         )}
+        {/* the numbered pages stay for search engines and keyboards; shoppers just keep scrolling */}
         {result.pageCount > 1 && (
-          <nav className="mt-10 flex items-center justify-center gap-2" aria-label={t('common.page', { page: result.page, pages: result.pageCount })}>
+          <nav className="sr-only mt-10 flex items-center justify-center gap-2 focus-within:not-sr-only" data-testid="pager" aria-label={t('common.page', { page: result.page, pages: result.pageCount })}>
             {result.page > 1 && <Link rel="prev" href={url(basePath, { ...query, page: result.page - 1 }, fixed)} className="btn-secondary">{t('common.previous')}</Link>}
             <span className="tabular px-3 text-sm text-ink-500">{t('common.page', { page: result.page, pages: result.pageCount })}</span>
             {result.page < result.pageCount && <Link rel="next" href={url(basePath, { ...query, page: result.page + 1 }, fixed)} className="btn-secondary">{t('common.next')}</Link>}
