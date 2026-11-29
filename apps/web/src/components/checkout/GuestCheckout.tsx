@@ -24,6 +24,7 @@ import { PENDING_ORDER_KEY, PENDING_TOKEN_KEY } from './Checkout';
 import { COD_REASONS, codAvailability, codErrorMessage, GuestPhoneCheck } from './cod';
 import { useMoney } from '@/lib/state/shop';
 import { PayBar } from './PayBar';
+import { CheckoutSteps, SummaryFold } from './Steps';
 import { PolicyLinks } from '../content/PolicyLinks';
 import { haptic } from '@/lib/haptics';
 import { startNav } from '@/components/layout/NavProgress';
@@ -223,9 +224,14 @@ export function GuestCheckout() {
         <Link href={paths.login(l, paths.checkout(l))} className="btn-secondary px-3 py-1.5" data-testid="guest-sign-in">{t('auth.signIn')}</Link>
       </div>
 
+      <CheckoutSteps steps={[
+        { key: 'address', label: t('checkout.stepAddress'), done: [...required].every((k) => String((f as unknown as Record<string, unknown>)[k] ?? '').trim() !== ''), target: '#gc-details-box' },
+        ...(slots.data?.enabled ? [{ key: 'time', label: t('checkout.stepTime'), done: !!slot || !slots.data.required, target: '[data-testid="slot-picker"]' }] : []),
+        { key: 'pay', label: t('checkout.stepPay'), done: !!method, target: '#gc-pay-box' },
+      ]} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="space-y-5">
-          <section className="card p-5" aria-labelledby="gc-details-h">
+          <section id="gc-details-box" className="card scroll-mt-40 p-5" aria-labelledby="gc-details-h">
             <h2 id="gc-details-h" className="flex items-center gap-2 font-bold"><UserRound className="size-5 text-brand-600" aria-hidden />{t('guest.details')}</h2>
             <p className="mb-4 mt-1 text-sm text-ink-500">{t('guest.subtitle')}</p>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -284,7 +290,7 @@ export function GuestCheckout() {
 
           <SlotPicker data={slots.data} value={slot} onChange={(v) => { setSlot(v); setSlotMissing(false); }} invalid={slotMissing} />
 
-          <section className="card p-5" aria-labelledby="gc-pay">
+          <section id="gc-pay-box" className="card scroll-mt-40 p-5" aria-labelledby="gc-pay">
             <h2 id="gc-pay" className="mb-4 flex items-center gap-2 font-bold"><CreditCard className="size-5 text-brand-600" aria-hidden />{t('checkout.payment')}</h2>
             <ul className="space-y-2" role="radiogroup" aria-labelledby="gc-pay">
               {market.paymentMethods.map((m) => {
@@ -335,8 +341,9 @@ export function GuestCheckout() {
         </div>
 
         <aside className="card sticky top-36 space-y-4 p-5">
-          <h2 className="text-base font-bold">{t('cart.summary')}</h2>
-          <Totals cart={cart} />
+          <SummaryFold title={t('cart.summary')} total={money(cart.totals.totalMinor)}>
+            <Totals cart={cart} />
+          </SummaryFold>
           <FormError message={error} />
           {!cart.canCheckout && <p className="text-sm text-warning-600"><Link href={paths.cart(l)} className="link">{t('cart.attention')}</Link></p>}
           <button type="submit" disabled={busy || !method || !cart.canCheckout} className="btn-primary btn-lg w-full" data-testid="place-order">

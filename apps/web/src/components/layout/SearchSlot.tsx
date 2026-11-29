@@ -7,7 +7,9 @@ export const BROWSE_ROUTE = /^\/(en|ar)(\/(search|c|categories|offers|brand|stor
 
 /** `desktop`: the bar inside the main header row (keeps its space so the icons stay at the end). `mobile`: the row under the logo. */
 export function SearchSlot({ where, children }: { where: 'desktop' | 'mobile'; children: React.ReactNode }) {
-  const show = BROWSE_ROUTE.test(usePathname());
+  const path = usePathname();
+  const show = BROWSE_ROUTE.test(path);
   if (where === 'desktop') return <div className="hidden flex-1 md:block">{show ? children : null}</div>;
-  return show ? <div className="container-page pb-3 md:hidden">{children}</div> : null;
+  // product pages on phones: a search button in the header row instead, so the photo gets the room
+  return show && !/^\/(en|ar)\/p\//.test(path) ? <div className="container-page pb-3 md:hidden">{children}</div> : null;
 }

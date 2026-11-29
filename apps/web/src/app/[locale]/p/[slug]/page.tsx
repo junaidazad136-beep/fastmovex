@@ -9,6 +9,7 @@ import { WhatsAppAsk } from '@/components/ui/WhatsApp';
 import { effectivePrice } from '@/components/product/Price';
 import { Questions } from '@/components/product/Questions';
 import { Reviews } from '@/components/product/Reviews';
+import { ReadMore, ShowFirst } from '@/components/product/ReadMore';
 import { ViewTracker } from '@/components/product/ViewTracker';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { JsonLd } from '@/components/ui/JsonLd';
@@ -141,29 +142,29 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
       <div className="mt-3 flex justify-end"><WhatsAppAsk text={t('whatsapp.aboutProduct', { product: title, url: `${env.siteUrl}${paths.product(locale, p.slug)}` })} label={t('whatsapp.askProduct')} /></div>
 
       {/* The seller card is for marketplace sellers on large screens; phones (and the shop's own products) show one line in the buy box. */}
-      <div className={`mt-12 grid gap-8 ${p.store.isHouse ? '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
+      <div className={`mt-8 grid gap-8 md:mt-12 ${p.store.isHouse ? '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
         <div className="space-y-8">
           {description && (
             <section aria-labelledby="desc">
               <h2 id="desc" className="section-title mb-3">{t('product.description')}</h2>
-              <div className="whitespace-pre-line text-sm leading-6 text-ink-700 sm:text-[15px] sm:leading-7">{description}</div>
+              <ReadMore lines={4} className="whitespace-pre-line text-sm leading-6 text-ink-700 sm:text-[15px] sm:leading-7">{description}</ReadMore>
             </section>
           )}
           {(specs.length > 0 || p.brand) && (
             <section aria-labelledby="specs">
               <h2 id="specs" className="section-title mb-3">{t('product.specifications')}</h2>
-              <dl className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-white text-sm">
+              <ShowFirst count={5} className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-white text-sm">
                 {p.brand && (
                   <div className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500">{t('product.brand')}</dt><dd className="font-medium text-ink-800"><Link href={paths.brand(locale, p.brand.slug)} className="hover:text-brand-600" data-testid="product-brand">{pick(locale, p.brand.name, p.brand.nameAr)}</Link></dd></div>
                 )}
                 {specs.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500">{k}</dt><dd className="font-medium text-ink-800">{String(v)}</dd></div>
                 ))}
-              </dl>
+              </ShowFirst>
             </section>
           )}
         </div>
-        {!p.store.isHouse && <aside className="max-lg:hidden">
+        {!p.store.isHouse && <aside data-testid="seller-card">
           <div className="card p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-ink-400">{t('product.soldBy')}</p>
             <div className="mt-3 flex items-center gap-3">

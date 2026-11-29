@@ -1,6 +1,6 @@
 'use client';
 
-import { BadgeCheck, Bell, Check, Minus, Plus, ShieldCheck, RotateCcw, Truck, Zap } from 'lucide-react';
+import { BadgeCheck, Banknote, Bell, Check, Minus, Plus, ShieldCheck, RotateCcw, Truck, Zap } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api/client';
@@ -176,6 +176,7 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
               </div>
             )}
             {variant.inStock && <DeliveryLine goodsMinor={goods} />}
+            <TrustChips returnDays={product.returnWindowDays} cod={!!market.cod} warrantyMonths={product.warrantyMonths ?? 0} />
           </div>
         )}
 
@@ -317,7 +318,9 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
           <div className="flex items-center gap-3">
             <div className="min-w-0 shrink-0">
               <p className="tabular text-lg font-extrabold leading-tight text-brand-700" data-testid="sticky-price">{money(price.now)}</p>
-              {price.was && price.percent > 0 && (
+              {names.length > 0 ? (
+                <p className="max-w-[104px] truncate text-xs leading-tight text-ink-600" data-testid="sticky-option">{names.map((n) => selected[n] ? word(selected[n]) : null).filter(Boolean).join(' · ')}</p>
+              ) : price.was && price.percent > 0 && (
                 <p className="tabular flex items-center gap-1.5 text-xs leading-tight">
                   <span className="text-ink-400 line-through">{money(price.was)}</span>
                   <span className="rounded bg-brand-600 px-1 font-bold text-white">-{price.percent}%</span>
@@ -363,6 +366,19 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
       />
     )}
     </>
+  );
+}
+
+/** Short promises right under the price (the delivery day is the line above): pay at the door, returns, warranty. */
+function TrustChips({ returnDays, cod, warrantyMonths }: { returnDays: number; cod: boolean; warrantyMonths: number }) {
+  const t = useT();
+  const chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink-50 px-2.5 py-1 text-[12.5px] font-medium text-ink-800 ring-1 ring-ink-100';
+  return (
+    <ul className="mt-3 flex flex-wrap gap-1.5" data-testid="trust-chips">
+      {cod && <li className={chip}><Banknote className="size-3.5 text-brand-600" aria-hidden />{t('product.chipCod')}</li>}
+      <li className={chip}><RotateCcw className="size-3.5 text-brand-600" aria-hidden />{returnDays > 0 ? t('product.chipReturns', { n: returnDays }) : t('product.chipNoReturns')}</li>
+      {warrantyMonths > 0 && <li className={chip}><ShieldCheck className="size-3.5 text-brand-600" aria-hidden />{t.plural('product.warranty', warrantyMonths)}</li>}
+    </ul>
   );
 }
 

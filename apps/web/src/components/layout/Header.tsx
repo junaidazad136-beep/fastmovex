@@ -11,6 +11,7 @@ import { LocationButton } from './LocationButton';
 import { ThemeToggle } from './ThemeToggle';
 import { SearchBox } from './SearchBox';
 import { SearchSlot } from './SearchSlot';
+import { LogoSlot, PhoneProductNav } from './PhoneProductNav';
 
 /** 🇶🇦 from "QA" (regional indicator letters). */
 function flagOf(code: string): string {
@@ -41,9 +42,12 @@ export function Header({ t, market, categories }: { t: T; market: Market; catego
         </div>
       </div>
       <div className="container-page flex h-[68px] items-center gap-2 sm:h-[72px] sm:gap-5">
-        <Link href={paths.home(l)} className="shrink-0" aria-label={`${t('meta.siteName')} — ${t('common.home')}`}>
-          <Logo label={t('meta.siteName')} tagline={t('meta.tagline')} />
-        </Link>
+        <PhoneProductNav />
+        <LogoSlot>
+          <Link href={paths.home(l)} className="block" aria-label={`${t('meta.siteName')} — ${t('common.home')}`}>
+            <Logo label={t('meta.siteName')} tagline={t('meta.tagline')} />
+          </Link>
+        </LogoSlot>
         <SearchSlot where="desktop">
           <Suspense fallback={<div className="h-12 rounded-2xl bg-ink-50" />}><SearchBox /></Suspense>
         </SearchSlot>

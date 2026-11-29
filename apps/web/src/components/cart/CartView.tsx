@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CircleCheck, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Heart, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -17,8 +17,11 @@ import { EmptyState } from '../ui/EmptyState';
 import { Spinner } from '../ui/Spinner';
 import { CartSkeleton } from '../ui/Skeletons';
 import { haptic } from '@/lib/haptics';
+import { api } from '@/lib/api/client';
+import { useWishlist } from '@/lib/state/wishlist';
+import { CartSuggestions } from './CartSuggestions';
 
-function Line({ item, onQty, onRemove }: { item: CartItem; onQty: (q: number) => void; onRemove: () => void }) {
+function Line({ item, onQty, onRemove, onSave }: { item: CartItem; onQty: (q: number) => void; onRemove: () => void; onSave?: () => void }) {
   const t = useT();
   const money = useMoney();
   const title = pick(t.locale, item.title, item.titleAr);
@@ -53,15 +56,20 @@ function Line({ item, onQty, onRemove }: { item: CartItem; onQty: (q: number) =>
             {i === 'INSUFFICIENT_STOCK' ? t.plural('cart.issue.INSUFFICIENT_STOCK', item.available) : t(`cart.issue.${i}`)}
           </p>
         ))}
-        <div className="mt-2.5 flex items-center gap-3">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex items-center rounded-lg border border-ink-200 bg-white">
             <button type="button" disabled={item.quantity <= 1} onClick={() => onQty(item.quantity - 1)} aria-label={t('product.decrease')} className="flex size-8 items-center justify-center text-ink-700 disabled:text-ink-300"><Minus className="size-3.5" aria-hidden /></button>
             <span className="tabular w-8 text-center text-sm font-semibold" aria-label={t('cart.quantity', { title })}>{item.quantity}</span>
             <button type="button" disabled={item.quantity >= maxQ} onClick={() => onQty(item.quantity + 1)} aria-label={t('product.increase')} className="flex size-8 items-center justify-center text-ink-700 disabled:text-ink-300"><Plus className="size-3.5" aria-hidden /></button>
           </div>
-          <button type="button" onClick={onRemove} className="inline-flex items-center gap-1 text-xs font-medium text-ink-500 hover:text-danger-600" aria-label={t('cart.remove', { title })}>
+          <button type="button" onClick={onRemove} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-ink-500 hover:text-danger-600" aria-label={t('cart.remove', { title })}>
             <Trash2 className="size-3.5" aria-hidden />{t('common.remove')}
           </button>
+          {onSave && (
+            <button type="button" onClick={onSave} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-ink-500 hover:text-brand-700" data-testid="save-later">
+              <Heart className="size-3.5" aria-hidden />{t('cart.saveLater')}
+            </button>
+          )}
         </div>
       </div>
     </li>
@@ -168,6 +176,20 @@ export function CartView() {
   const { status } = useSession();
   const { market } = useShop();
   const { cart, loading, syncing, update, remove, acknowledgePrices } = useCart();
+  const wishlist = useWishlist();
+  /** "Save for later": the product goes to the wishlist, the line leaves the cart */
+  async function saveForLater(item: CartItem) {
+    haptic('tap');
+    try {
+      const { id } = await api<{ id: string }>(`/products/${encodeURIComponent(item.productSlug)}`, { auth: 'none' });
+      if (!wishlist.has(id)) await wishlist.toggle(id);
+      await remove(item.id);
+      toast({ tone: 'success', message: t('cart.savedLater'), action: { label: t('wishlist.title'), href: paths.wishlist(l) } });
+    } catch (e) {
+      haptic('error');
+      toast({ tone: 'error', message: errorMessage(e, t) });
+    }
+  }
   const [acking, setAcking] = useState(false);
 
   /** the line changes on screen at once (see the cart state); a failure puts it back and says why */
@@ -184,6 +206,7 @@ export function CartView() {
     return (
       <div className="container-page py-10">
         <EmptyState icon={<ShoppingBag className="size-7" aria-hidden />} title={t('cart.empty')} text={t('cart.emptyHint')} action={<Link href={paths.home(l)} className="btn-primary">{t('cart.startShopping')}</Link>} />
+        <CartSuggestions />
       </div>
     );
   }
@@ -227,6 +250,7 @@ export function CartView() {
                     item={item}
                     onQty={(q) => run(() => update(item.id, q))}
                     onRemove={() => run(() => remove(item.id), t('cart.removed'))}
+                    onSave={status === 'user' ? () => void saveForLater(item) : undefined}
                   />
                 ))}
               </ul>
@@ -257,6 +281,7 @@ export function CartView() {
           )}
         </aside>
       </div>
+      <CartSuggestions exclude={lines.map((i) => i.productSlug)} />
       {/* Phones: total and checkout stay in reach above the tab bar (the summary card is at the end of the list) */}
       <div className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 border-t border-ink-100 bg-white/95 px-4 py-2.5 shadow-[0_-6px_20px_rgba(20,16,31,0.06)] backdrop-blur md:bottom-0 md:pb-[calc(env(safe-area-inset-bottom)+0.625rem)] lg:hidden" data-testid="cart-bar">
         <div className="flex items-center gap-3">

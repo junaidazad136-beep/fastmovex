@@ -14,6 +14,7 @@ import { useT } from '@/lib/i18n/client';
 import { initialMethod, paylaterFits, PAYLATER_MAX_MINOR, PAYLATER_MIN_MINOR, rememberMethod, useCheckoutCart } from '@/lib/state/checkout-cart';
 import { useMoney, useShop } from '@/lib/state/shop';
 import { PayBar } from './PayBar';
+import { CheckoutSteps, SummaryFold } from './Steps';
 import { paths, pick } from '@/lib/urls';
 import { AddressForm, formatAddress } from '../account/AddressForm';
 import { Totals } from '../cart/CartView';
@@ -141,9 +142,14 @@ export function Checkout() {
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('checkout.title')}</h1>
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-600"><Lock className="size-3.5" aria-hidden />{t('checkout.secure')}</span>
       </div>
+      <CheckoutSteps steps={[
+        { key: 'address', label: t('checkout.stepAddress'), done: !!addressId, target: '#co-address-box' },
+        ...(slots.data?.enabled ? [{ key: 'time', label: t('checkout.stepTime'), done: !!slot || !slots.data.required, target: '[data-testid="slot-picker"]' }] : []),
+        { key: 'pay', label: t('checkout.stepPay'), done: !!method, target: '#co-pay-box' },
+      ]} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="space-y-5">
-          <section className="card p-5" aria-labelledby="co-address">
+          <section id="co-address-box" className="card scroll-mt-40 p-5" aria-labelledby="co-address">
             <h2 id="co-address" className="mb-4 flex items-center gap-2 font-bold"><MapPin className="size-5 text-brand-600" aria-hidden />{t('checkout.address')}</h2>
             {addresses.length === 0 ? (
               <p className="text-sm text-ink-500">{t('checkout.noAddress')}</p>
@@ -168,7 +174,7 @@ export function Checkout() {
 
           <SlotPicker data={slots.data} value={slot} onChange={(v) => { setSlot(v); setSlotMissing(false); }} invalid={slotMissing} />
 
-          <section className="card p-5" aria-labelledby="co-pay">
+          <section id="co-pay-box" className="card scroll-mt-40 p-5" aria-labelledby="co-pay">
             <h2 id="co-pay" className="mb-4 flex items-center gap-2 font-bold"><CreditCard className="size-5 text-brand-600" aria-hidden />{t('checkout.payment')}</h2>
             <ul className="space-y-2" role="radiogroup" aria-labelledby="co-pay">
               {market.paymentMethods.map((m) => {
@@ -232,9 +238,10 @@ export function Checkout() {
         </div>
 
         <aside className="card sticky top-36 space-y-4 p-5">
-          <h2 className="text-base font-bold">{t('cart.summary')}</h2>
-          {selected && <p className="text-xs text-ink-500"><MapPin className="me-1 inline size-3.5" aria-hidden />{formatAddress(selected, t)}</p>}
-          <Totals cart={cart} />
+          <SummaryFold title={t('cart.summary')} total={money(cart.totals.totalMinor)}>
+            {selected && <p className="mb-3 text-xs text-ink-500"><MapPin className="me-1 inline size-3.5" aria-hidden />{formatAddress(selected, t)}</p>}
+            <Totals cart={cart} />
+          </SummaryFold>
           <FormError message={error} />
           {!cart.canCheckout && <p className="text-sm text-warning-600"><Link href={paths.cart(l)} className="link">{t('cart.attention')}</Link></p>}
           <button type="button" onClick={place} disabled={busy || !addressId || !method || !cart.canCheckout} className="btn-primary btn-lg w-full" data-testid="place-order">

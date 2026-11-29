@@ -2,7 +2,7 @@
 
 import { ThemeToggle } from '../layout/ThemeToggle';
 import { Privacy } from './Privacy';
-import { BadgeCheck, Bell, CircleAlert, ChevronRight, Heart, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, Bell, CircleAlert, ChevronRight, Heart, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck, Star, Store } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -112,9 +112,9 @@ export function Overview() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('account.title')}</h1>
+      <h1 className="text-xl font-bold tracking-tight max-sm:sr-only sm:text-2xl">{t('account.title')}</h1>
       {/* the account home is a menu (like the big shops): each part on its own page */}
-      <nav aria-label={t('account.title')}>
+      <nav aria-label={t('account.title')} className="max-sm:hidden">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="account-menu">
           {[
             { href: paths.orders(l), label: t('account.orders'), Icon: Package },
@@ -144,7 +144,45 @@ export function Overview() {
         </ul>
       </nav>
 
-      <section className="card p-5" aria-labelledby="acc-profile">
+      {/* Phones: who you are on top, then one list of rows (like the shopping apps) */}
+      <div className="space-y-4 sm:hidden" data-testid="account-phone">
+        <div className="card flex items-center gap-3.5 p-4">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xl font-bold text-white" aria-hidden>{user.fullName.trim().charAt(0).toUpperCase()}</span>
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-ink-900">{user.fullName}</p>
+            {(user.email || user.phone) && <p className="truncate text-sm text-ink-500" dir="ltr">{user.email ?? user.phone}</p>}
+            <p className="text-xs text-ink-400">{t('account.memberSince', { date: formatDate(user.createdAt, l, { month: 'long', year: 'numeric' }) })}</p>
+          </div>
+        </div>
+        <ul className="card divide-y divide-ink-100 overflow-hidden" data-testid="account-list">
+          {[
+            { href: paths.orders(l), label: t('account.orders'), Icon: Package },
+            { href: paths.returns(l), label: t('account.returns'), Icon: RotateCcw },
+            { href: paths.wishlist(l), label: t('account.wishlist'), Icon: Heart },
+            { href: paths.addresses(l), label: t('account.addresses'), Icon: MapPin },
+            { href: paths.reviews(l), label: t('account.reviews'), Icon: Star },
+            { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },
+            { href: paths.tickets(l), label: t('account.support'), Icon: LifeBuoy },
+            { href: paths.accountSettings(l), label: t('account.settings'), Icon: ShieldCheck },
+            { href: paths.seller(l), label: user.seller ? t('seller.title') : t('seller.sellWithUs'), Icon: Store },
+          ].map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-14 items-center gap-3.5 px-4 py-3 text-[15px] font-medium text-ink-900 active:bg-ink-50">
+                <Icon className="size-5 shrink-0 text-brand-600" aria-hidden />
+                <span className="min-w-0 flex-1">{label}</span>
+                <ChevronRight className="size-4 text-ink-300 rtl:rotate-180" aria-hidden />
+              </Link>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={async () => { await logout(); window.location.assign(paths.home(l)); }} className="flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-start text-[15px] font-medium text-danger-600 active:bg-ink-50" data-testid="phone-sign-out">
+              <LogOut className="size-5 shrink-0 rtl:rotate-180" aria-hidden />{t('nav.signOut')}
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <section className="card p-5 max-sm:hidden" aria-labelledby="acc-profile">
         <h2 id="acc-profile" className="mb-3 font-bold">{t('account.profile')}</h2>
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div><dt className="text-ink-500">{t('auth.fullName')}</dt><dd className="font-medium">{user.fullName}</dd></div>
@@ -201,7 +239,7 @@ export function Overview() {
       )}
 
       {/* phones: the menu strip with "Sign out" is not shown on the account home */}
-      <button type="button" onClick={async () => { await logout(); window.location.assign(paths.home(l)); }} className="btn-secondary w-full lg:hidden" data-testid="sign-out-home">
+      <button type="button" onClick={async () => { await logout(); window.location.assign(paths.home(l)); }} className="btn-secondary w-full max-sm:hidden lg:hidden" data-testid="sign-out-home">
         <LogOut className="size-4 rtl:rotate-180" aria-hidden />{t('nav.signOut')}
       </button>
     </div>

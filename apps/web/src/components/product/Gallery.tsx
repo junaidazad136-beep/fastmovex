@@ -1,11 +1,12 @@
 'use client';
 
-import { Share2 } from 'lucide-react';
+import { Expand, Share2 } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n/client';
 import { useToast } from '@/lib/state/toast';
 import { WishlistButton } from './WishlistButton';
+import { ZoomViewer } from './ZoomViewer';
 
 export interface GalleryImage { id: string; url: string; alt: string; variantId: string | null }
 
@@ -20,6 +21,8 @@ export function Gallery({ images, activeVariantId, productId, title }: { images:
   const toast = useToast();
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const closeZoom = useCallback((i: number) => { setZoom(null); goTo(i, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const goTo = (i: number, smooth = true) => {
     setIndex(i);
@@ -79,11 +82,15 @@ export function Gallery({ images, activeVariantId, productId, title }: { images:
       <div className="relative flex-1">
         <div ref={track} tabIndex={0} aria-label={t('product.gallery')} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto bg-ink-50 focus-visible:outline-2 md:rounded-2xl" data-testid="gallery-track">
           {images.map((im, i) => (
-            <div key={im.id} className="relative aspect-square w-full shrink-0 snap-center">
+            <button key={im.id} type="button" onClick={() => setZoom(i)} aria-label={t('product.openZoom')} className="relative block aspect-square w-full shrink-0 cursor-zoom-in snap-center" data-testid="gallery-slide">
               <Image src={im.url} alt={im.alt} fill priority={i === 0} sizes="(min-width: 1024px) 560px, 100vw" className="object-contain p-2 md:p-4" quality={80} />
-            </div>
+            </button>
           ))}
         </div>
+        {images.length > 1 && (
+          <span className="tabular pointer-events-none absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-ink-800 shadow-[0_1px_6px_rgb(0_0_0/0.12)] md:hidden" dir="ltr" data-testid="gallery-count">{index + 1} / {images.length}</span>
+        )}
+        <span className="pointer-events-none absolute bottom-3 start-3 flex size-9 items-center justify-center rounded-full bg-white/95 text-ink-700 shadow-[0_1px_6px_rgb(0_0_0/0.12)]" aria-hidden><Expand className="size-4" /></span>
         <div className="absolute end-3 top-3 flex flex-col gap-2">
           <button type="button" onClick={share} className={ROUND_BTN} aria-label={t('product.share')} title={t('product.share')} data-testid="share"><Share2 className="size-[18px]" aria-hidden /></button>
           {productId && <WishlistButton productId={productId} className={`${ROUND_BTN} md:hidden`} />}
@@ -97,6 +104,7 @@ export function Gallery({ images, activeVariantId, productId, title }: { images:
           </div>
         )}
       </div>
+      {zoom !== null && <ZoomViewer images={images} start={zoom} onClose={closeZoom} closeLabel={t('common.close')} hint={t('product.zoomHint')} />}
     </div>
   );
 }
