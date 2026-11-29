@@ -53,7 +53,7 @@ test.describe('Seller Center (phase 26)', () => {
     const c = await freshCustomer();
     await signIn(page, c.email, c.password);
     await page.goto('/en');
-    await page.getByTestId('footer-sell').click();
+    await page.getByTestId('footer-sell').filter({ visible: true }).first().click();
     await expect(page.getByTestId('become-seller')).toBeVisible();
     await page.getByLabel('Business name (as on your CR)').fill('E2E Trading WLL');
     await page.getByLabel('Store name customers see').fill(`E2E Shop ${Date.now() % 100000}`);
@@ -68,7 +68,7 @@ test.describe('Seller Center (phase 26)', () => {
 
   test('signed out, "Sell on FastMoveX" shows the pitch and the whole seller policy before sign-in', async ({ page }) => {
     await page.goto('/en');
-    await page.getByTestId('footer-sell').click();
+    await page.getByTestId('footer-sell').filter({ visible: true }).first().click();
     await expect(page.getByTestId('become-seller')).toBeVisible();
     await expect(page.getByTestId('seller-policy-summary')).toContainText('Commission of 5–15%');
     await page.getByTestId('seller-policy-full').locator('summary').click();

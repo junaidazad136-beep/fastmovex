@@ -14,7 +14,7 @@ test.describe('Storefront look (FastMoveX)', () => {
     const tabs = page.getByRole('navigation', { name: 'Menu' }).getByRole('link');
     await expect(tabs).toHaveCount(5);
     await expect(tabs.nth(3)).toHaveText('Wishlist');
-    // Deals tab: countdown, three product cards side by side, each with a round "+"
+    // Deals tab: countdown, three product cards side by side, each with an "Add to cart" button
     await page.getByTestId('home-tab-deals').click();
     await expect(page.getByTestId('deal-countdown').first()).toHaveText(/\d\d:\d\d$/);
     const cards = page.locator('#panel-deals').getByTestId('product-card');
@@ -30,7 +30,8 @@ test.describe('Storefront look (FastMoveX)', () => {
 
   test('"Add" on a card puts a one-option product in the cart', async ({ page }) => {
     await page.goto('/en');
-    const add = page.locator('button[data-testid="card-add"]').first();
+    // a product without options (one with colours/sizes opens the options sheet instead)
+    const add = page.locator('button[data-testid="card-add"]:not([aria-haspopup])').filter({ visible: true }).first();
     await add.scrollIntoViewIfNeeded();
     await add.click();
     await expect(page.getByTestId('cart-count').first()).toHaveText('1');

@@ -11,8 +11,9 @@ test.describe('Storefront (guest)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(page.getByRole('heading', { name: 'Shop by category' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Flash deals' })).toBeVisible();
-    await expect(page.getByRole('timer').first()).toBeVisible();
+    // flash deals live in the Hot / New / Deals tabs
+    await page.getByTestId('home-tab-deals').click();
+    await expect(page.getByRole('timer').filter({ visible: true }).first()).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en$/);
     await expect(page.locator('link[rel="alternate"][hreflang="ar-QA"]')).toHaveAttribute('href', /\/ar$/);
     const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
@@ -53,7 +54,7 @@ test.describe('Storefront (guest)', () => {
     await page.getByRole('checkbox', { name: /Nova/ }).click();
     await expect(page).toHaveURL(/brands=nova/);
     await expect(page.getByRole('link', { name: /Remove filter Nova/ })).toBeVisible();
-    await page.getByTestId('sort-select').selectOption('price_asc');
+    await page.getByTestId('sort-select').filter({ visible: true }).first().selectOption('price_asc');
     await expect(page).toHaveURL(/sort=price_asc/);
     const prices = await page.getByTestId('price-now').allTextContents();
     const nums = prices.map((p) => Number(p.replace(/[^\d.]/g, '')));

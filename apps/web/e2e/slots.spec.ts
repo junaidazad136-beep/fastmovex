@@ -30,7 +30,7 @@ test.describe.serial('Delivery time at checkout', () => {
 
     await page.getByTestId('pay-COD').check();
     await page.getByTestId('place-order').click();
-    await expect(page.getByText('Choose a delivery time to continue.')).toBeVisible();
+    await expect(page.getByText('Choose a delivery time to continue.').filter({ visible: true }).first()).toBeVisible();
     await expect(page).toHaveURL(/\/en\/checkout$/);
 
     // the last offered day is always fully in the future

@@ -18,8 +18,10 @@ export function ScrollTrack({ children, className = '' }: { children: ReactNode;
     };
     measure();
     el.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
-    return () => { el.removeEventListener('scroll', measure); window.removeEventListener('resize', measure); };
+    // also when a hidden tab panel is shown (it measures 0 while hidden) or the cards load or resize
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', measure); ro.disconnect(); };
   }, []);
   return (
     <div ref={box} className={className}>

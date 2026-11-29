@@ -154,6 +154,7 @@ export function Overview() {
             <p className="text-xs text-ink-400">{t('account.memberSince', { date: formatDate(user.createdAt, l, { month: 'long', year: 'numeric' }) })}</p>
           </div>
         </div>
+        <nav aria-label={t('account.title')}>
         <ul className="card divide-y divide-ink-100 overflow-hidden" data-testid="account-list">
           {[
             { href: paths.orders(l), label: t('account.orders'), Icon: Package },
@@ -180,6 +181,7 @@ export function Overview() {
             </button>
           </li>
         </ul>
+        </nav>
       </div>
 
       <section className="card p-5 max-sm:hidden" aria-labelledby="acc-profile">

@@ -22,7 +22,7 @@ test.describe.serial('Search help', () => {
     await page.goto('/en/search?q=khalas+dattes');
     await expect(page.getByTestId('spelling-auto')).toContainText('Showing results for khalas dates.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “khalas dates”');
-    await expect(page.locator('a[href*="/en/p/premium-khalas-dates-1kg"]').first()).toBeVisible();
+    await expect(page.locator('a[href*="/en/p/premium-khalas-dates-1kg"]').filter({ visible: true }).first()).toBeVisible();
     await page.getByTestId('spelling-exact').click();
     await expect(page).toHaveURL(/q=khalas\+dattes.*exact=1|exact=1.*q=khalas\+dattes/);
     await expect(page.getByTestId('spelling-suggest')).toContainText('Did you mean khalas dates?');
@@ -30,7 +30,7 @@ test.describe.serial('Search help', () => {
 
   test('Arabic: letter forms and the article do not matter', async ({ page }) => {
     await page.goto(`/ar/search?q=${encodeURIComponent('التمر الخلاص')}`);
-    await expect(page.locator('a[href*="/ar/p/premium-khalas-dates-1kg"]').first()).toBeVisible();
+    await expect(page.locator('a[href*="/ar/p/premium-khalas-dates-1kg"]').filter({ visible: true }).first()).toBeVisible();
   });
 
   test('nothing found: popular searches and best sellers instead of a dead end', async ({ page }) => {

@@ -53,12 +53,12 @@ test.describe('Two-step sign-in', () => {
     await page.getByLabel('Enter the 6-digit code from your authenticator app').fill(totp(secret, Date.now() + 30_000));
     await page.getByTestId('two-factor-submit').click();
     await expect(page).toHaveURL(/\/en\/account$/);
-    await expect(page.getByText('Aisha Tester').first()).toBeVisible();
+    await expect(page.getByText('Aisha Tester').filter({ visible: true }).first()).toBeVisible();
 
     // the session survives a reload (refresh cookie set by the second step)
     await page.reload();
     await expect(page).toHaveURL(/\/en\/account$/);
-    await expect(page.getByText('Aisha Tester').first()).toBeVisible();
+    await expect(page.getByText('Aisha Tester').filter({ visible: true }).first()).toBeVisible();
   });
 
   test('a recovery code works once; in Arabic the page is right-to-left', async ({ page }) => {

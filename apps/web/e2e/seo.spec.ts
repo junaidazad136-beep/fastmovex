@@ -29,7 +29,7 @@ test('a brand has its own page, reached from the product page and from a search 
   await page.goto('/en/brand/dana-oud');
   await expect(page.getByTestId('brand-page').getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page).toHaveTitle(/Qatar/);
-  const first = page.locator('[data-testid="brand-page"] a[href*="/en/p/"]').first();
+  const first = page.locator('[data-testid="brand-page"] a[href*="/en/p/"]').filter({ visible: true }).first();
   await first.click();
   await expect(page.getByTestId('product-brand')).toBeVisible();
   await page.getByTestId('product-brand').click();
