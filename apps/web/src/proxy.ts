@@ -56,7 +56,7 @@ export function proxy(request: NextRequest) {
     const to = sellerSiteRedirect(pathname, search);
     if (to) return NextResponse.redirect(new URL(to, request.url), 307);
   } else if (sellerHost() && SELLER_PATH.test(pathname)) {
-    return NextResponse.rewrite(new URL(`/${first}/not-found-here`, request.url), { status: 404 });
+    return NextResponse.rewrite(new URL(`/${first}/not-found-here`, request.url)); // the shop's own "not found" page (404)
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
