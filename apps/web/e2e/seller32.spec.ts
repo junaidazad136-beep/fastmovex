@@ -11,7 +11,7 @@ test.describe('Seller Center pages (phase 32)', () => {
     const { orderNumber } = await returnRequest();
     await signIn(page, SELLER);
     await page.goto('/en/seller');
-    await expect(page.getByTestId('seller-todo')).toContainText(/return/);
+    await expect(page.getByTestId('seller-todo')).toContainText(/return/i);
     await page.getByRole('link', { name: /^Returns/ }).first().click();
     const card = page.getByTestId('seller-return').filter({ hasText: orderNumber });
     await expect(card).toContainText('Stopped charging after a day');

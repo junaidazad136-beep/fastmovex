@@ -49,32 +49,39 @@ test.describe('Seller Center (phase 26)', () => {
     await expect(page.getByTestId('step-ready')).toHaveCount(0);
   });
 
-  test('a shopper opens a seller account from "Sell on FastMoveX" and lands on the application steps', async ({ page }) => {
+  test('a signed-in user registers a business in Seller Central and lands on the document step', async ({ page }) => {
     const c = await freshCustomer();
     await signIn(page, c.email, c.password);
+    // the shop itself never links to Seller Central (it has its own address in production)
     await page.goto('/en');
-    await page.getByTestId('footer-sell').filter({ visible: true }).first().click();
+    await expect(page.getByTestId('footer-sell')).toHaveCount(0);
+    await page.goto('/en/seller');
     await expect(page.getByTestId('become-seller')).toBeVisible();
+    await expect(page.getByTestId('reg-progress')).toContainText('Step 1 of 4');
     await page.getByLabel('Business name (as on your CR)').fill('E2E Trading WLL');
+    await page.getByLabel('Commercial Registration (CR) number').fill('123456');
     await page.getByLabel('Store name customers see').fill(`E2E Shop ${Date.now() % 100000}`);
     await page.getByLabel('Business phone').fill('+97455501234');
     await expect(page.getByTestId('become-seller-submit')).toBeDisabled(); // the seller policy must be accepted first
     await page.getByTestId('seller-agree').check();
     await page.getByTestId('become-seller-submit').click();
     await expect(page.getByTestId('seller-onboarding')).toBeVisible();
-    await expect(page.getByTestId('seller-status')).toContainText('Finish the steps below');
-    await expect(page.getByTestId('seller-submit')).toBeDisabled(); // CR, its document and the bank account are still missing
+    await expect(page.getByTestId('reg-docs')).toBeVisible();
+    for (const d of ['COMMERCIAL_REGISTRATION', 'QID', 'ESTABLISHMENT_CARD', 'BANK_LETTER', 'OTHER']) await expect(page.getByTestId(`doc-${d}`)).toBeVisible();
+    await expect(page.getByTestId('reg-continue')).toBeDisabled(); // documents still missing
   });
 
-  test('signed out, "Sell on FastMoveX" shows the pitch and the whole seller policy before sign-in', async ({ page }) => {
-    await page.goto('/en');
-    await page.getByTestId('footer-sell').filter({ visible: true }).first().click();
-    await expect(page.getByTestId('become-seller')).toBeVisible();
-    await expect(page.getByTestId('seller-policy-summary')).toContainText('Commission of 5–15%');
-    await page.getByTestId('seller-policy-full').locator('summary').click();
+  test('signed out, Seller Central shows its own front page: fees calculator, documents, the whole seller policy', async ({ page }) => {
+    await page.goto('/en/seller');
+    await expect(page.getByTestId('seller-landing')).toBeVisible();
+    await expect(page.getByTestId('seller-pill')).toBeVisible();
+    await page.getByTestId('calc-price').fill('350');
+    await expect(page.getByTestId('calc-you')).toHaveText('QAR 315.00');
+    await page.getByTestId('landing-policy').locator('summary').click();
     await expect(page.getByTestId('policy-payouts')).toContainText('within 14 days of delivery');
     await expect(page.getByTestId('policy-data')).toContainText('Law (No. 13 of 2016)');
-    await expect(page.getByTestId('become-seller-signin')).toHaveAttribute('href', /\/en\/login\?next=%2Fen%2Fseller/);
+    await expect(page.getByTestId('landing-start')).toHaveAttribute('href', '/en/seller/register');
+    await expect(page.getByTestId('seller-signin')).toHaveAttribute('href', '/en/seller/login');
   });
 
   test('a seller adds a product with a photo and sends it for review; price and stock are changed on the spot', async ({ page }) => {

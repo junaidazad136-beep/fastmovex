@@ -21,6 +21,9 @@ export interface SellerMe {
   } | null;
   documents: { id: string; type: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; note: string | null; createdAt: string }[];
   checklist: { key: string; label: string; done: boolean }[];
+  /** where the courier picks orders up; null until given */
+  pickup: { city: string; zone: string; street: string; building: string; details: string } | null;
+  createdAt: string;
 }
 
 export interface SellerSummary {

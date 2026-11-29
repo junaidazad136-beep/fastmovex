@@ -1,3 +1,4 @@
+import { REQUIRED_DOCS } from './seller-onboarding.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EVENTS } from '../notifications/notification.events';
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
@@ -88,8 +89,10 @@ export class AdminSellersService {
     });
     if (!seller) throw new NotFoundException('Seller not found');
     if (seller.status !== 'UNDER_REVIEW') throw new BadRequestException(`Only applications under review can be approved (current: ${seller.status})`);
-    if (!seller.documents.some((d) => d.type === 'COMMERCIAL_REGISTRATION' && d.status === 'APPROVED')) {
-      throw new BadRequestException('Approve the Commercial Registration document first');
+    // every required document checked and approved (CR, QID, establishment card, bank letter)
+    const unapproved = REQUIRED_DOCS.filter((type) => !seller.documents.some((d) => d.type === type && d.status === 'APPROVED'));
+    if (unapproved.length) {
+      throw new BadRequestException({ message: unapproved.includes('COMMERCIAL_REGISTRATION') ? 'Approve the Commercial Registration document first' : `Approve these documents first: ${unapproved.map((d) => d.replace(/_/g, ' ').toLowerCase()).join(', ')}`, missing: unapproved });
     }
 
     const currencyCode = seller.country.currencyCode;

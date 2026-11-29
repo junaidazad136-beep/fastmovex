@@ -112,7 +112,7 @@ test.describe('Content pages, contact form and offers', () => {
     await expect(page.getByRole('heading', { name: 'About FastMoveX', level: 1 })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/en/privacy');
     await expect(footer.getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
-    await expect(footer.getByTestId('footer-seller-policy')).toHaveAttribute('href', '/en/seller-policy');
+    await expect(footer.getByTestId('footer-seller-policy')).toHaveCount(0); // seller rules live in Seller Central
     await page.goto('/ar/privacy');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('سياسة الخصوصية');
@@ -121,7 +121,7 @@ test.describe('Content pages, contact form and offers', () => {
     await expect(page).toHaveURL(/\/en\/privacy$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy');
     await page.goto('/en/policies');
-    for (const k of ['returns', 'terms', 'privacy', 'delivery', 'seller']) await expect(page.getByTestId(`policies-${k}`)).toBeVisible();
+    for (const k of ['returns', 'terms', 'privacy', 'delivery']) await expect(page.getByTestId(`policies-${k}`)).toBeVisible();
     await page.goto('/en/help/returns');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Returns/);
     const res = await page.goto('/en/no-such-page-here');

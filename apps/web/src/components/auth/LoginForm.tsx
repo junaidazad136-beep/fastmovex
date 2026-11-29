@@ -13,11 +13,12 @@ import { Spinner } from '../ui/Spinner';
 import { SocialButtons } from './SocialButtons';
 import { AuthCard, Field, FormError, normalizeIdentifier, normalizeOtp, PasswordInput, RECOVERY_CODE } from './fields';
 
-export function LoginForm({ nextParam, reset, expired }: { nextParam?: string; reset?: boolean; expired?: boolean }) {
+export function LoginForm({ nextParam, reset, expired, seller = false }: { nextParam?: string; reset?: boolean; expired?: boolean; seller?: boolean }) {
   const t = useT();
   const l = t.locale;
   const router = useRouter();
-  const next = safeNext(nextParam, l);
+  // Seller Central's sign-in goes back to Seller Central; the shop's to the shop
+  const next = seller && !nextParam ? paths.seller(l) : safeNext(nextParam, l);
   const { status, login, loginWithCode } = useSession();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -127,7 +128,7 @@ export function LoginForm({ nextParam, reset, expired }: { nextParam?: string; r
   }
 
   return (
-    <AuthCard title={t('auth.signInTitle')} subtitle={t('auth.signInSubtitle')}>
+    <AuthCard title={seller ? t('sellerSite.signInTitle') : t('auth.signInTitle')} subtitle={seller ? t('sellerSite.signInSubtitle') : t('auth.signInSubtitle')}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {notice && <p className="rounded-xl bg-success-50 px-3.5 py-2.5 text-sm font-medium text-success-700" role="status">{notice}</p>}
         <FormError message={error} />
@@ -146,7 +147,7 @@ export function LoginForm({ nextParam, reset, expired }: { nextParam?: string; r
         onChallenge={(c) => { setIdentityLabel(t('auth.social.twoStep')); setChallenge(c.challenge); setCode(''); setRecovery(false); setError(''); }}
       />
       <p className="mt-6 text-center text-sm text-ink-600">
-        {t('auth.noAccount')} <Link href={paths.register(l, nextParam)} className="link">{t('auth.createAccount')}</Link>
+        {t('auth.noAccount')} <Link href={seller ? paths.sellerRegister(l) : paths.register(l, nextParam)} className="link">{seller ? t('sellerSite.register') : t('auth.createAccount')}</Link>
       </p>
     </AuthCard>
   );

@@ -48,7 +48,6 @@ export function Footer({ t, market, categories, pages = [] }: { t: T; market: Ma
     <ul className="space-y-2 text-sm text-ink-600">
       <li><Link href={paths.account(l)} className="hover:text-brand-600">{t('nav.myAccount')}</Link></li>
       <li><Link href={paths.wishlist(l)} className="hover:text-brand-600">{t('nav.wishlist')}</Link></li>
-      <li><Link href={paths.seller(l)} className="font-semibold text-brand-700 hover:text-brand-600" data-testid="footer-sell">{t('seller.sellWithUs')}</Link></li>
     </ul>
   );
   const groups = [
@@ -75,7 +74,6 @@ export function Footer({ t, market, categories, pages = [] }: { t: T; market: Ma
             </details>
           ))}
         </div>
-        <Link href={paths.seller(l)} className="mt-5 block rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700" data-testid="footer-sell-mobile">{t('seller.sellWithUs')} →</Link>
       </div>
       <div className="container-page hidden gap-10 py-12 sm:grid sm:grid-cols-2 lg:grid-cols-4">
         <div>
@@ -114,7 +112,6 @@ export function Footer({ t, market, categories, pages = [] }: { t: T; market: Ma
             <li><Link href={paths.terms(l)} className="hover:text-brand-600">{t('footer.terms')}</Link></li>
             <li><Link href={paths.privacy(l)} className="hover:text-brand-600">{t('footer.privacy')}</Link></li>
             <li><Link href={paths.returnsPolicy(l)} className="hover:text-brand-600">{t('help.returnsPolicy')}</Link></li>
-            <li><Link href={paths.sellerPolicy(l)} className="hover:text-brand-600" data-testid="footer-seller-policy">{t('footer.sellerPolicy')}</Link></li>
           </ul>
         </div>
       </div>

@@ -8,3 +8,10 @@ export function HideOnCheckout({ children }: { children: React.ReactNode }) {
   if (/^\/(en|ar)\/checkout(\/|$)/.test(pathname)) return null;
   return <>{children}</>;
 }
+
+/** Seller Central has its own header and menu: the shop's header, footer and tab bar stay out of it. */
+export function HideOnSeller({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  if (/^\/(en|ar)\/seller(\/|$)/.test(pathname)) return null;
+  return <>{children}</>;
+}

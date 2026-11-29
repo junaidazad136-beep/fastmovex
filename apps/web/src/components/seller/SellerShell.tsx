@@ -16,6 +16,8 @@ import { BecomeSeller } from './BecomeSeller';
 import { Onboarding } from './Onboarding';
 import type { SellerMe, SellerSummary } from './types';
 import { AwayBanner } from './Health';
+import { SellerLanding } from './SellerLanding';
+import { SellerTopBar } from './SellerTopBar';
 
 interface SellerCtx {
   me: SellerMe;
@@ -66,31 +68,45 @@ function ding() {
   }
 }
 
-/** Seller Center frame: who you are as a seller decides what you see (join → application → your shop). */
+/** Seller Central frame: its own header; who you are as a seller decides what you see (landing → register → application → your shop). */
 export function SellerShell({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const t = useT();
+  const l = t.locale;
   const pathname = usePathname();
-  // "Sell on FastMoveX" is open to everyone: a signed-out visitor reads the pitch and the full seller policy first
-  if (status === 'guest' && pathname === paths.seller(t.locale)) return <div className="container-page py-6"><BecomeSeller guest /></div>;
-  return <div className="container-page py-6"><RequireAuth><Gate>{children}</Gate></RequireAuth></div>;
+  const [storeName, setStoreName] = useState<string | null>(null);
+  const auth = pathname === paths.sellerLogin(l) || pathname === paths.sellerRegister(l);
+  const login = useCallback((next: string) => paths.sellerLogin(l, next), [l]);
+  let body: ReactNode;
+  if (auth) body = <div className="px-4 py-8 sm:py-12">{children}</div>;
+  // Seller Central's front page for visitors: why sell here, fees, documents, rules
+  else if (status === 'guest' && pathname === paths.seller(l)) body = <SellerLanding />;
+  else body = <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><RequireAuth login={login}><Gate onStore={setStoreName}>{children}</Gate></RequireAuth></div>;
+  return (
+    <div className="min-h-dvh bg-[#f7f7fa]" data-testid="seller-central">
+      <SellerTopBar storeName={storeName} />
+      {body}
+    </div>
+  );
 }
 
-function Gate({ children }: { children: ReactNode }) {
+function Gate({ children, onStore }: { children: ReactNode; onStore: (name: string | null) => void }) {
   const { user } = useSession();
   const t = useT();
   const [me, setMe] = useState<SellerMe | null | 'none'>(null);
   const [failed, setFailed] = useState('');
   const loadMe = useCallback(async () => {
     try {
-      setMe(await api<SellerMe>('/seller/me'));
+      const m = await api<SellerMe>('/seller/me');
+      setMe(m);
+      onStore(m.store?.name ?? m.businessName);
       setFailed('');
     } catch (e) {
       // 403 "Seller account required" / "profile not found": this user has not applied yet
       if (e instanceof ApiError && (e.status === 403 || e.status === 404)) setMe('none');
       else setFailed(errorMessage(e, t));
     }
-  }, [t]);
+  }, [t, onStore]);
   useEffect(() => { void loadMe(); }, [loadMe, user?.seller?.status]);
 
   if (failed) return <div className="card p-6 text-center"><p className="text-danger-600" role="alert">{failed}</p><button type="button" className="btn-secondary mt-4" onClick={() => void loadMe()}>{t('common.retry')}</button></div>;
@@ -151,37 +167,46 @@ function Approved({ me, reloadMe, children }: { me: SellerMe; reloadMe: () => Pr
 
   const value = useMemo(() => ({ me, summary, reloadMe, reloadSummary, sound, toggleSound }), [me, summary, reloadMe, reloadSummary, sound, toggleSound]);
   const open = (summary?.orders.new ?? 0) + (summary?.orders.packing ?? 0);
-  const items = [
-    { href: paths.seller(l), label: t('seller.nav.home'), Icon: Home, exact: true },
-    { href: paths.sellerOrders(l), label: t('seller.nav.orders'), Icon: ShoppingBag, badge: open },
-    { href: paths.sellerProducts(l), label: t('seller.nav.products'), Icon: Package },
-    { href: paths.sellerReturns(l), label: t('seller.nav.returns'), Icon: RotateCcw, badge: summary?.todo?.returns },
-    { href: paths.sellerWarranty(l), label: t('seller.nav.warranty'), Icon: ShieldCheck },
-    { href: paths.sellerQuestions(l), label: t('seller.nav.questions'), Icon: MessageCircleQuestion, badge: summary?.todo?.questions },
-    { href: paths.sellerReviews(l), label: t('seller.nav.reviews'), Icon: Star },
-    { href: paths.sellerCoupons(l), label: t('seller.nav.coupons'), Icon: TicketPercent },
-    { href: paths.sellerReports(l), label: t('seller.nav.reports'), Icon: BarChart3 },
-    { href: paths.sellerHealth(l), label: t('seller.nav.health'), Icon: HeartPulse },
-    { href: paths.sellerPayments(l), label: t('seller.nav.payments'), Icon: Wallet },
-    { href: paths.sellerStore(l), label: t('seller.nav.store'), Icon: Store },
+  type Item = { href: string; label: string; Icon: typeof Home; exact?: boolean; badge?: number };
+  const groups: { title?: string; items: Item[] }[] = [
+    { items: [
+      { href: paths.seller(l), label: t('seller.nav.home'), Icon: Home, exact: true },
+      { href: paths.sellerOrders(l), label: t('seller.nav.orders'), Icon: ShoppingBag, badge: open },
+      { href: paths.sellerProducts(l), label: t('seller.nav.products'), Icon: Package, badge: summary?.products.lowStock },
+      { href: paths.sellerReturns(l), label: t('seller.nav.returns'), Icon: RotateCcw, badge: summary?.todo?.returns },
+      { href: paths.sellerWarranty(l), label: t('seller.nav.warranty'), Icon: ShieldCheck },
+      { href: paths.sellerQuestions(l), label: t('seller.nav.questions'), Icon: MessageCircleQuestion, badge: summary?.todo?.questions },
+      { href: paths.sellerReviews(l), label: t('seller.nav.reviews'), Icon: Star },
+    ] },
+    { title: t('sellerSite.groupGrow'), items: [
+      { href: paths.sellerCoupons(l), label: t('seller.nav.coupons'), Icon: TicketPercent },
+      { href: paths.sellerReports(l), label: t('seller.nav.reports'), Icon: BarChart3 },
+    ] },
+    { title: t('sellerSite.groupAccount'), items: [
+      { href: paths.sellerHealth(l), label: t('seller.nav.health'), Icon: HeartPulse },
+      { href: paths.sellerPayments(l), label: t('seller.nav.payments'), Icon: Wallet },
+      { href: paths.sellerStore(l), label: t('seller.nav.store'), Icon: Store },
+    ] },
   ];
   const active = (href: string, exact?: boolean) => (exact ? pathname === href : pathname.startsWith(href));
+  const link = ({ href, label, Icon, exact, badge }: Item) => (
+    <li key={href} className="shrink-0">
+      <Link href={href} aria-current={active(href, exact) ? 'page' : undefined} className={`flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition ${active(href, exact) ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-700 hover:bg-ink-100'} max-lg:border max-lg:border-ink-200 max-lg:bg-white`}>
+        <Icon className="size-4" aria-hidden /><span className="flex-1">{label}</span>
+        {!!badge && <span className="tabular min-w-5 rounded-full bg-danger-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white" data-testid={href === paths.sellerOrders(l) ? 'seller-open-orders' : undefined}>{badge}</span>}
+      </Link>
+    </li>
+  );
 
   return (
     <Ctx.Provider value={value}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <nav aria-label={t('seller.title')} className="min-w-0 lg:sticky lg:top-36 lg:self-start">
-          <div className="mb-3 hidden items-center gap-2 px-3 lg:flex">
-            <span className="rounded-md bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{t('seller.title')}</span>
-          </div>
-          <p className="mb-3 hidden truncate px-3 text-sm font-semibold text-ink-900 lg:block">{me.store?.name ?? me.businessName}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label={t('seller.title')} className="min-w-0 lg:sticky lg:top-24 lg:self-start" data-testid="seller-nav">
           <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:gap-0.5 lg:px-0">
-            {items.map(({ href, label, Icon, exact, badge }) => (
-              <li key={href} className="shrink-0">
-                <Link href={href} aria-current={active(href, exact) ? 'page' : undefined} className={`flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition ${active(href, exact) ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-ink-100'} max-lg:border max-lg:border-ink-200 max-lg:bg-white`}>
-                  <Icon className="size-4" aria-hidden />{label}
-                  {!!badge && <span className="tabular min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white" data-testid={href === paths.sellerOrders(l) ? 'seller-open-orders' : undefined}>{badge}</span>}
-                </Link>
+            {groups.map((g, gi) => (
+              <li key={gi} className="contents">
+                {g.title && <p className="mb-1 mt-4 hidden px-3 text-[11px] font-bold uppercase tracking-wide text-ink-400 lg:block">{g.title}</p>}
+                <ul className="contents">{g.items.map(link)}</ul>
               </li>
             ))}
             <li className="shrink-0 lg:mt-3 lg:border-t lg:border-ink-100 lg:pt-3">

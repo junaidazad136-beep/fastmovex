@@ -162,13 +162,20 @@ describe('FastMoveX marketplace — full flow on a real database', () => {
 
     await api().post('/api/v1/seller/me/documents').set(bearer(s.seller)).field('type', 'COMMERCIAL_REGISTRATION').attach('file', Buffer.from('<svg onload=alert(1)>'), 'cr.pdf').expect(400);
     await api().post('/api/v1/seller/me/documents').set(bearer(s.seller)).field('type', 'COMMERCIAL_REGISTRATION').attach('file', PDF, 'cr.pdf').expect(201);
+    // not complete yet: QID, establishment card, bank letter and the pickup address are missing
+    const notYet = await api().post('/api/v1/seller/me/submit').set(bearer(s.seller)).expect(400);
+    expect(notYet.body.missing).toEqual(expect.arrayContaining(['Pickup address', 'Upload qid']));
+    for (const type of ['QID', 'ESTABLISHMENT_CARD', 'BANK_LETTER']) {
+      await api().post('/api/v1/seller/me/documents').set(bearer(s.seller)).field('type', type).attach('file', PDF, `${type}.pdf`).expect(201);
+    }
+    await api().put('/api/v1/seller/me/pickup').set(bearer(s.seller)).send({ city: 'Doha', zone: '56', street: '880', building: '12' }).expect(200);
     const submit = await api().post('/api/v1/seller/me/submit').set(bearer(s.seller)).expect(200);
     expect(submit.body.status).toBe('UNDER_REVIEW');
 
     s.admin = (await login('admin@demo.fastmovex.test')).accessToken;
     const detail = await api().get(`/api/v1/admin/sellers/${s.sellerId}`).set(bearer(s.admin)).expect(200);
     await api().post(`/api/v1/admin/sellers/${s.sellerId}/approve`).set(bearer(s.admin)).expect(400); // document not approved yet
-    await api().patch(`/api/v1/admin/sellers/documents/${detail.body.documents[0].id}`).set(bearer(s.admin)).send({ status: 'APPROVED' }).expect(200);
+    for (const d of detail.body.documents) await api().patch(`/api/v1/admin/sellers/documents/${d.id}`).set(bearer(s.admin)).send({ status: 'APPROVED' }).expect(200);
     await api().post(`/api/v1/admin/sellers/${s.sellerId}/approve`).set(bearer(s.admin)).expect(200);
 
     const accounts = await prisma.ledgerAccount.count({ where: { sellerId: s.sellerId } });

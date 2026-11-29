@@ -10,8 +10,7 @@ import { SellerGuard } from '../common/guards/seller.guard';
 import { UPLOAD_LIMITS } from '../storage/file-validation';
 import { AdminSellersService } from './admin-sellers.service';
 import {
-  AdminListSellersQuery, ApplySellerDto, ReasonDto, ReviewDocumentDto, UpdateBankDto, UpdateSellerProfileDto, UploadDocumentDto,
-} from './dto/seller.dto';
+  AdminListSellersQuery, ApplySellerDto, ReasonDto, ReviewDocumentDto, UpdateBankDto, UpdateSellerProfileDto, UploadDocumentDto, UpdatePickupDto } from './dto/seller.dto';
 import { SellerOnboardingService } from './seller-onboarding.service';
 
 @ApiTags('Seller / Onboarding')
@@ -47,6 +46,10 @@ export class SellerAccountController {
   @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
   @Put('bank') bank(@CurrentSeller() s: SellerContext, @Body() dto: UpdateBankDto, @CurrentUser() u: AuthUser) {
     return this.onboarding.updateBank(s, dto, u.id);
+  }
+
+  @Put('pickup') pickup(@CurrentSeller() s: SellerContext, @Body() dto: UpdatePickupDto, @CurrentUser() u: AuthUser) {
+    return this.onboarding.updatePickup(s, dto, u.id);
   }
 
   @ApiConsumes('multipart/form-data')

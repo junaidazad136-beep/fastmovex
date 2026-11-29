@@ -19,6 +19,8 @@ export const paths = {
   account: (l: Locale) => `/${l}/account`,
   accountSettings: (l: Locale) => `/${l}/account/settings`,
   seller: (l: Locale) => `/${l}/seller`,
+  sellerLogin: (l: Locale, next?: string) => `/${l}/seller/login${next ? `?next=${encodeURIComponent(next)}` : ''}`,
+  sellerRegister: (l: Locale) => `/${l}/seller/register`,
   sellerOrders: (l: Locale) => `/${l}/seller/orders`,
   sellerOrder: (l: Locale, id: string) => `/${l}/seller/orders/${id}`,
   sellerProducts: (l: Locale) => `/${l}/seller/products`,

@@ -30,7 +30,6 @@ export function policyLinks(t: T) {
     { key: 'terms', href: paths.terms(l), Icon: FileText, group: 'customers' },
     { key: 'privacy', href: paths.privacy(l), Icon: ShieldCheck, group: 'customers' },
     { key: 'delivery', href: paths.deliveryInfo(l), Icon: Truck, group: 'customers' },
-    { key: 'seller', href: paths.sellerPolicy(l), Icon: Store, group: 'sellers' },
   ] as const;
 }
 

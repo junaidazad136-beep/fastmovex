@@ -6,14 +6,15 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 import '../globals.css';
 
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { ClientChrome } from '@/components/layout/ClientChrome';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
-import { HideOnCheckout } from '@/components/layout/HideOnCheckout';
+import { HideOnCheckout, HideOnSeller } from '@/components/layout/HideOnCheckout';
+import { SellerSiteBar } from '@/components/seller/SellerTopBar';
 import { HideOnPolicy } from '@/components/layout/HideOnPolicy';
 import { Providers } from '@/components/layout/Providers';
 import { serverApi } from '@/lib/api/server';
@@ -33,6 +34,15 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = getT(locale);
+  if ((await headers()).get('x-fmx-site') === 'seller') {
+    // Seller Central's address: never in search results, its own name in the tab
+    return {
+      title: { default: t('sellerSite.metaTitle'), template: `%s | ${t('sellerSite.brand')}` },
+      description: t('sellerSite.heroText'),
+      robots: { index: false, follow: false },
+      formatDetection: { telephone: false },
+    };
+  }
   // Search Console / Bing ownership codes, set in the admin panel (Settings → Google & social)
   const seo = (await serverApi.market().catch(() => null))?.seo;
   return {
@@ -66,17 +76,23 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   await connection();
   const t = getT(locale);
   const dark = (await cookies()).get('fmx_theme')?.value === 'dark';
+  // Seller Central's own address: its own header only, and the API under that address (so its sign-in stays its own)
+  const h = await headers();
+  const sellerSite = h.get('x-fmx-site') === 'seller';
+  const host = h.get('host') ?? '';
+  const proto = h.get('x-forwarded-proto') ?? (/^(localhost|127\.|\[::1\])/.test(host) ? 'http' : 'https');
+  const apiUrl = sellerSite ? `${proto}://${host}/api/v1` : env.publicApiUrl;
   // Pages feed the footer; the shop must still render if that one call fails.
   const [market, categories, pages] = await Promise.all([serverApi.market(), serverApi.categories(), serverApi.pages().catch(() => [])]);
 
   return (
     <html lang={locale} dir={dirOf(locale)} data-scroll-behavior="smooth" data-theme={dark ? 'dark' : 'light'}>
       <body className="min-h-dvh">
-        <Providers locale={locale} messages={getMessages(locale)} market={market} apiUrl={env.publicApiUrl} siteUrl={env.siteUrl}>
-          <HideOnPolicy><Header t={t} market={market} categories={categories} /></HideOnPolicy>
+        <Providers locale={locale} messages={getMessages(locale)} market={market} apiUrl={apiUrl} siteUrl={env.siteUrl}>
+          {sellerSite ? <SellerSiteBar /> : <HideOnSeller><HideOnPolicy><Header t={t} market={market} categories={categories} /></HideOnPolicy></HideOnSeller>}
           <main id="main" className="min-h-[60vh]">{children}</main>
-          <HideOnCheckout><HideOnPolicy><Footer t={t} market={market} categories={categories} pages={pages} /></HideOnPolicy></HideOnCheckout>
-          <MobileTabBar />
+          {!sellerSite && <HideOnSeller><HideOnCheckout><HideOnPolicy><Footer t={t} market={market} categories={categories} pages={pages} /></HideOnPolicy></HideOnCheckout></HideOnSeller>}
+          {!sellerSite && <HideOnSeller><MobileTabBar /></HideOnSeller>}
           <ClientChrome />
         </Providers>
       </body>

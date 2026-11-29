@@ -149,6 +149,7 @@ Read at **build time** (Docker build args):
 | `IMAGE_OPTIMIZATION` | `false` serves images as-is (use when a CDN image service resizes them). |
 | `IMAGE_ALLOW_LOCAL_IP` | `true` only for a local MinIO on 127.0.0.1. **Never in a real deployment** (lets the optimiser fetch private IPs). |
 | `API_PROXY_TARGET` | Only when the API is on **another site** (free test hosting: website on `vercel.app`, API on `onrender.com`), where browsers never send the SameSite=Strict sign-in cookie. E.g. `https://fastmovex-api.onrender.com`: the website then serves the API at its own `/api/v1`, and `PUBLIC_API_URL` must be `https://<this site>/api/v1`. Not needed with `api.fastmovex.qa` next to `fastmovex.qa`. |
+| `SELLER_HOST` | Seller Central's own address, like Amazon Seller Central, e.g. `sell.fastmovex.qa` (test: `fastmovex-seller.vercel.app`). Add it as a second domain of this same website project. That address then shows only Seller Central (its own header, sign-in and front page), and the shop's address answers `/seller` with "not found" and has no links to it. Each address keeps its own sign-in. Needs `API_PROXY_TARGET` (the API is served under each address's own `/api/v1`). Empty: both on one address (local development, tests). |
 
 ## Admin panel (apps/admin)
 

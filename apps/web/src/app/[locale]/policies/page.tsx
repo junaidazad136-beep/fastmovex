@@ -37,8 +37,6 @@ export default async function PoliciesHub({ params }: PageProps<'/[locale]/polic
       <p className="mt-1.5 text-sm text-ink-600 sm:mt-2 sm:text-base">{t('policies.intro')}</p>
       <h2 className="mt-8 text-lg font-bold text-ink-900">{t('policies.forCustomers')}</h2>
       {group('customers')}
-      <h2 className="mt-8 text-lg font-bold text-ink-900">{t('policies.forSellers')}</h2>
-      {group('sellers')}
     </div>
   );
 }

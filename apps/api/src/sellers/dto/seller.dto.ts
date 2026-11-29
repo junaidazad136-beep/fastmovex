@@ -41,6 +41,15 @@ export class UpdateBankDto {
   @IsOptional() @IsString() @MaxLength(200) currentPassword?: string;
 }
 
+/** Where the courier picks up orders (the seller's main warehouse). Qatar address: zone, street, building. */
+export class UpdatePickupDto {
+  @ApiProperty({ example: 'Doha' }) @Transform(trim) @IsString() @Length(2, 80) city: string;
+  @ApiProperty({ example: '56' }) @Transform(trim) @IsString() @Length(1, 10) zone: string;
+  @ApiProperty({ example: '880' }) @Transform(trim) @IsString() @Length(1, 20) street: string;
+  @ApiProperty({ example: '12' }) @Transform(trim) @IsString() @Length(1, 20) building: string;
+  @ApiPropertyOptional({ example: 'Shop 4, ground floor' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(120) details?: string;
+}
+
 export class UploadDocumentDto {
   @ApiProperty({ enum: DocumentType }) @IsEnum(DocumentType) type: DocumentType;
 }

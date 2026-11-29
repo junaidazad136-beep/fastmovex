@@ -14,11 +14,11 @@ import { SocialButtons } from './SocialButtons';
 import { AuthCard, E164, EMAIL, Field, FormError, normalizePhone, PASSWORD_RULE, PasswordInput } from './fields';
 import { PolicyLinks } from '../content/PolicyLinks';
 
-export function RegisterForm({ nextParam }: { nextParam?: string }) {
+export function RegisterForm({ nextParam, seller = false }: { nextParam?: string; seller?: boolean }) {
   const t = useT();
   const l = t.locale;
   const router = useRouter();
-  const next = safeNext(nextParam, l);
+  const next = seller && !nextParam ? paths.seller(l) : safeNext(nextParam, l);
   const { market } = useShop();
   const { register } = useSession();
   const [mode, setMode] = useState<'email' | 'phone'>('email');
@@ -65,7 +65,7 @@ export function RegisterForm({ nextParam }: { nextParam?: string }) {
   }
 
   return (
-    <AuthCard title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')}>
+    <AuthCard title={seller ? t('sellerSite.registerTitle') : t('auth.registerTitle')} subtitle={seller ? t('sellerSite.registerSubtitle') : t('auth.registerSubtitle')}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <FormError message={error} />
         <Field label={t('auth.fullName')} error={errors.fullName}>
@@ -90,7 +90,7 @@ export function RegisterForm({ nextParam }: { nextParam?: string }) {
       </form>
       <SocialButtons onDone={() => router.replace(next)} />
       <p className="mt-6 text-center text-sm text-ink-600">
-        {t('auth.haveAccount')} <Link href={paths.login(l, nextParam)} className="link">{t('auth.signIn')}</Link>
+        {t('auth.haveAccount')} <Link href={seller ? paths.sellerLogin(l) : paths.login(l, nextParam)} className="link">{t('auth.signIn')}</Link>
       </p>
     </AuthCard>
   );

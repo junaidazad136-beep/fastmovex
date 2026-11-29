@@ -66,20 +66,23 @@ describe('Seller onboarding', () => {
   });
 
   it('cannot submit without CR document and bank', async () => {
-    const prisma = { seller: { findUniqueOrThrow: jest.fn().mockResolvedValue({ ibanEncrypted: null, commercialRegNo: '123', documents: [] }) } };
+    const prisma = { seller: { findUniqueOrThrow: jest.fn().mockResolvedValue({ ibanEncrypted: null, commercialRegNo: '123', documents: [] }) }, warehouse: { findFirst: jest.fn().mockResolvedValue(null) } };
     await expect(make(prisma).submitForReview({ ...sellerA, status: 'PENDING' }, 'u')).rejects.toMatchObject({
       response: { missing: expect.arrayContaining(['Bank account (IBAN) for payouts']) },
     });
   });
 
   it('rejected CR document does not count', async () => {
-    const prisma = { seller: { findUniqueOrThrow: jest.fn().mockResolvedValue({ ibanEncrypted: 'x', commercialRegNo: '1', documents: [{ type: 'COMMERCIAL_REGISTRATION', status: 'REJECTED' }] }) } };
+    const prisma = { seller: { findUniqueOrThrow: jest.fn().mockResolvedValue({ ibanEncrypted: 'x', commercialRegNo: '1', documents: [{ type: 'COMMERCIAL_REGISTRATION', status: 'REJECTED' }] }) }, warehouse: { findFirst: jest.fn().mockResolvedValue(null) } };
     await expect(make(prisma).submitForReview({ ...sellerA, status: 'REJECTED' }, 'u')).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('complete application goes UNDER_REVIEW', async () => {
     const update = jest.fn();
-    const prisma = { seller: { update, findUniqueOrThrow: jest.fn().mockResolvedValue({ ibanEncrypted: 'x', commercialRegNo: '1', documents: [{ type: 'COMMERCIAL_REGISTRATION', status: 'PENDING' }] }) } };
+    const prisma = {
+      seller: { update, findUniqueOrThrow: jest.fn().mockResolvedValue({ ibanEncrypted: 'x', commercialRegNo: '1', documents: [{ type: 'COMMERCIAL_REGISTRATION', status: 'PENDING' }, { type: 'QID', status: 'PENDING' }, { type: 'ESTABLISHMENT_CARD', status: 'PENDING' }, { type: 'BANK_LETTER', status: 'PENDING' }] }) },
+      warehouse: { findFirst: jest.fn().mockResolvedValue({ city: 'Doha', address: '{"zone":"56","street":"880","building":"12"}' }) },
+    };
     await expect(make(prisma).submitForReview({ ...sellerA, status: 'PENDING' }, 'u')).resolves.toEqual({ status: 'UNDER_REVIEW' });
   });
 
@@ -103,7 +106,7 @@ describe('Admin seller approval', () => {
   });
 
   it('approval activates store and opens 3 QAR ledger accounts', async () => {
-    await make(prismaFor({ status: 'UNDER_REVIEW', country: { currencyCode: 'QAR' }, documents: [{ type: 'COMMERCIAL_REGISTRATION', status: 'APPROVED' }] })).approve('s1', 'admin');
+    await make(prismaFor({ status: 'UNDER_REVIEW', country: { currencyCode: 'QAR' }, documents: [{ type: 'COMMERCIAL_REGISTRATION', status: 'APPROVED' }, { type: 'QID', status: 'APPROVED' }, { type: 'ESTABLISHMENT_CARD', status: 'APPROVED' }, { type: 'BANK_LETTER', status: 'APPROVED' }] })).approve('s1', 'admin');
     expect(tx.store.update).toHaveBeenCalledWith({ where: { sellerId: 's1' }, data: { isActive: true } });
     const types = tx.ledgerAccount.upsert.mock.calls.map((c) => c[0].create.type);
     expect(types).toEqual(['SELLER_PENDING', 'SELLER_AVAILABLE', 'SELLER_PAID']);

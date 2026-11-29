@@ -12,10 +12,11 @@ import { slugify, uniqueSlug } from '../common/utils/slug';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateUpload } from '../storage/file-validation';
 import { StorageService } from '../storage/storage.service';
-import { ApplySellerDto, UpdateBankDto, UpdateSellerProfileDto } from './dto/seller.dto';
+import { ApplySellerDto, UpdateBankDto, UpdatePickupDto, UpdateSellerProfileDto } from './dto/seller.dto';
 
 const LEGAL_FIELDS = ['businessName', 'legalName', 'commercialRegNo', 'taxNumber'] as const;
-const REQUIRED_DOCS: DocumentType[] = ['COMMERCIAL_REGISTRATION'];
+/** What a business needs to sell in Qatar: CR copy, the owner's or signatory's QID, the establishment card, a bank letter. */
+export const REQUIRED_DOCS: DocumentType[] = ['COMMERCIAL_REGISTRATION', 'QID', 'ESTABLISHMENT_CARD', 'BANK_LETTER'];
 /** Default return window (and payout hold) for a new marketplace seller, in days. */
 export const MARKETPLACE_RETURN_DAYS = 7;
 const MAX_DOCUMENTS = 20;
@@ -97,11 +98,35 @@ export class SellerOnboardingService {
       },
     });
     const { store, ...rest } = s;
+    const pickup = await this.pickupOf(sellerId);
     return {
       ...rest,
+      pickup,
       store: store && { ...store, logoUrl: this.storage.publicUrl(store.logoKey), bannerUrl: this.storage.publicUrl(store.bannerKey) },
-      checklist: this.checklist({ hasBank: !!s.ibanLast4, commercialRegNo: s.commercialRegNo, documents: s.documents }),
+      checklist: this.checklist({ hasBank: !!s.ibanLast4, commercialRegNo: s.commercialRegNo, documents: s.documents, hasPickup: !!pickup }),
     };
+  }
+
+  /** The pickup address (main warehouse), or null when the seller has not given one yet. */
+  private async pickupOf(sellerId: string) {
+    const w = await this.prisma.warehouse.findFirst({ where: { sellerId, isDefault: true }, select: { city: true, address: true } });
+    if (!w?.address) return null;
+    try {
+      const a = JSON.parse(w.address) as { zone?: string; street?: string; building?: string; details?: string };
+      return { city: w.city ?? '', zone: a.zone ?? '', street: a.street ?? '', building: a.building ?? '', details: a.details ?? '' };
+    } catch {
+      return { city: w.city ?? '', zone: '', street: '', building: '', details: w.address };
+    }
+  }
+
+  /** Save where the courier picks orders up: the main warehouse's address (made if missing). */
+  async updatePickup(seller: SellerContext, dto: UpdatePickupDto, actorId: string) {
+    const address = JSON.stringify({ zone: dto.zone, street: dto.street, building: dto.building, ...(dto.details && { details: dto.details }) });
+    const found = await this.prisma.warehouse.findFirst({ where: { sellerId: seller.id, isDefault: true }, select: { id: true } });
+    if (found) await this.prisma.warehouse.update({ where: { id: found.id }, data: { city: dto.city, address } });
+    else await this.prisma.warehouse.create({ data: { sellerId: seller.id, code: 'MAIN', name: 'Main warehouse', nameAr: 'المستودع الرئيسي', city: dto.city, address, isDefault: true } });
+    await this.audit.log({ actorId, action: 'seller.pickup_update', entityType: 'Seller', entityId: seller.id, after: { city: dto.city, zone: dto.zone } });
+    return this.pickupOf(seller.id);
   }
 
   async updateProfile(seller: SellerContext, dto: UpdateSellerProfileDto, actorId: string) {
@@ -191,7 +216,8 @@ export class SellerOnboardingService {
       where: { id: seller.id },
       select: { ibanEncrypted: true, commercialRegNo: true, documents: { select: { type: true, status: true } } },
     });
-    const missing = this.checklist({ hasBank: !!s.ibanEncrypted, commercialRegNo: s.commercialRegNo, documents: s.documents }).filter((c) => !c.done).map((c) => c.label);
+    const hasPickup = !!(await this.pickupOf(seller.id));
+    const missing = this.checklist({ hasBank: !!s.ibanEncrypted, commercialRegNo: s.commercialRegNo, documents: s.documents, hasPickup }).filter((c) => !c.done).map((c) => c.label);
     if (missing.length) throw new BadRequestException({ message: 'Application is incomplete', missing });
 
     await this.prisma.seller.update({ where: { id: seller.id }, data: { status: 'UNDER_REVIEW', rejectionReason: null } });
@@ -200,7 +226,7 @@ export class SellerOnboardingService {
   }
 
   /** What the seller still needs to do before submitting. Shown as a checklist in the dashboard. */
-  checklist(s: { hasBank: boolean; commercialRegNo: string | null; documents: { type: DocumentType; status: string }[] }) {
+  checklist(s: { hasBank: boolean; commercialRegNo: string | null; documents: { type: DocumentType; status: string }[]; hasPickup?: boolean }) {
     return [
       { key: 'cr_number', label: 'Commercial Registration number', done: !!s.commercialRegNo },
       ...REQUIRED_DOCS.map((type) => ({
@@ -209,6 +235,7 @@ export class SellerOnboardingService {
         done: s.documents.some((d) => d.type === type && d.status !== 'REJECTED'),
       })),
       { key: 'bank', label: 'Bank account (IBAN) for payouts', done: s.hasBank },
+      { key: 'pickup', label: 'Pickup address', done: !!s.hasPickup },
     ];
   }
 }
