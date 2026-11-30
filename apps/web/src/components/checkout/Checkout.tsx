@@ -38,6 +38,9 @@ function newKey() {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** 1-based position of a shipment in the cart. */
+function i0(cart: { groups: { store: { slug: string } }[] }, g: { store: { slug: string } }) { return cart.groups.findIndex((x) => x.store.slug === g.store.slug) + 1; }
+
 export function Checkout() {
   const t = useT();
   const l = t.locale;
@@ -222,7 +225,10 @@ export function Checkout() {
             <h2 id="co-items" className="mb-3 font-bold">{t('checkout.items')} ({t.plural('common.items', cart.totals.itemCount)})</h2>
             {cart.groups.map((g) => (
               <div key={g.store.slug} className="border-t border-ink-100 py-3 first:border-0 first:pt-0">
-                <p className="mb-2 text-xs font-medium text-ink-500">{t('cart.soldBy', { store: pick(l, g.store.name, g.store.nameAr) })}</p>
+                <p className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs font-medium text-ink-500">
+                  <span className="min-w-0">{cart.groups.length > 1 ? `${t('cart.shipment', { n: i0(cart, g), total: cart.groups.length })} · ` : ''}{t('cart.soldBy', { store: pick(l, g.store.name, g.store.nameAr) })}</span>
+                  <span className="tabular shrink-0 text-ink-700">{t('cart.delivery')}: <b className="font-semibold">{g.deliveryWaived || g.deliveryFeeMinor === '0' ? t('cart.deliveryFree') : money(g.deliveryFeeMinor)}</b></span>
+                </p>
                 <ul className="space-y-2">
                   {g.items.map((i) => (
                     <li key={i.id} className="flex items-center gap-3 text-sm">

@@ -217,6 +217,17 @@ export function Totals({ cart, children }: { cart: Cart; children?: React.ReactN
       <div className="flex justify-between"><dt className="text-ink-600">{t('cart.subtotal')} ({t.plural('common.items', tt.itemCount)})</dt><dd className="tabular font-medium">{money(tt.subtotalMinor)}</dd></div>
       {tt.discountMinor !== '0' && <div className="flex justify-between text-success-600"><dt>{t('cart.discount')}</dt><dd className="tabular font-medium">−{money(tt.discountMinor)}</dd></div>}
       <div className="flex justify-between"><dt className="text-ink-600">{t('cart.deliveryTotal')}</dt><dd className="tabular font-medium">{tt.deliveryFeeMinor === '0' ? t('common.free') : money(tt.deliveryFeeMinor)}</dd></div>
+      {/* several sellers = several shipments: each one's delivery fee, so the total is never a surprise */}
+      {cart.groups.length > 1 && (
+        <ul className="-mt-1 space-y-1 rounded-xl bg-ink-50 px-3 py-2 text-[12.5px]" data-testid="delivery-by-seller">
+          {cart.groups.map((g) => (
+            <li key={g.store.slug} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-ink-600">{pick(t.locale, g.store.name, g.store.nameAr)}</span>
+              <span className="tabular shrink-0 font-semibold text-ink-800">{g.deliveryWaived || g.deliveryFeeMinor === '0' ? t('common.free') : money(g.deliveryFeeMinor)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {!tt.taxIncluded && tt.taxMinor !== '0' && <div className="flex justify-between"><dt className="text-ink-600">{t('cart.vat')}</dt><dd className="tabular font-medium">{money(tt.taxMinor)}</dd></div>}
       {children}
       <div className="flex items-baseline justify-between border-t border-ink-100 pt-3">
