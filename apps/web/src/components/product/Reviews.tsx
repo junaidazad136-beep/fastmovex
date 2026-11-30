@@ -49,7 +49,7 @@ export function Reviews({ initial, endpoint, title }: { initial: ReviewPage; end
   }
 
   return (
-    <section aria-labelledby="reviews-title" className="mt-12" id="reviews">
+    <section aria-labelledby="reviews-title" className="pp-panel mt-6 lg:mt-12" id="reviews">
       <h2 id="reviews-title" className="section-title mb-5">{title}</h2>
       {ratingCount === 0 ? (
         <div className="flex items-start gap-3 rounded-2xl border border-dashed border-ink-200 bg-white p-5 text-sm text-ink-500">

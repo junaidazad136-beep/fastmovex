@@ -123,6 +123,11 @@
   }
 }
 
+/* Product page on phones: each part (description, specs, reviews…) sits on its own white panel, so the page reads in clear blocks. */
+@utility pp-panel {
+  @apply max-lg:rounded-2xl max-lg:bg-white max-lg:p-4 max-lg:ring-1 max-lg:ring-ink-100;
+}
+
 /* Reusable building blocks (Tailwind v4 utilities, so they can be combined with variants and @apply) */
 /* Rating stars: ONE element (a star mask over a two-colour bar) instead of five SVG icons — product grids render dozens. */
 @utility stars {

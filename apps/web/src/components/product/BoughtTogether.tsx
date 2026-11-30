@@ -63,7 +63,7 @@ export function BoughtTogether({ main, items, kind = 'bought' }: {
   }
 
   return (
-    <section className="mt-8 border-t border-ink-100 pt-6 lg:col-span-2" aria-labelledby="bought-together" data-testid="bought-together">
+    <section className="pp-panel mt-6 lg:col-span-2 lg:mt-8 lg:border-t lg:border-ink-100 lg:pt-6" aria-labelledby="bought-together" data-testid="bought-together">
       <h2 id="bought-together" className="section-title mb-4">{t(kind === 'goes' ? 'product.goesWellWith' : 'product.boughtTogether')}</h2>
       <div className="lg:flex lg:items-start lg:gap-10">
         {/* the pictures with "+" between them */}

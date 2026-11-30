@@ -151,7 +151,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
             </a>
           )}
         </div>
-        <h1 className="mt-1 text-base font-medium leading-snug text-ink-900 lg:mt-2 lg:text-2xl lg:font-bold lg:tracking-tight" data-testid="product-title">{title}</h1>
+        <h1 className="mt-1.5 text-[17px] font-semibold leading-[23px] tracking-tight text-ink-900 lg:mt-2 lg:text-2xl lg:font-bold lg:tracking-tight" data-testid="product-title">{title}</h1>
         {subtitle && <p className="text-sm leading-[19px] text-ink-500 lg:mt-1 lg:text-base" data-testid="product-subtitle">{subtitle}</p>}
         {bought > 0 && (
           <p className="mt-1.5 text-sm text-ink-900" data-testid="bought-last-month">
@@ -309,7 +309,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
           </p>
         )}
 
-        <ul className="mt-6 divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-white text-sm">
+        <ul className="mt-6 divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-white text-sm max-lg:hidden">
           {/* who sells it is the top line of the page (Amazon's "Visit the Store"), so it is not repeated here */}
           <li className="flex items-start gap-3 p-3.5"><Truck className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden /><span className="text-ink-700">{t('product.deliveryNote')}</span></li>
           <li className="flex items-start gap-3 p-3.5">
@@ -392,7 +392,7 @@ function TrustChips({ returnDays, cod, warrantyMonths }: { returnDays: number; c
   return (
     <ul className="mt-3 flex flex-wrap gap-1.5" data-testid="trust-chips">
       {cod && <li className={chip}><Banknote className="size-3.5 text-brand-600" aria-hidden />{t('product.chipCod')}</li>}
-      <li className={chip}><RotateCcw className="size-3.5 text-brand-600" aria-hidden />{returnDays > 0 ? t('product.chipReturns', { n: returnDays }) : t('product.chipNoReturns')}</li>
+      <li><Link href={paths.returnsPolicy(t.locale)} className={`${chip} hover:ring-brand-200`}><RotateCcw className="size-3.5 text-brand-600" aria-hidden />{returnDays > 0 ? t('product.chipReturns', { n: returnDays }) : t('product.chipNoReturns')}</Link></li>
       {warrantyMonths > 0 && <li className={chip}><ShieldCheck className="size-3.5 text-brand-600" aria-hidden />{t.plural('product.warranty', warrantyMonths)}</li>}
     </ul>
   );

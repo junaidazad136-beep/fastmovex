@@ -54,7 +54,7 @@ export function Questions({ slug, initial }: { slug: string; initial: QuestionPa
   }
 
   return (
-    <section aria-labelledby="questions-title" className="mt-12" id="questions" data-testid="questions">
+    <section aria-labelledby="questions-title" className="pp-panel mt-4 lg:mt-12" id="questions" data-testid="questions">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="questions-title" className="section-title">{t('product.questions')}</h2>

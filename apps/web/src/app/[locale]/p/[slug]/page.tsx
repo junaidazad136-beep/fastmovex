@@ -143,23 +143,23 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
       <div className="mt-3 flex justify-end"><WhatsAppAsk text={t('whatsapp.aboutProduct', { product: title, url: `${env.siteUrl}${paths.product(locale, p.slug)}` })} label={t('whatsapp.askProduct')} /></div>
 
       {/* The seller card is for marketplace sellers on large screens; phones (and the shop's own products) show one line in the buy box. */}
-      <div className={`mt-8 grid gap-8 md:mt-12 ${p.store.isHouse ? '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
-        <div className="space-y-8">
+      <div className={`mt-6 grid gap-4 md:mt-12 lg:gap-8 ${p.store.isHouse ? '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
+        <div className="space-y-4 lg:space-y-8">
           {description && (
-            <section aria-labelledby="desc">
+            <section aria-labelledby="desc" className="pp-panel">
               <h2 id="desc" className="section-title mb-3">{t('product.description')}</h2>
               <ReadMore lines={4} className="whitespace-pre-line text-sm leading-6 text-ink-700 sm:text-[15px] sm:leading-7">{description}</ReadMore>
             </section>
           )}
           {(specs.length > 0 || p.brand) && (
-            <section aria-labelledby="specs">
+            <section aria-labelledby="specs" className="pp-panel">
               <h2 id="specs" className="section-title mb-3">{t('product.specifications')}</h2>
               <ShowFirst count={5} className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-white text-sm">
                 {p.brand && (
                   <div className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500">{t('product.brand')}</dt><dd className="font-medium text-ink-800"><Link href={paths.brand(locale, p.brand.slug)} className="hover:text-brand-600" data-testid="product-brand">{pick(locale, p.brand.name, p.brand.nameAr)}</Link></dd></div>
                 )}
                 {specs.map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500">{k}</dt><dd className="font-medium text-ink-800">{String(v)}</dd></div>
+                  <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500" dir="auto">{k}</dt><dd className="font-medium text-ink-800" dir="auto">{String(v)}</dd></div>
                 ))}
               </ShowFirst>
             </section>
