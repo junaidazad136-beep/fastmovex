@@ -14,4 +14,6 @@ export class ForYouQueryDto {
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) page?: number;
   @ApiPropertyOptional({ default: 20, maximum: 40 }) @IsOptional() @Type(() => Number) @IsInt() @Min(4) @Max(40) limit?: number;
   @ApiPropertyOptional({ example: 'electronics', description: 'Only this category (and below)' }) @IsOptional() @Matches(/^[a-z0-9-]{1,80}$/) category?: string;
+  @ApiPropertyOptional({ description: 'Product ids already on the page (comma separated, up to 60): left out of the feed' })
+  @IsOptional() @Matches(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,59}$/i) exclude?: string;
 }

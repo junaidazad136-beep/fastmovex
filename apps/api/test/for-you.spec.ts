@@ -30,3 +30,19 @@ describe('For you feed', () => {
     expect(first.chips).toEqual([{ slug: 'electronics', name: 'Electronics', nameAr: 'إلكترونيات' }]);
   });
 });
+
+describe('For you feed: what the page already shows', () => {
+  it('leaves out the products listed in exclude', async () => {
+    const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'];
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValueOnce(ids.map((id) => ({ id }))).mockResolvedValueOnce([]),
+      product: { findMany: jest.fn().mockResolvedValue([]) },
+      category: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const cache = { wrap: jest.fn((_k: string, _t: number, fn: () => unknown) => fn()) };
+    const cards = { hydrate: jest.fn(async (list: string[]) => list.map((id) => ({ id, inStock: true }))) };
+    const svc = new ForYouService(prisma as never, cache as never, cards as never);
+    const r = await svc.page({ code: 'QA' } as never, undefined, { exclude: ids[0] });
+    expect(r.items.map((i) => i.id)).toEqual([ids[1], ids[2]]);
+  });
+});

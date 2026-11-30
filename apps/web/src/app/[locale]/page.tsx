@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CategoryTiles, PopularSearches, ProductRail, PromoBanner, StoreRail, ValueProps } from '@/components/home/Sections';
+import { CategoryTiles, PopularSearches, ProductRail, PromoBanner, ValueProps } from '@/components/home/Sections';
 import { RecentlyViewed } from '@/components/home/RecentlyViewed';
 import { ForYouFeed } from '@/components/home/ForYouFeed';
 import { QuickLinks } from '@/components/home/QuickLinks';
@@ -63,7 +63,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       case 'products':
         return <ProductRail key={s.key} id={s.key} title={titleOf(s, t('home.featured'))} items={s.items} t={t} minorUnits={mu} href={href} />;
       case 'stores':
-        return <StoreRail key={s.key} title={titleOf(s, t('home.featured_sellers'))} items={s.items} t={t} />;
+        return null; // "Top stores" left the home page on purpose (shoppers come for products; stores open from each product)
       default:
         return null;
     }
@@ -136,7 +136,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         <Fragment key={i}>{s === 'tabs' ? tabbed : s ? render(s) : null}</Fragment>
       ))}
       <RecentlyViewed />
-      <ForYouFeed />
+      <ForYouFeed exclude={[...seen]} />
     </>
   );
 }

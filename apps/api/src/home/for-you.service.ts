@@ -36,7 +36,7 @@ export class ForYouService {
     private readonly cards: ProductCardService,
   ) {}
 
-  async page(country: CountryInfo, userId: string | undefined, opts: { page?: number; limit?: number; category?: string }): Promise<ForYouPage> {
+  async page(country: CountryInfo, userId: string | undefined, opts: { page?: number; limit?: number; category?: string; exclude?: string }): Promise<ForYouPage> {
     const page = Math.max(1, Math.min(opts.page ?? 1, 50));
     const limit = Math.max(4, Math.min(opts.limit ?? FOR_YOU_PAGE, 40));
     const signals = userId ? await this.signals(country.code, userId) : null;
@@ -46,7 +46,9 @@ export class ForYouService {
     if (opts.category) list = await this.inCategory(country.code, opts.category, signals?.skip ?? []);
     else if (personal) list = await this.personalList(country.code, signals!);
     else list = await this.cache.wrap(`for-you:${country.code}`, 120, () => this.guestList(country.code));
-    if (signals?.skip.length) { const skip = new Set(signals.skip); list = list.filter((e) => !skip.has(e.id)); }
+    // bought / just seen, and what the page already shows above the feed (Hot / New / Deals)
+    const skip = new Set([...(signals?.skip ?? []), ...(opts.exclude ? opts.exclude.split(',') : [])]);
+    if (skip.size) list = list.filter((e) => !skip.has(e.id));
 
     const slice = list.slice((page - 1) * limit, page * limit);
     const cards = await this.cards.hydrate(slice.map((e) => e.id));

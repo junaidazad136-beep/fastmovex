@@ -26,7 +26,7 @@ const TILE_EVERY = 12;
  * "For you": an endless grid at the bottom of the home page. The next page loads before you reach the end;
  * chips narrow it to a category; each card says why it is there. Coming back from a product puts you where you were.
  */
-export function ForYouFeed() {
+export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
   const t = useT();
   const l = t.locale;
   const { status, user } = useSession();
@@ -44,6 +44,26 @@ export function ForYouFeed() {
   const sentinel = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const top = useRef<HTMLElement>(null);
+  const hidden = useRef(exclude);
+  hidden.current = exclude;
+  // the chips stop right under the search bar while scrolling: their top follows the header's visible bottom edge
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef(0);
+  useEffect(() => {
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const h = document.querySelector('header.sticky') as HTMLElement | null;
+      const bottom = h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 0;
+      stickRef.current = bottom;
+      if (chipsRef.current) chipsRef.current.style.top = `${bottom}px`;
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(place); };
+    place();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, [chips.length]);
   const state = useRef({ chip, items, page, hasMore, personal, chips, who });
   state.current = { chip, items, page, hasMore, personal, chips, who };
 
@@ -55,9 +75,11 @@ export function ForYouFeed() {
     try {
       const qs = new URLSearchParams({ page: String(nextPage), limit: String(LIMIT) });
       if (forChip) qs.set('category', forChip);
+      if (hidden.current.length) qs.set('exclude', hidden.current.slice(0, 60).join(','));
       const r = await api<Page>(`/home/for-you?${qs}`, { auth: 'optional' });
       setItems((x) => {
-        const have = new Set(replace ? [] : x.map((i) => i.id));
+        // never what this page already shows above (Hot / New / Deals), never twice
+        const have = new Set([...(replace ? [] : x.map((i) => i.id)), ...hidden.current]);
         return [...(replace ? [] : x), ...r.items.filter((i) => !have.has(i.id))];
       });
       setPage(r.page);
@@ -131,8 +153,9 @@ export function ForYouFeed() {
     setChip(slug);
     setItems([]); setPage(0); setHasMore(true);
     void load(1, slug, true);
-    const s = top.current;
-    if (s && s.getBoundingClientRect().top < 0) window.scrollTo({ top: s.offsetTop - 70, behavior: 'smooth' });
+    const grid = document.querySelector('[data-testid="for-you-grid"]') as HTMLElement | null;
+    const chipsH = (document.querySelector('[data-testid="for-you-chips"]') as HTMLElement | null)?.offsetHeight ?? 0;
+    if (grid && grid.getBoundingClientRect().top < stickRef.current + chipsH) window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - stickRef.current - chipsH - 8, behavior: 'smooth' });
   };
 
   const note = (r: Reason) => {
@@ -170,7 +193,7 @@ export function ForYouFeed() {
       </div>
 
       {chips.length > 0 && (
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t('home.fyFilter')} data-testid="for-you-chips">
+        <div className="no-scrollbar sticky z-30 -mx-4 mt-2 flex gap-2 overflow-x-auto bg-ink-25/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-ink-25/85" ref={chipsRef} role="group" aria-label={t('home.fyFilter')} data-testid="for-you-chips">
           {[{ slug: '', name: t('home.fyAll'), nameAr: null }, ...chips].map((c) => {
             const on = c.slug === chip;
             return (
@@ -184,7 +207,7 @@ export function ForYouFeed() {
         </div>
       )}
 
-      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5" data-testid="for-you-grid">
+      <ul className="mt-1 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5" data-testid="for-you-grid">
         {items.map((p, i) => {
           const tile = i > 0 && i % TILE_EVERY === 0 ? tiles[(i / TILE_EVERY - 1) % tiles.length] : null;
           return (
