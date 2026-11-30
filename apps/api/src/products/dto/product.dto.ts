@@ -42,6 +42,10 @@ class ProductFieldsDto {
   @ApiPropertyOptional({ example: { Display: '6.1"', Chip: 'A17 Pro' } }) @IsOptional() @IsObject() specs?: Record<string, string>;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(90) returnPolicyDays?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(120) warrantyMonths?: number;
+  @ApiPropertyOptional({ nullable: true, description: '"Buy 2, save 10%": from this many units (2–20); null removes the offer' })
+  @IsOptional() @IsInt() @Min(2) @Max(20) multiBuyMinQty?: number | null;
+  @ApiPropertyOptional({ nullable: true, description: 'Percent off each unit for the multi-buy offer (1–50); you fund it' })
+  @IsOptional() @IsInt() @Min(1) @Max(50) multiBuyPercent?: number | null;
   @ApiPropertyOptional({ nullable: true, description: "Size guide shown next to the size option (FastMoveX's or your store's); null = the category's default" })
   @IsOptional() @IsUUID() sizeChartId?: string | null;
   @ApiPropertyOptional({ description: 'Food, cosmetics, medicine: keep stock in dated lots, sell earliest-expiry first, write off expired' }) @IsOptional() @IsBoolean() tracksExpiry?: boolean;

@@ -4,7 +4,7 @@ import { BuyItAgain } from '../home/BuyItAgain';
 import { MoreMenu } from './MoreMenu';
 import { ThemeToggle } from '../layout/ThemeToggle';
 import { Privacy } from './Privacy';
-import { BadgeCheck, Bell, CircleAlert, ChevronRight, Heart, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck, Star, Store } from 'lucide-react';
+import { BadgeCheck, Bell, CircleAlert, ChevronRight, Heart, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck, Star, Store, TicketPercent } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -123,6 +123,7 @@ export function Overview() {
             { href: paths.returns(l), label: t('account.returns'), Icon: RotateCcw },
             { href: paths.addresses(l), label: t('account.addresses'), Icon: MapPin },
             { href: paths.wishlist(l), label: t('account.wishlist'), Icon: Heart },
+            { href: paths.coupons(l), label: t('account.coupons'), Icon: TicketPercent },
             { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },
             { href: paths.tickets(l), label: t('account.support'), Icon: LifeBuoy },
           ].map(({ href, label, Icon }) => (
@@ -162,6 +163,7 @@ export function Overview() {
             { href: paths.orders(l), label: t('account.orders'), Icon: Package },
             { href: paths.returns(l), label: t('account.returns'), Icon: RotateCcw },
             { href: paths.wishlist(l), label: t('account.wishlist'), Icon: Heart },
+            { href: paths.coupons(l), label: t('account.coupons'), Icon: TicketPercent },
             { href: paths.addresses(l), label: t('account.addresses'), Icon: MapPin },
             { href: paths.reviews(l), label: t('account.reviews'), Icon: Star },
             { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },

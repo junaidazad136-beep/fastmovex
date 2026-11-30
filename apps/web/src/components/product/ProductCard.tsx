@@ -68,12 +68,16 @@ export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, bad
           </p>
         ) : null}
         <div className="mt-auto pt-1.5">
+          {p.multiBuy && p.inStock ? (
+            <p className="mb-0.5 truncate text-[10.5px] font-bold text-success-700 @min-[150px]:text-[11.5px]" data-testid="card-multibuy">{t('card.multiBuy', { n: p.multiBuy.minQty, p: p.multiBuy.percent })}</p>
+          ) : null}
           <div className="flex flex-wrap items-baseline gap-x-1.5">
             <p className="tabular text-[14px] font-extrabold leading-5 text-brand-700 @min-[150px]:text-[16px] @min-[150px]:leading-6" data-testid="price-now">{formatMoney(now, p.currencyCode, locale, { minorUnits, compact: true })}</p>
             {was ? (
               <p className="tabular text-[11px] leading-4 text-ink-400 line-through @min-[150px]:text-[12px]" data-testid="price-was">{formatMoney(was, p.currencyCode, locale, { minorUnits, compact: true })}</p>
             ) : null}
           </div>
+          {p.inStock && p.dealSoldPercent != null ? <SoldBar percent={p.dealSoldPercent} t={t} /> : null}
           {p.inStock && p.lowStockCount !== null ? (
             <p className="text-[11.5px] font-medium text-warning-600">{t.plural('product.onlyLeft', p.lowStockCount)}</p>
           ) : p.inStock ? <CardDelivery /> : null}
@@ -93,5 +97,18 @@ export function ProductGrid({ items, t, minorUnits, priorityCount = 0 }: { items
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Flash deal with a set number of units: "72% sold" on a bar that turns red as the deal runs out (Noon / Temu style). */
+export function SoldBar({ percent, t, big = false }: { percent: number; t: T; big?: boolean }) {
+  const hot = percent >= 70;
+  return (
+    <div className={big ? 'mt-2' : 'mt-1'} data-testid="sold-bar">
+      <div className={`overflow-hidden rounded-full bg-danger-600/10 ${big ? 'h-2' : 'h-1.5'}`}>
+        <div className={`fmx-bar h-full rounded-full ${hot ? 'bg-danger-600' : 'bg-sand-400'}`} style={{ width: `${Math.max(6, percent)}%` }} />
+      </div>
+      <p className={`mt-0.5 font-semibold tabular ${hot ? 'text-danger-600' : 'text-ink-600'} ${big ? 'text-xs' : 'text-[10.5px]'}`}>{t('card.soldPercent', { n: percent })}</p>
+    </div>
   );
 }

@@ -59,7 +59,7 @@ export const serverApi = {
     read<ReviewPage>(`/products/${encodeURIComponent(slug)}/reviews${q({ rating })}`, { revalidate: 120, tags: [`product:${slug}`] }),
   /** "Frequently bought together" (up to 2) and "Customers also viewed" (up to 12); refreshed every 30 minutes. */
   productRelated: (slug: string) =>
-    read<{ boughtTogether: TogetherCard[]; alsoViewed: ProductCard[] }>(`/products/${encodeURIComponent(slug)}/related`, { revalidate: 1800, tags: [`product:${slug}`] }),
+    read<{ boughtTogether: TogetherCard[]; togetherKind?: 'bought' | 'goes'; alsoViewed: ProductCard[] }>(`/products/${encodeURIComponent(slug)}/related`, { revalidate: 1800, tags: [`product:${slug}`] }),
   productQuestions: (slug: string) => read<QuestionPage>(`/products/${encodeURIComponent(slug)}/questions`, { revalidate: 120, tags: [`product:${slug}`] }),
   store: (slug: string) => read<StoreDetail>(`/stores/${encodeURIComponent(slug)}`, { revalidate: 120, tags: [`store:${slug}`] }),
   storeReviews: (slug: string) => read<ReviewPage>(`/stores/${encodeURIComponent(slug)}/reviews`, { revalidate: 120, tags: [`store:${slug}`] }),

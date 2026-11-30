@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Heart, LayoutDashboard, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck, Star } from 'lucide-react';
+import { Bell, Heart, LayoutDashboard, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck, Star, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -21,6 +21,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
     { href: paths.orders(l), label: t('account.orders'), Icon: Package },
     { href: paths.returns(l), label: t('account.returns'), Icon: RotateCcw },
     { href: paths.wishlist(l), label: t('account.wishlist'), Icon: Heart },
+    { href: paths.coupons(l), label: t('account.coupons'), Icon: TicketPercent },
     { href: paths.addresses(l), label: t('account.addresses'), Icon: MapPin },
     { href: paths.reviews(l), label: t('account.reviews'), Icon: Star },
     { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },

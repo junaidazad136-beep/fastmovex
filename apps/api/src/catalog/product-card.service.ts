@@ -26,12 +26,16 @@ export interface ProductCard {
   dealEndsAt: string | null;
   /** The variant a card's "Add" button puts in the cart: set only when the product has one option and it is in stock (otherwise the shopper picks on the product page). */
   quickAddVariantId: string | null;
+  /** a deal with a stock limit: how much of it is sold (0–100), for the "72% sold" bar; null = no limit / no deal */
+  dealSoldPercent: number | null;
+  /** "Buy 2, save 10%" on this product, else null */
+  multiBuy: { minQty: number; percent: number } | null;
 }
 
 export type LiveDealRow = { dealPriceMinor: bigint; stockLimit: number | null; soldCount: number; campaign: { endsAt: Date; countryCode: string } };
 
 /** Cheapest live deal below the regular price, same rule as the cart. Rows must already be filtered to running campaigns. */
-export function bestDeal(priceMinor: bigint, countryCode: string, rows: LiveDealRow[]): { priceMinor: bigint; endsAt: Date; stockLeft: number | null } | null {
+export function bestDeal(priceMinor: bigint, countryCode: string, rows: LiveDealRow[]): { priceMinor: bigint; endsAt: Date; stockLeft: number | null; soldPercent: number | null } | null {
   let best: LiveDealRow | null = null;
   for (const r of rows) {
     if (r.campaign.countryCode !== countryCode) continue;
@@ -39,7 +43,13 @@ export function bestDeal(priceMinor: bigint, countryCode: string, rows: LiveDeal
     if (r.dealPriceMinor >= priceMinor) continue;
     if (!best || r.dealPriceMinor < best.dealPriceMinor) best = r;
   }
-  return best ? { priceMinor: best.dealPriceMinor, endsAt: best.campaign.endsAt, stockLeft: best.stockLimit === null ? null : best.stockLimit - best.soldCount } : null;
+  if (!best) return null;
+  const limit = best.stockLimit;
+  return {
+    priceMinor: best.dealPriceMinor, endsAt: best.campaign.endsAt,
+    stockLeft: limit === null ? null : limit - best.soldCount,
+    soldPercent: limit === null || limit <= 0 ? null : Math.min(99, Math.max(0, Math.round((best.soldCount * 100) / limit))),
+  };
 }
 
 /** Prisma filter for campaign rows that are running right now. */
@@ -82,7 +92,7 @@ export class ProductCardService {
       // a store on holiday drops out of lists (a shopper's wishlist still shows its products)
       where: { id: { in: ids }, status: 'ACTIVE', deletedAt: null, store: { isActive: true, seller: { status: 'APPROVED' }, ...(!opts.includeAway && storeOpen(nowDate)) } },
       select: {
-        id: true, slug: true, title: true, titleAr: true, ratingAvg: true, ratingCount: true, soldCount: true, sponsoredUntil: true, countryCode: true,
+        id: true, slug: true, title: true, titleAr: true, ratingAvg: true, ratingCount: true, soldCount: true, sponsoredUntil: true, countryCode: true, multiBuyMinQty: true, multiBuyBps: true,
         store: { select: { slug: true, name: true, nameAr: true } },
         images: { select: { fileKey: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
         variants: {
@@ -112,9 +122,11 @@ export class ProductCardService {
             isSponsored: !!r.sponsoredUntil && r.sponsoredUntil.getTime() > now,
             dealPriceMinor: null, dealEndsAt: null,
             quickAddVariantId: r.variants.length === 1 && inStock ? display.id : null,
+            dealSoldPercent: null,
+            multiBuy: r.multiBuyMinQty && r.multiBuyBps ? { minQty: r.multiBuyMinQty, percent: r.multiBuyBps / 100 } : null,
           };
           const deal = inStock ? bestDeal(display.priceMinor, r.countryCode, display.campaignProducts) : null;
-          if (deal) { card.dealPriceMinor = deal.priceMinor.toString(); card.dealEndsAt = deal.endsAt.toISOString(); }
+          if (deal) { card.dealPriceMinor = deal.priceMinor.toString(); card.dealEndsAt = deal.endsAt.toISOString(); card.dealSoldPercent = deal.soldPercent; }
           return [r.id, card] as const;
         }),
     );

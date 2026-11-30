@@ -44,6 +44,8 @@ export interface ProductDetail {
   moderationNote: string | null;
   returnPolicyDays: number | null;
   warrantyMonths: number | null;
+  multiBuyMinQty?: number | null;
+  multiBuyBps?: number | null;
   sizeChartId?: string | null;
   isFeatured: boolean;
   tracksExpiry?: boolean;
@@ -73,6 +75,8 @@ interface Fields {
   specs: SpecRow[];
   returnPolicyDays: string;
   warrantyMonths: string;
+  multiBuyMinQty: string;
+  multiBuyPercent: string;
   sizeChartId: string;
   tracksExpiry: boolean;
   seoTitle: string;
@@ -95,6 +99,8 @@ function fieldsOf(p: ProductDetail | null): Fields {
     specs: specsToRows(p?.specs),
     returnPolicyDays: p?.returnPolicyDays != null ? String(p.returnPolicyDays) : '',
     warrantyMonths: p?.warrantyMonths != null ? String(p.warrantyMonths) : '',
+    multiBuyMinQty: p?.multiBuyMinQty != null ? String(p.multiBuyMinQty) : '',
+    multiBuyPercent: p?.multiBuyBps != null ? String(p.multiBuyBps / 100) : '',
     tracksExpiry: !!p?.tracksExpiry,
     sizeChartId: p?.sizeChartId ?? '',
     seoTitle: p?.seoTitle ?? '',
@@ -122,6 +128,9 @@ function payload(f: Fields, create: boolean) {
     specs: rowsToSpecs(f.specs),
     returnPolicyDays: intOrNull(f.returnPolicyDays),
     warrantyMonths: intOrNull(f.warrantyMonths),
+    // "Buy 2, save 10%": both or neither
+    multiBuyMinQty: f.multiBuyMinQty && f.multiBuyPercent ? intOrNull(f.multiBuyMinQty) : null,
+    multiBuyPercent: f.multiBuyMinQty && f.multiBuyPercent ? intOrNull(f.multiBuyPercent) : null,
     tracksExpiry: f.tracksExpiry,
     sizeChartId: f.sizeChartId || null,
     seoTitle: orNull(f.seoTitle),
@@ -187,6 +196,9 @@ export function ProductEditor({ product, onReload }: { product: ProductDetail | 
     if (!f.categoryId) return 'Choose a category.';
     if (f.returnPolicyDays && Number(f.returnPolicyDays) > 90) return 'Return window can be at most 90 days.';
     if (f.warrantyMonths && Number(f.warrantyMonths) > 120) return 'Warranty can be at most 120 months.';
+    if (!!f.multiBuyMinQty !== !!f.multiBuyPercent) return 'Buy more, save more: give both the quantity and the percent (or clear both).';
+    if (f.multiBuyMinQty && (Number(f.multiBuyMinQty) < 2 || Number(f.multiBuyMinQty) > 20)) return 'Buy more, save more: the quantity is 2 to 20.';
+    if (f.multiBuyPercent && (Number(f.multiBuyPercent) < 1 || Number(f.multiBuyPercent) > 50)) return 'Buy more, save more: the percent is 1 to 50.';
     return null;
   }
 
@@ -465,6 +477,10 @@ export function ProductEditor({ product, onReload }: { product: ProductDetail | 
             <div className="grid grid-cols-2 gap-4">
               <TextField label="Return window (days)" inputMode="numeric" value={f.returnPolicyDays} onChange={(e) => set({ returnPolicyDays: e.target.value.replace(/\D/g, '') })} placeholder="Store default" hint="0 = not returnable" />
               <TextField label="Warranty (months)" inputMode="numeric" value={f.warrantyMonths} onChange={(e) => set({ warrantyMonths: e.target.value.replace(/\D/g, '') })} placeholder="None" />
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-4 border-t border-ink-100 pt-4">
+              <TextField label="Buy more, save more: from (units)" inputMode="numeric" value={f.multiBuyMinQty} onChange={(e) => set({ multiBuyMinQty: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="Off" hint='e.g. 2 for "Buy 2, save 10%"' />
+              <TextField label="Save (%)" inputMode="numeric" value={f.multiBuyPercent} onChange={(e) => set({ multiBuyPercent: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="Off" hint="Paid by the seller; never on top of a deal" />
             </div>
             <div className="mt-4 border-t border-ink-100 pt-4">
               <SelectField

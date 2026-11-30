@@ -1,5 +1,8 @@
 'use client';
 
+import { multiBuyUnit } from '@/lib/multibuy';
+import { SoldBar } from './ProductCard';
+import { MultiBuyOffer } from './MultiBuyOffer';
 import { flyToCart } from '@/lib/fly';
 import { useAddedToast } from '@/lib/state/added';
 import { BadgeCheck, Banknote, Bell, Check, Minus, Plus, ShieldCheck, RotateCcw, Truck, Zap } from 'lucide-react';
@@ -34,7 +37,7 @@ import { haptic } from '@/lib/haptics';
 const MAX_QTY = 99;
 
 /** Gallery + options + add to cart. One client island, because the chosen variant drives the photo, price and stock. */
-export function ProductBuy({ product, images, title, together = [] }: { product: ProductDetail; images: GalleryImage[]; title: string; together?: TogetherCard[] }) {
+export function ProductBuy({ product, images, title, together = [], togetherKind = 'bought' }: { product: ProductDetail; images: GalleryImage[]; title: string; together?: TogetherCard[]; togetherKind?: 'bought' | 'goes' }) {
   const t = useT();
   const { market } = useShop();
   const money = useMoney();
@@ -92,7 +95,9 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
       toast({ tone: 'error', message: errorMessage(e, t) });
     }
   }
-  const goods = price ? BigInt(price.now) * BigInt(qty) : 0n;
+  // "Buy 2, save 10%": what these units really cost (the cart uses the same rule)
+  const mb = price && variant ? multiBuyUnit(price.now, variant.priceMinor, qty, product.multiBuy) : null;
+  const goods = price ? (mb?.unit ?? BigInt(price.now)) * BigInt(qty) : 0n;
   /** the store is closed for a holiday: the page stays, nothing can be bought until it is back */
   const away = product.store.awayUntil && new Date(product.store.awayUntil).getTime() > Date.now() ? product.store.awayUntil : null;
   const canBuy = ready && !!variant?.inStock && !buying && !away;
@@ -171,13 +176,19 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
             <p className="mt-1 text-xs text-ink-500">{market.pricesIncludeTax ? t('product.vatIncluded') : t('product.vatExcluded')}</p>
             <PayLaterLine totalMinor={goods} />
             {variant.dealEndsAt && price?.onDeal && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-deal-500/8 px-3 py-2 text-sm text-deal-600">
-                <span className="font-semibold">{t('product.dealEndsIn')}</span>
-                <Countdown endsAt={variant.dealEndsAt} />
-                {variant.dealStockLeft !== null && variant.dealStockLeft <= 20 && (
-                  <span className="text-xs">· {t.plural('product.dealLeft', variant.dealStockLeft)}</span>
-                )}
+              <div className="mt-3 rounded-xl bg-deal-500/8 px-3 py-2 text-sm text-deal-600">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{t('product.dealEndsIn')}</span>
+                  <Countdown endsAt={variant.dealEndsAt} />
+                  {variant.dealStockLeft !== null && variant.dealStockLeft <= 20 && (
+                    <span className="text-xs">· {t.plural('product.dealLeft', variant.dealStockLeft)}</span>
+                  )}
+                </div>
+                {variant.dealSoldPercent != null && <SoldBar percent={variant.dealSoldPercent} t={t} big />}
               </div>
+            )}
+            {product.multiBuy && variant.inStock && price && (
+              <MultiBuyOffer offer={product.multiBuy} qty={qty} maxQty={maxQty} unit={mb?.unit ?? BigInt(price.now)} applied={!!mb?.applied} onPick={() => setQty(Math.min(maxQty, product.multiBuy!.minQty))} />
             )}
             {variant.inStock && <DeliveryLine goodsMinor={goods} />}
             <TrustChips returnDays={product.returnWindowDays} cod={!!market.cod} warrantyMonths={product.warrantyMonths ?? 0} />
@@ -367,6 +378,7 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
       <BoughtTogether
         main={variant.inStock && price ? { variantId: variant.id, title, imageUrl: images.find((im) => im.variantId === variant.id)?.url ?? images[0]?.url ?? null, priceMinor: price.now } : null}
         items={together}
+        kind={togetherKind}
       />
     )}
     </>

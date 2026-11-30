@@ -138,7 +138,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
       {/* phones skip the path: the store and the title come first, like the big shopping apps */}
       <div className="max-md:hidden"><Breadcrumbs items={crumbs} label={t('nav.breadcrumb')} /></div>
 
-      <ProductBuy product={p} images={images} title={title} together={together.boughtTogether} />
+      <ProductBuy product={p} images={images} title={title} together={together.boughtTogether} togetherKind={'togetherKind' in together ? together.togetherKind : undefined} />
       <div className="mt-3 flex justify-end"><WhatsAppAsk text={t('whatsapp.aboutProduct', { product: title, url: `${env.siteUrl}${paths.product(locale, p.slug)}` })} label={t('whatsapp.askProduct')} /></div>
 
       {/* The seller card is for marketplace sellers on large screens; phones (and the shop's own products) show one line in the buy box. */}

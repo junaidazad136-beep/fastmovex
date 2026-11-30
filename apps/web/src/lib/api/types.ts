@@ -73,6 +73,10 @@ export interface ProductCard {
   dealStockLeft?: number | null;
   /** Set when the card's "Add" can put the product straight in the cart (one option, in stock). */
   quickAddVariantId?: string | null;
+  /** a deal with a stock limit: share already sold (0–99) */
+  dealSoldPercent?: number | null;
+  /** "Buy 2, save 10%" */
+  multiBuy?: { minQty: number; percent: number } | null;
 }
 
 /** A "Frequently bought together" item: the option the bundle adds and, for items with options, which one. */
@@ -167,6 +171,7 @@ export interface Variant {
   dealPriceMinor: Minor | null;
   dealEndsAt: string | null;
   dealStockLeft: number | null;
+  dealSoldPercent?: number | null;
   /** a real barcode number (EAN/UPC), for search engines */
   gtin?: string | null;
 }
@@ -190,6 +195,7 @@ export interface ProductDetail {
   soldCount: number;
   /** units bought in the last 30 days, rounded down (10, 20, 50, 100, 200 …); 0 = too few to show */
   boughtLastMonth?: number;
+  multiBuy?: { minQty: number; percent: number } | null;
   minPriceMinor: Minor;
   countryCode: string;
   brand: { name: string; nameAr?: string | null; slug: string; logoUrl?: string | null } | null;
@@ -284,6 +290,8 @@ export interface CartItem {
   listPriceMinor: Minor;
   compareAtMinor: Minor | null;
   onDeal: boolean;
+  /** "Buy 2, save 10%" on this product; `applied` once the quantity reaches it */
+  multiBuy?: { minQty: number; percent: number; applied: boolean } | null;
   lineSubtotalMinor: Minor;
   discountMinor: Minor;
   priceChangedFromMinor: Minor | null;

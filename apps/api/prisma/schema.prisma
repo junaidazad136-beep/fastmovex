@@ -718,6 +718,9 @@ model Product {
   viewCount        Int           @default(0)
   isFeatured       Boolean       @default(false)
   sponsoredUntil   DateTime?
+  /// "Buy 2, save 10%": from this many units of one option, each unit costs multiBuyBps less (seller-funded, never stacked on a deal)
+  multiBuyMinQty   Int?
+  multiBuyBps      Int?
   // searchVector tsvector column + GIN index added in raw SQL migration
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -1331,6 +1334,8 @@ model Coupon {
   perUserLimit     Int         @default(1)
   usedCount        Int         @default(0)
   isActive         Boolean     @default(true)
+  /// shown to every shopper in "My coupons" and the cart (false = a private code shared only by the shop)
+  isPublic         Boolean     @default(false)
   createdAt        DateTime    @default(now())
 
   orders      Order[]

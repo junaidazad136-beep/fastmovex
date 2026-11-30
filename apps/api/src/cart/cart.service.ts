@@ -50,7 +50,7 @@ const ITEM_SELECT = {
       },
       product: {
         select: {
-          id: true, slug: true, title: true, titleAr: true, optionsAr: true, status: true, deletedAt: true, countryCode: true,
+          id: true, slug: true, title: true, titleAr: true, optionsAr: true, status: true, deletedAt: true, countryCode: true, multiBuyMinQty: true, multiBuyBps: true,
           category: { select: { path: true } },
           images: { select: { fileKey: true }, orderBy: { sortOrder: 'asc' as const }, take: 1 },
           store: { select: { name: true, nameAr: true, slug: true, isActive: true, awayUntil: true, sellerId: true, seller: { select: { status: true } } } },
@@ -72,6 +72,17 @@ export function effectiveUnitPrice(row: Pick<ItemRow['variant'], 'priceMinor' | 
     if (live && cp.dealPriceMinor < unit) { unit = cp.dealPriceMinor; campaignId = cp.campaignId; }
   }
   return { unit, campaignId };
+}
+
+/**
+ * "Buy 2, save 10%": the unit price for this quantity. From `minQty` units every unit costs `bps` less than the regular
+ * price; a live deal that is cheaper still wins (the two never stack). Below `minQty`, or without an offer: `unit`.
+ */
+export function multiBuyUnit(unit: bigint, listMinor: bigint, quantity: number, offer: { multiBuyMinQty: number | null; multiBuyBps: number | null }): { unit: bigint; multiBuy: boolean } {
+  const { multiBuyMinQty: min, multiBuyBps: bps } = offer;
+  if (!min || !bps || quantity < min) return { unit, multiBuy: false };
+  const offered = listMinor - (listMinor * BigInt(bps)) / 10_000n;
+  return offered < unit ? { unit: offered, multiBuy: true } : { unit, multiBuy: false };
 }
 
 export function lineIssues(row: ItemRow, countryCode: string, unit: bigint): { issues: LineIssue[]; available: number } {
@@ -148,9 +159,12 @@ export class CartService {
     const rows = await this.prisma.cartItem.findMany({ where: { cartId: cart.id }, orderBy: { addedAt: 'asc' }, select: ITEM_SELECT });
 
     const lines = rows.map((row) => {
-      const { unit, campaignId } = effectiveUnitPrice(row.variant, ctx.country.code, now);
-      const { issues, available } = lineIssues(row, ctx.country.code, unit);
-      return { row, unit, campaignId, issues, available };
+      const base = effectiveUnitPrice(row.variant, ctx.country.code, now);
+      // the price check uses the one-unit price (changing the quantity is not a price change)
+      const { issues, available } = lineIssues(row, ctx.country.code, base.unit);
+      const mb = multiBuyUnit(base.unit, row.variant.priceMinor, row.quantity, row.variant.product);
+      // a multi-buy line is not a deal sale (the deal's stock counter stays as it is)
+      return { row, unit: mb.unit, baseUnit: base.unit, campaignId: mb.multiBuy ? null : base.campaignId, multiBuy: mb.multiBuy, issues, available };
     });
     const priceable = lines.filter((l) => !l.issues.some((i) => BLOCKING.includes(i)));
     const pricingLines: PricingLine[] = priceable.map((l) => ({
@@ -219,6 +233,9 @@ export class CartService {
             listPriceMinor: s(l.row.variant.priceMinor),
             compareAtMinor: l.row.variant.compareAtMinor ? s(l.row.variant.compareAtMinor) : null,
             onDeal: l.campaignId !== null,
+            multiBuy: l.row.variant.product.multiBuyMinQty && l.row.variant.product.multiBuyBps
+              ? { minQty: l.row.variant.product.multiBuyMinQty, percent: l.row.variant.product.multiBuyBps / 100, applied: l.multiBuy }
+              : null,
             lineSubtotalMinor: pl ? s(pl.lineSubtotalMinor) : '0',
             discountMinor: pl ? s(pl.discountMinor) : '0',
             priceChangedFromMinor: l.issues.includes('PRICE_CHANGED') ? s(l.row.priceSnapshotMinor) : null,
@@ -382,7 +399,7 @@ export class CartService {
     const { lines } = await this.compute(cart, ctx);
     const changed = lines.filter((l) => l.issues.includes('PRICE_CHANGED'));
     if (changed.length) {
-      await this.prisma.$transaction(changed.map((l) => this.prisma.cartItem.update({ where: { id: l.row.id }, data: { priceSnapshotMinor: l.unit } })));
+      await this.prisma.$transaction(changed.map((l) => this.prisma.cartItem.update({ where: { id: l.row.id }, data: { priceSnapshotMinor: l.baseUnit } })));
     }
     return this.render(cart, ctx);
   }

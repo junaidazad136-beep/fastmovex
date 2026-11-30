@@ -26,6 +26,7 @@ interface Coupon {
   perUserLimit: number | null;
   usedCount: number;
   isActive: boolean;
+  isPublic?: boolean;
 }
 
 interface Form {
@@ -41,6 +42,7 @@ interface Form {
   endsAt: string;
   usageLimit: string;
   perUserLimit: string;
+  isPublic: boolean;
 }
 
 function describe(c: Coupon): string {
@@ -63,7 +65,7 @@ const blank = (): Form => {
   const now = new Date();
   return {
     code: '', type: 'PERCENTAGE', percent: '10', amount: '', maxDiscount: '', minOrder: '', categoryId: '', firstOrderOnly: false,
-    startsAt: toQatarLocalInput(now.toISOString()), endsAt: toQatarLocalInput(new Date(now.getTime() + 30 * 86_400_000).toISOString()), usageLimit: '', perUserLimit: '1',
+    startsAt: toQatarLocalInput(now.toISOString()), endsAt: toQatarLocalInput(new Date(now.getTime() + 30 * 86_400_000).toISOString()), usageLimit: '', perUserLimit: '1', isPublic: true,
   };
 };
 
@@ -83,7 +85,7 @@ export function CouponsPage() {
     const body: Record<string, unknown> = {
       code, type: form.type, scope: form.categoryId ? 'CATEGORY' : 'PLATFORM', categoryId: form.categoryId || undefined, firstOrderOnly: form.firstOrderOnly || undefined,
       startsAt: fromQatarLocalInput(form.startsAt), endsAt: fromQatarLocalInput(form.endsAt),
-      usageLimit: form.usageLimit ? Number(form.usageLimit) : undefined, perUserLimit: form.perUserLimit ? Number(form.perUserLimit) : undefined,
+      usageLimit: form.usageLimit ? Number(form.usageLimit) : undefined, perUserLimit: form.perUserLimit ? Number(form.perUserLimit) : undefined, isPublic: form.isPublic,
     };
     if (form.type === 'PERCENTAGE') {
       const p = Number(form.percent);
@@ -129,7 +131,7 @@ export function CouponsPage() {
                 return (
                   <tr key={c.id} className="hover:bg-ink-25">
                     <td className="td"><span className="rounded-md bg-ink-100 px-2 py-0.5 font-mono text-sm font-semibold">{c.code}</span></td>
-                    <td className="td text-ink-700">{describe(c)}{c.firstOrderOnly ? <p className="text-xs text-ink-500">First order only</p> : null}{c.scope !== 'PLATFORM' ? <p className="text-xs text-ink-500">{c.scope === 'SELLER' ? 'One seller only' : 'One category only'}</p> : null}</td>
+                    <td className="td text-ink-700">{describe(c)}{c.firstOrderOnly ? <p className="text-xs text-ink-500">First order only</p> : null}{c.scope !== 'PLATFORM' ? <p className="text-xs text-ink-500">{c.scope === 'SELLER' ? 'One seller only' : 'One category only'}</p> : null}<p className="text-xs text-ink-500">{c.isPublic ? 'Shown to all shoppers' : 'Private code'}</p></td>
                     <td className="td whitespace-nowrap text-ink-600">{formatDate(c.startsAt)} – {formatDate(c.endsAt)}</td>
                     <td className="td text-end tabular">{c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ''}</td>
                     <td className="td"><Badge tone={s.tone}>{s.label}</Badge></td>
@@ -137,6 +139,7 @@ export function CouponsPage() {
                       <div className="flex justify-end gap-2">
                         <button type="button" className="btn-secondary btn-sm" onClick={() => setEdit({ c, endsAt: toQatarLocalInput(c.endsAt), usageLimit: c.usageLimit ? String(c.usageLimit) : '' })}>Edit</button>
                         <button type="button" className="btn-secondary btn-sm" disabled={!!busy} onClick={() => patch(c, { isActive: !c.isActive }, c.isActive ? `${c.code} turned off` : `${c.code} turned on`)}>{c.isActive ? 'Turn off' : 'Turn on'}</button>
+                        <button type="button" className="btn-secondary btn-sm" disabled={!!busy} onClick={() => patch(c, { isPublic: !c.isPublic }, c.isPublic ? `${c.code} is now a private code` : `${c.code} is now shown to shoppers`)}>{c.isPublic ? 'Make private' : 'Show to shoppers'}</button>
                       </div>
                     </td>
                   </tr>
@@ -190,6 +193,7 @@ export function CouponsPage() {
               <TextField label="Uses per customer" inputMode="numeric" value={form.perUserLimit} onChange={(e) => setForm({ ...form, perUserLimit: e.target.value.replace(/\D/g, '') })} />
             </div>
             <Checkbox label="Only for a customer's first order" checked={form.firstOrderOnly} onChange={(e) => setForm({ ...form, firstOrderOnly: e.target.checked })} />
+            <Checkbox label='Show to every shopper ("My coupons" and the cart). Off = a private code you share yourself.' checked={form.isPublic} onChange={(e) => setForm({ ...form, isPublic: e.target.checked })} />
           </div>
         ) : null}
       </Dialog>

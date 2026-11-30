@@ -15,10 +15,16 @@ export type TogetherCard = ProductCard & { variantId: string; variantLabel: stri
 export class RelatedProducts {
   constructor(private readonly prisma: PrismaService, private readonly cards: ProductCardService, private readonly cache: CacheService) {}
 
-  async forProduct(product: { id: string; countryCode: string; categoryPath: string }): Promise<{ boughtTogether: TogetherCard[]; alsoViewed: ProductCard[] }> {
-    return this.cache.wrap(`product:related:${product.id}`, 1800, async () => {
+  async forProduct(product: { id: string; countryCode: string; categoryPath: string }): Promise<{ boughtTogether: TogetherCard[]; togetherKind: 'bought' | 'goes'; alsoViewed: ProductCard[] }> {
+    return this.cache.wrap(`product:related:v2:${product.id}`, 1800, async () => {
       const [together, viewed] = await Promise.all([this.boughtTogetherIds(product.id), this.alsoViewedIds(product.id)]).then(([a, b]) => Promise.all([this.inMarket(a, product.countryCode), this.inMarket(b, product.countryCode)]));
-      const boughtTogether = await this.withVariants((await this.cards.hydrate(together)).filter((c) => c.inStock).slice(0, 2));
+      let boughtTogether = await this.withVariants((await this.cards.hydrate(together)).filter((c) => c.inStock).slice(0, 2));
+      let togetherKind: 'bought' | 'goes' = 'bought';
+      // a new shop has no such orders yet: suggest what goes with it instead, and say so ("Goes well with")
+      if (!boughtTogether.length) {
+        boughtTogether = await this.withVariants((await this.cards.hydrate(await this.goesWithIds(product))).filter((c) => c.inStock).slice(0, 2));
+        togetherKind = 'goes';
+      }
       const taken = new Set([product.id, ...boughtTogether.map((c) => c.id)]);
       let alsoIds = viewed.filter((id) => !taken.has(id));
       if (alsoIds.length < 8) {
@@ -31,7 +37,7 @@ export class RelatedProducts {
         alsoIds = [...alsoIds, ...fill.map((f) => f.id)];
       }
       const alsoViewed = (await this.cards.hydrate(alsoIds.slice(0, 16))).slice(0, 12);
-      return { boughtTogether, alsoViewed };
+      return { boughtTogether, togetherKind, alsoViewed };
     });
   }
 
@@ -75,6 +81,29 @@ export class RelatedProducts {
         AND o."placedAt" > now() - interval '365 days'
       GROUP BY v2."productId"
       ORDER BY COUNT(DISTINCT a."orderId") DESC, MAX(o."placedAt") DESC
+      LIMIT 6`);
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * "Goes well with": best sellers from the other categories of the same department (a power bank or a case for a
+   * phone), one per category so the two are different kinds of thing; the product's own category is left out.
+   */
+  private async goesWithIds(product: { id: string; countryCode: string; categoryPath: string }): Promise<string[]> {
+    const top = product.categoryPath.split('/')[0];
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT id FROM (
+        SELECT p."id", p."soldCount", p."ratingCount",
+               row_number() OVER (PARTITION BY p."categoryId" ORDER BY p."soldCount" DESC, p."ratingCount" DESC) AS n
+        FROM "Product" p
+        JOIN "Category" c ON c."id" = p."categoryId"
+        JOIN "Store" s ON s."id" = p."storeId" JOIN "Seller" se ON se."id" = s."sellerId"
+        WHERE p."status" = 'ACTIVE' AND p."deletedAt" IS NULL AND s."isActive" AND se."status" = 'APPROVED'
+          AND p."countryCode" = ${product.countryCode} AND p."id" <> ${product.id}::uuid
+          AND (c."path" = ${top} OR c."path" LIKE ${top + '/%'})
+          AND c."path" <> ${product.categoryPath} AND c."path" NOT LIKE ${product.categoryPath + '/%'}
+      ) x WHERE n = 1
+      ORDER BY "soldCount" DESC, "ratingCount" DESC
       LIMIT 6`);
     return rows.map((r) => r.id);
   }

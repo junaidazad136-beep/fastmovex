@@ -574,23 +574,32 @@ async function main() {
       create: { campaignId: flash.id, variantId, dealPriceMinor: BigInt(deal), stockLimit: limit },
     });
   }
+  // some of each limited deal already sold, so the "72% sold" bars have something to show (never lowered again)
+  for (const [sku, sold] of [['NPC20K', 36], ['FPC-BLK', 15], ['PCS-10', 4]] as [string, number][]) {
+    await prisma.campaignProduct.updateMany({ where: { campaignId: flash.id, variantId: variantIdsBySku.get(sku)!, soldCount: { lt: sold } }, data: { soldCount: sold } });
+  }
+
+  // "Buy more, save more" (seller-funded) on two everyday products
+  for (const [slug, minQty, bps] of [['rose-amber-body-mist', 2, 1000], ['argan-hair-oil', 3, 1500]] as [string, number, number][]) {
+    await prisma.product.updateMany({ where: { slug }, data: { multiBuyMinQty: minQty, multiBuyBps: bps } });
+  }
 
   // Coupons
   const oudSeller = await prisma.seller.findFirstOrThrow({ where: { owner: { email: `seller.oud@${DOMAIN}` } }, select: { id: true } });
   await prisma.coupon.upsert({
     where: { code_countryCode: { code: 'WELCOME10', countryCode: COUNTRY } },
-    update: { isActive: true, endsAt: new Date(now + 90 * DAY) },
-    create: { code: 'WELCOME10', countryCode: COUNTRY, type: 'PERCENTAGE', scope: 'PLATFORM', fundedBy: 'PLATFORM', valueBps: 1000, maxDiscountMinor: 5000n, minOrderMinor: 5000n, firstOrderOnly: true, startsAt: new Date(now - DAY), endsAt: new Date(now + 90 * DAY), usageLimit: 10_000, perUserLimit: 1 },
+    update: { isActive: true, isPublic: true, endsAt: new Date(now + 90 * DAY) },
+    create: { isPublic: true, code: 'WELCOME10', countryCode: COUNTRY, type: 'PERCENTAGE', scope: 'PLATFORM', fundedBy: 'PLATFORM', valueBps: 1000, maxDiscountMinor: 5000n, minOrderMinor: 5000n, firstOrderOnly: true, startsAt: new Date(now - DAY), endsAt: new Date(now + 90 * DAY), usageLimit: 10_000, perUserLimit: 1 },
   });
   await prisma.coupon.upsert({
     where: { code_countryCode: { code: 'DANA20', countryCode: COUNTRY } },
-    update: { isActive: true, endsAt: new Date(now + 30 * DAY) },
-    create: { code: 'DANA20', countryCode: COUNTRY, type: 'FIXED', scope: 'SELLER', fundedBy: 'SELLER', sellerId: oudSeller.id, valueMinor: 2000n, minOrderMinor: 15000n, startsAt: new Date(now - DAY), endsAt: new Date(now + 30 * DAY), perUserLimit: 3 },
+    update: { isActive: true, isPublic: true, endsAt: new Date(now + 30 * DAY) },
+    create: { isPublic: true, code: 'DANA20', countryCode: COUNTRY, type: 'FIXED', scope: 'SELLER', fundedBy: 'SELLER', sellerId: oudSeller.id, valueMinor: 2000n, minOrderMinor: 15000n, startsAt: new Date(now - DAY), endsAt: new Date(now + 30 * DAY), perUserLimit: 3 },
   });
   await prisma.coupon.upsert({
     where: { code_countryCode: { code: 'FREESHIP', countryCode: COUNTRY } },
-    update: { isActive: true, endsAt: new Date(now + 30 * DAY) },
-    create: { code: 'FREESHIP', countryCode: COUNTRY, type: 'FREE_DELIVERY', scope: 'PLATFORM', fundedBy: 'PLATFORM', minOrderMinor: 3000n, startsAt: new Date(now - DAY), endsAt: new Date(now + 30 * DAY), perUserLimit: 5 },
+    update: { isActive: true, isPublic: true, endsAt: new Date(now + 30 * DAY) },
+    create: { isPublic: true, code: 'FREESHIP', countryCode: COUNTRY, type: 'FREE_DELIVERY', scope: 'PLATFORM', fundedBy: 'PLATFORM', minOrderMinor: 3000n, startsAt: new Date(now - DAY), endsAt: new Date(now + 30 * DAY), perUserLimit: 5 },
   });
 
   // Delivery windows (the cards then say "Today" / "Tomorrow"); only when the market has none yet

@@ -40,10 +40,10 @@ test.describe.serial('Purchase: guest cart → sign in → coupon → checkout �
     // 4. Promo codes are checked by the server
     await page.goto('/en/cart');
     await page.getByLabel('Promo code').fill('NOPE99');
-    await page.getByRole('button', { name: 'Apply' }).click();
+    await page.getByTestId('cart-promo-apply').click();
     await expect(page.getByText('This code is not valid')).toBeVisible();
     await page.getByLabel('Promo code').fill('welcome10');
-    await page.getByRole('button', { name: 'Apply' }).click();
+    await page.getByTestId('cart-promo-apply').click();
     await expect(page.getByTestId('coupon-state')).toContainText('WELCOME10');
     await expect(page.getByTestId('cart-total')).toHaveText('QAR 210.70'); // 10% off goods (22.30), delivery unchanged
 

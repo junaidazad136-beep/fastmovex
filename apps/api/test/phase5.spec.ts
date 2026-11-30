@@ -149,7 +149,7 @@ describe('Product cards', () => {
   it('cards show a live deal only when it is cheaper, in the same market and not sold out (same rule as the cart)', () => {
     const ends = new Date('2030-01-01T00:00:00Z');
     const deal = (price: bigint, country = 'QA', stockLimit: number | null = null, soldCount = 0) => ({ dealPriceMinor: price, stockLimit, soldCount, campaign: { endsAt: ends, countryCode: country } });
-    expect(bestDeal(100n, 'QA', [deal(80n), deal(70n)])).toEqual({ priceMinor: 70n, endsAt: ends, stockLeft: null });
+    expect(bestDeal(100n, 'QA', [deal(80n), deal(70n)])).toEqual({ priceMinor: 70n, endsAt: ends, stockLeft: null, soldPercent: null });
     expect(bestDeal(100n, 'QA', [deal(100n), deal(120n)])).toBeNull(); // not cheaper
     expect(bestDeal(100n, 'QA', [deal(50n, 'AE')])).toBeNull(); // other market
     expect(bestDeal(100n, 'QA', [deal(50n, 'QA', 10, 10)])).toBeNull(); // deal quota used up

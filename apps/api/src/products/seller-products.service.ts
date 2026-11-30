@@ -71,6 +71,7 @@ export class SellerProductsService {
           seoDescription: dto.seoDescription, seoTitleAr: dto.seoTitleAr, seoDescriptionAr: dto.seoDescriptionAr,
           returnPolicyDays: dto.returnPolicyDays,
           warrantyMonths: dto.warrantyMonths,
+          ...multiBuyData(dto),
           sizeChartId: dto.sizeChartId ?? null,
           tracksExpiry: dto.tracksExpiry ?? false,
           status: 'DRAFT', // images are uploaded after create, then seller submits via PATCH { submitForReview: true }
@@ -148,6 +149,7 @@ export class SellerProductsService {
         categoryId: dto.categoryId, brandId: dto.brandId,
         specs: dto.specs === undefined ? undefined : assertSpecs(dto.specs),
         returnPolicyDays: dto.returnPolicyDays, warrantyMonths: dto.warrantyMonths, tracksExpiry: dto.tracksExpiry,
+        ...multiBuyData(dto),
         sizeChartId: dto.sizeChartId,
         status: status as Prisma.ProductUpdateInput['status'],
         moderationNote: status === 'PENDING_REVIEW' ? null : undefined,
@@ -390,4 +392,19 @@ export class SellerProductsService {
       throw err;
     }
   }
+}
+
+/**
+ * "Buy 2, save 10%": both fields together (quantity and percent) or neither. Sent as null, the offer is removed;
+ * left out, it stays as it is.
+ */
+export function multiBuyData(dto: { multiBuyMinQty?: number | null; multiBuyPercent?: number | null }): { multiBuyMinQty?: number | null; multiBuyBps?: number | null } {
+  const q = dto.multiBuyMinQty;
+  const pct = dto.multiBuyPercent;
+  if (q === undefined && pct === undefined) return {};
+  if (q === null || pct === null || q === undefined || pct === undefined) {
+    if ((q ?? null) === null && (pct ?? null) === null) return { multiBuyMinQty: null, multiBuyBps: null };
+    throw new BadRequestException('Give both the quantity and the percent for "Buy more, save more" (or remove both)');
+  }
+  return { multiBuyMinQty: q, multiBuyBps: pct * 100 };
 }

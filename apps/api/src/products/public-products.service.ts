@@ -74,7 +74,7 @@ export class PublicProductsService {
         id: true, slug: true, title: true, titleAr: true, description: true, descriptionAr: true, specs: true,
         shortDescription: true, shortDescriptionAr: true, seoTitle: true, seoDescription: true, seoTitleAr: true, seoDescriptionAr: true, tags: true, optionsAr: true,
         sizeChart: { select: SIZE_CHART_SELECT },
-        returnPolicyDays: true, warrantyMonths: true, ratingAvg: true, ratingCount: true, soldCount: true, minPriceMinor: true, countryCode: true,
+        returnPolicyDays: true, warrantyMonths: true, ratingAvg: true, ratingCount: true, soldCount: true, minPriceMinor: true, countryCode: true, multiBuyMinQty: true, multiBuyBps: true,
         category: { select: { slug: true, name: true, nameAr: true, path: true } },
         brand: { select: { name: true, nameAr: true, slug: true, logoKey: true } },
         store: { select: { slug: true, name: true, nameAr: true, logoKey: true, ratingAvg: true, ratingCount: true, awayUntil: true, awayMessage: true, seller: { select: { returnWindowDays: true, isHouse: true } } } },
@@ -103,6 +103,7 @@ export class PublicProductsService {
     return {
       ...rest,
       boughtLastMonth,
+      multiBuy: rest.multiBuyMinQty && rest.multiBuyBps ? { minQty: rest.multiBuyMinQty, percent: rest.multiBuyBps / 100 } : null,
       brand: brand ? { name: brand.name, nameAr: brand.nameAr, slug: brand.slug, logoUrl: this.storage.publicUrl(brand.logoKey) } : null,
       category: { slug: category.slug, name: category.name, nameAr: category.nameAr },
       breadcrumbs: slugs.map((s) => crumbs.find((c) => c.slug === s)).filter((c) => !!c).map(({ sizeChart: _c, ...c }) => c),
@@ -122,7 +123,7 @@ export class PublicProductsService {
         const deal = available > 0 ? bestDeal(v.priceMinor, p.countryCode, campaignProducts) : null;
         return {
           ...v, gtin: validGtin(barcode), discountPercent, inStock: available > 0, lowStockCount: available > 0 && available <= (inventory?.lowStockThreshold ?? 5) ? available : null,
-          dealPriceMinor: deal?.priceMinor ?? null, dealEndsAt: deal?.endsAt ?? null, dealStockLeft: deal?.stockLeft ?? null,
+          dealPriceMinor: deal?.priceMinor ?? null, dealEndsAt: deal?.endsAt ?? null, dealStockLeft: deal?.stockLeft ?? null, dealSoldPercent: deal?.soldPercent ?? null,
         };
       }),
     };

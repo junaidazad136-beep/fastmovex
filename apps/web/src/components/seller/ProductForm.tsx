@@ -44,7 +44,7 @@ function useCategories() {
   return list;
 }
 
-interface Basics { title: string; titleAr: string; shortDescription: string; shortDescriptionAr: string; brandId: string; categoryId: string; description: string; descriptionAr: string; warrantyMonths: string; returnPolicyDays: string; sizeChartId: string }
+interface Basics { title: string; titleAr: string; shortDescription: string; shortDescriptionAr: string; brandId: string; categoryId: string; description: string; descriptionAr: string; warrantyMonths: string; returnPolicyDays: string; sizeChartId: string; multiBuyMinQty: string; multiBuyPercent: string }
 
 /** Brands a seller can pick (FastMoveX adds new ones on request). */
 function useBrands() {
@@ -107,6 +107,22 @@ function BasicsFields({ f, setF, auto = [] }: { f: Basics; setF: (f: Basics) => 
         <Field id="pf-return" label={t('seller.form.returnDays')}><input id="pf-return" className="input" inputMode="numeric" value={f.returnPolicyDays} onChange={set('returnPolicyDays')} /></Field>
       </div>
       <SizeChartPicker value={f.sizeChartId} onChange={(sizeChartId) => setF({ ...f, sizeChartId })} />
+      {/* "Buy 2, save 10%": seller-funded, shown on the card, the product page and the cart */}
+      <fieldset className="rounded-xl border border-ink-100 p-3" data-testid="pf-multibuy">
+        <legend className="px-1 text-sm font-semibold text-ink-800">{t('seller.form.multiBuy')}</legend>
+        <p className="mb-2 text-xs text-ink-500">{t('seller.form.multiBuyHint')}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="pf-mb-qty" label={t('seller.form.multiBuyQty')}>
+            <select id="pf-mb-qty" className="input" value={f.multiBuyMinQty} onChange={(e) => setF({ ...f, multiBuyMinQty: e.target.value, multiBuyPercent: e.target.value ? f.multiBuyPercent || '10' : '' })}>
+              <option value="">{t('seller.form.multiBuyOff')}</option>
+              {[2, 3, 4, 5, 6, 10].map((n) => <option key={n} value={n}>{n}+</option>)}
+            </select>
+          </Field>
+          <Field id="pf-mb-pct" label={t('seller.form.multiBuyPercent')}>
+            <input id="pf-mb-pct" className="input" inputMode="numeric" disabled={!f.multiBuyMinQty} value={f.multiBuyPercent} onChange={(e) => setF({ ...f, multiBuyPercent: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="10" />
+          </Field>
+        </div>
+      </fieldset>
     </div>
   );
 }
@@ -120,6 +136,10 @@ const basicsBody = (f: Basics) => ({
   description: f.description, descriptionAr: f.descriptionAr,
   ...(intOrUndefined(f.warrantyMonths) !== undefined && { warrantyMonths: Math.min(120, intOrUndefined(f.warrantyMonths)!) }),
   ...(intOrUndefined(f.returnPolicyDays) !== undefined && { returnPolicyDays: Math.min(90, intOrUndefined(f.returnPolicyDays)!) }),
+  // both or neither (off = remove the offer)
+  ...(f.multiBuyMinQty && intOrUndefined(f.multiBuyPercent)
+    ? { multiBuyMinQty: Number(f.multiBuyMinQty), multiBuyPercent: Math.min(50, Math.max(1, intOrUndefined(f.multiBuyPercent)!)) }
+    : { multiBuyMinQty: null, multiBuyPercent: null }),
 });
 
 /** New product: the basics plus one price and stock. Photos come next (on the product's own page). */
@@ -129,7 +149,7 @@ export function NewProductForm() {
   const toast = useToast();
   const { market } = useShop();
   const mu = market.currency.minorUnits;
-  const [f, setF] = useState<Basics>({ title: '', titleAr: '', shortDescription: '', shortDescriptionAr: '', brandId: '', categoryId: '', description: '', descriptionAr: '', warrantyMonths: '', returnPolicyDays: '', sizeChartId: '' });
+  const [f, setF] = useState<Basics>({ title: '', titleAr: '', shortDescription: '', shortDescriptionAr: '', brandId: '', categoryId: '', description: '', descriptionAr: '', warrantyMonths: '', returnPolicyDays: '', sizeChartId: '', multiBuyMinQty: '', multiBuyPercent: '' });
   const [v, setV] = useState({ price: '', oldPrice: '', stock: '1', sku: '', barcode: '' });
   const [skuTouched, setSkuTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -198,6 +218,7 @@ export function EditProduct({ id }: { id: string }) {
       setF((x) => (x && !fresh ? x : {
         title: d.title, titleAr: d.titleAr ?? '', shortDescription: d.shortDescription ?? '', shortDescriptionAr: d.shortDescriptionAr ?? '', brandId: d.brandId ?? '', categoryId: d.categoryId, description: d.description ?? '', descriptionAr: d.descriptionAr ?? '',
         warrantyMonths: d.warrantyMonths?.toString() ?? '', returnPolicyDays: d.returnPolicyDays?.toString() ?? '', sizeChartId: d.sizeChartId ?? '',
+        multiBuyMinQty: d.multiBuyMinQty?.toString() ?? '', multiBuyPercent: d.multiBuyBps ? String(d.multiBuyBps / 100) : '',
       }));
     } catch (e) { setError(errorMessage(e, t)); }
   }, [id, t]);

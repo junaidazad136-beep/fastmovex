@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards,
+  BadRequestException, Body, ConflictException, Controller, Get, Headers, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { CouponScope, CouponType, Prisma } from '@prisma/client';
@@ -7,7 +7,9 @@ import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsDate, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CountryService } from '../common/country/country.service';
+import { checkCouponFacts, type CouponRow } from '../pricing/coupon.service';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { MINOR_AMOUNT_REGEX } from '../common/utils/money';
 import { afterCursor, decodeCursor, toPage } from '../common/utils/pagination';
@@ -32,12 +34,14 @@ export class CreateCouponDto {
   @ApiProperty() @Type(() => Date) @IsDate() endsAt: Date;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(10_000_000) usageLimit?: number;
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() @Min(1) @Max(100) perUserLimit?: number;
+  @ApiPropertyOptional({ description: 'Show it to every shopper in "My coupons" and the cart (default: a private code)' }) @IsOptional() @IsBoolean() isPublic?: boolean;
 }
 
 export class UpdateCouponDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
   @ApiPropertyOptional() @IsOptional() @Type(() => Date) @IsDate() endsAt?: Date;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(10_000_000) usageLimit?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isPublic?: boolean;
 }
 
 export class ListCouponsQuery {
@@ -76,7 +80,7 @@ export class CouponsAdminService {
           minOrderMinor: dto.minOrderMinor ? BigInt(dto.minOrderMinor) : 0n,
           sellerId: dto.sellerId, categoryId: dto.categoryId, firstOrderOnly: dto.firstOrderOnly ?? false,
           newCustomerDays: dto.newCustomerDays, startsAt: dto.startsAt, endsAt: dto.endsAt,
-          usageLimit: dto.usageLimit, perUserLimit: dto.perUserLimit ?? 1,
+          usageLimit: dto.usageLimit, perUserLimit: dto.perUserLimit ?? 1, isPublic: dto.isPublic ?? false,
         },
       });
       await this.audit.log({ actorId, action: 'coupon.create', entityType: 'Coupon', entityId: c.id, after: { code: c.code, type: c.type, scope: c.scope } });
@@ -130,5 +134,69 @@ export class SellerCouponsController {
   @Patch(':id') update(@CurrentSeller() s: SellerContext, @Param('id', ParseUUIDPipe) id: string, @Body() d: UpdateCouponDto, @CurrentUser() u: AuthUser) { return this.svc.update(id, d, u.id, s.id); }
 }
 
-@Module({ controllers: [AdminCouponsController, SellerCouponsController], providers: [CouponsAdminService] })
+export interface AvailableCoupon {
+  code: string; type: CouponType; valueBps: number | null; valueMinor: string | null; maxDiscountMinor: string | null; minOrderMinor: string;
+  endsAt: string; firstOrderOnly: boolean; newCustomersOnly: boolean;
+  store: { slug: string; name: string; nameAr: string | null } | null;
+  category: { slug: string; name: string; nameAr: string | null } | null;
+}
+
+/**
+ * "My coupons" (Noon style): the public coupons this shopper can use right now — not used up, not their limit reached,
+ * first-order / new-customer ones only for those who qualify. Guests see every public coupon (signing in is needed to use one).
+ */
+@Injectable()
+export class AvailableCouponsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(countryCode: string, userId?: string, now = new Date()): Promise<AvailableCoupon[]> {
+    const rows = await this.prisma.coupon.findMany({
+      where: { countryCode, isPublic: true, isActive: true, startsAt: { lte: now }, endsAt: { gt: now } },
+      include: {
+        category: { select: { path: true, slug: true, name: true, nameAr: true } },
+        seller: { select: { store: { select: { slug: true, name: true, nameAr: true } } } },
+      },
+      orderBy: { endsAt: 'asc' },
+      take: 50,
+    });
+    let facts: { userCreatedAt?: Date; userOrderCount: number; used: Map<string, number> } = { userOrderCount: 0, used: new Map() };
+    if (userId && rows.length) {
+      const [user, orders, used] = await Promise.all([
+        this.prisma.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
+        this.prisma.order.count({ where: { userId, status: { notIn: ['CANCELLED'] } } }),
+        this.prisma.couponRedemption.groupBy({ by: ['couponId'], where: { userId, couponId: { in: rows.map((r) => r.id) } }, _count: { _all: true } }),
+      ]);
+      facts = { userCreatedAt: user?.createdAt, userOrderCount: orders, used: new Map(used.map((u) => [u.couponId, u._count._all])) };
+    }
+    return rows
+      .filter((c) => {
+        // a guest is judged like a brand-new shopper (the cart asks them to sign in)
+        const err = checkCouponFacts(c as unknown as CouponRow, {
+          now, userId: userId ?? 'guest', userCreatedAt: userId ? facts.userCreatedAt : now,
+          userOrderCount: facts.userOrderCount, userRedemptions: facts.used.get(c.id) ?? 0,
+        });
+        return err === null;
+      })
+      .map((c) => ({
+        code: c.code, type: c.type, valueBps: c.valueBps, valueMinor: c.valueMinor?.toString() ?? null,
+        maxDiscountMinor: c.maxDiscountMinor?.toString() ?? null, minOrderMinor: c.minOrderMinor.toString(),
+        endsAt: c.endsAt.toISOString(), firstOrderOnly: c.firstOrderOnly, newCustomersOnly: c.newCustomerDays !== null,
+        store: c.scope === 'SELLER' ? c.seller?.store ?? null : null,
+        category: c.scope === 'CATEGORY' && c.category ? { slug: c.category.slug, name: c.category.name, nameAr: c.category.nameAr } : null,
+      }));
+  }
+}
+
+@ApiTags('Coupons')
+@Controller({ path: 'coupons', version: '1' })
+export class CouponsController {
+  constructor(private readonly svc: AvailableCouponsService, private readonly countries: CountryService) {}
+  /** Public coupons for this shopper (or for everyone, without a token). */
+  @Public() @Get('available')
+  async available(@CurrentUser() u?: AuthUser, @Headers('x-country') c?: string) {
+    return { items: await this.svc.list((await this.countries.resolve(c)).code, u?.id) };
+  }
+}
+
+@Module({ controllers: [AdminCouponsController, SellerCouponsController, CouponsController], providers: [CouponsAdminService, AvailableCouponsService] })
 export class CouponsModule {}

@@ -1,7 +1,8 @@
 'use client';
 
+import { CouponTicket, useAvailableCoupons } from '../coupons/CouponTicket';
 import { CartDeliveryNote } from '../product/DeliveryLine';
-import { AlertTriangle, CircleCheck, Heart, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Heart, Minus, Plus, ShoppingBag, Tag, Trash2, X, BadgePercent } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -46,6 +47,17 @@ function Line({ item, onQty, onRemove, onSave }: { item: CartItem; onQty: (q: nu
             {item.onDeal && <p className="text-xs font-semibold text-deal-600">{t('cart.onDeal')}</p>}
           </div>
         </div>
+        {item.multiBuy && blocking.length === 0 && (
+          item.multiBuy.applied ? (
+            <p className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700" data-testid="multibuy-applied">
+              <BadgePercent className="size-3.5" aria-hidden />{t('cart.multiBuyApplied', { n: item.multiBuy.minQty, p: item.multiBuy.percent })}
+            </p>
+          ) : item.quantity < item.multiBuy.minQty && maxQ >= item.multiBuy.minQty ? (
+            <button type="button" onClick={() => onQty(item.multiBuy!.minQty)} className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-dashed border-success-600/50 px-2 py-0.5 text-xs font-semibold text-success-700 hover:bg-success-50" data-testid="multibuy-more">
+              <BadgePercent className="size-3.5" aria-hidden />{t.plural('cart.multiBuyMore', item.multiBuy.minQty - item.quantity, { p: item.multiBuy.percent })}
+            </button>
+          ) : null
+        )}
         {item.priceChangedFromMinor && (
           <p className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-600">
             <AlertTriangle className="size-3.5" aria-hidden />{t('cart.issue.PRICE_CHANGED', { from: money(item.priceChangedFromMinor) })}
@@ -138,14 +150,61 @@ function Coupon({ cart }: { cart: Cart }) {
   }
 
   return (
+    <>
+    <CartCoupons cart={cart} />
     <form onSubmit={submit}>
       <label htmlFor="promo" className="label">{t('cart.promoCode')}</label>
       <div className="flex gap-2">
         <input id="promo" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('cart.promoPlaceholder')} className="input uppercase" autoComplete="off" aria-invalid={!!error} aria-describedby={error ? 'promo-err' : undefined} maxLength={40} />
-        <button type="submit" disabled={busy || !code.trim()} className="btn-secondary">{busy ? <Spinner className="size-4" /> : t('cart.applyCode')}</button>
+        <button type="submit" disabled={busy || !code.trim()} className="btn-secondary" data-testid="cart-promo-apply">{busy ? <Spinner className="size-4" /> : t('cart.applyCode')}</button>
       </div>
       {error && <p id="promo-err" className="field-error" role="alert">{error}</p>}
     </form>
+    </>
+  );
+}
+
+/** "Coupons for you" above the code box: the public coupons this shopper can use, one tap to apply. */
+function CartCoupons({ cart }: { cart: Cart }) {
+  const t = useT();
+  const money = useMoney();
+  const { applyCoupon } = useCart();
+  const toast = useToast();
+  const items = useAvailableCoupons();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!items?.length) return null;
+  const goods = BigInt(cart.totals.subtotalMinor);
+  // the ones that already work first, then the closest to working
+  const sorted = [...items].sort((a, b) => Number(BigInt(a.minOrderMinor) - goods > 0n) - Number(BigInt(b.minOrderMinor) - goods > 0n) || Number(BigInt(a.minOrderMinor) - BigInt(b.minOrderMinor)));
+  async function apply(code: string) {
+    setBusy(code);
+    try { await applyCoupon(code); haptic('success'); toast({ tone: 'success', message: t('coupons.appliedToast', { code }) }); }
+    catch (e) {
+      const reason = e instanceof ApiError ? (e.reason as CouponReason | undefined) : undefined;
+      toast({ tone: 'error', message: reason ? couponMessage(t, money, reason) : errorMessage(e, t) });
+    } finally { setBusy(null); }
+  }
+  return (
+    <div className="mb-3" data-testid="cart-coupons">
+      <p className="mb-2 text-sm font-semibold text-ink-800">{t('coupons.forYou')}</p>
+      <ul className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
+        {sorted.map((c) => {
+          const short = BigInt(c.minOrderMinor) - goods;
+          return (
+            <li key={c.code}>
+              <CouponTicket
+                c={c}
+                compact
+                shortBy={short > 0n ? short : undefined}
+                action={short > 0n ? null : (
+                  <button type="button" disabled={busy !== null} onClick={() => void apply(c.code)} className="btn-primary h-8 rounded-full px-4 text-[13px]" data-testid="coupon-apply">{t('coupons.apply')}</button>
+                )}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

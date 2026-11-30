@@ -98,6 +98,8 @@ export interface SellerProductDetail {
   brandId?: string | null;
   categoryId: string;
   warrantyMonths: number | null;
+  multiBuyMinQty?: number | null;
+  multiBuyBps?: number | null;
   sizeChartId?: string | null;
   returnPolicyDays: number | null;
   moderationNote: string | null;

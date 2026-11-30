@@ -40,6 +40,7 @@ export const paths = {
   order: (l: Locale, number: string) => `/${l}/account/orders/${number}`,
   addresses: (l: Locale) => `/${l}/account/addresses`,
   wishlist: (l: Locale) => `/${l}/account/wishlist`,
+  coupons: (l: Locale) => `/${l}/account/coupons`,
   notifications: (l: Locale) => `/${l}/account/notifications`,
   returns: (l: Locale) => `/${l}/account/returns`,
   reviews: (l: Locale) => `/${l}/account/reviews`,

@@ -13,6 +13,7 @@ import { useToast } from '@/lib/state/toast';
 import { paths, pick } from '@/lib/urls';
 import { effectivePrice } from './Price';
 import { haptic } from '@/lib/haptics';
+import { flyToCart } from '@/lib/fly';
 
 interface Line { key: string; variantId: string; title: string; label?: string | null; imageUrl: string | null; priceMinor: string; href: string | null; main: boolean }
 
@@ -21,9 +22,11 @@ interface Line { key: string; variantId: string; title: string; label?: string |
  * box, the total, and one button that puts them all in the cart. Items with options add the one priced here, and say
  * which ("Black / 128 GB").
  */
-export function BoughtTogether({ main, items }: {
+export function BoughtTogether({ main, items, kind = 'bought' }: {
   main: { variantId: string; title: string; imageUrl: string | null; priceMinor: string } | null;
   items: TogetherCard[];
+  /** 'goes': no orders to learn from yet, so the title says "Goes well with" (never a made-up "bought together") */
+  kind?: 'bought' | 'goes';
 }) {
   const t = useT();
   const money = useMoney();
@@ -49,6 +52,7 @@ export function BoughtTogether({ main, items }: {
   function addAll() {
     haptic('success');
     setState('done');
+    flyToCart(document.querySelector<HTMLImageElement>('[data-testid="bought-together"] img'));
     Promise.all(chosen.map((l) => cart.add(l.variantId, 1))).then(
       () => {
         toast({ tone: 'success', message: t('product.addedAll'), action: { label: t('product.viewCart'), href: paths.cart(t.locale) } });
@@ -60,7 +64,7 @@ export function BoughtTogether({ main, items }: {
 
   return (
     <section className="mt-8 border-t border-ink-100 pt-6 lg:col-span-2" aria-labelledby="bought-together" data-testid="bought-together">
-      <h2 id="bought-together" className="section-title mb-4">{t('product.boughtTogether')}</h2>
+      <h2 id="bought-together" className="section-title mb-4">{t(kind === 'goes' ? 'product.goesWellWith' : 'product.boughtTogether')}</h2>
       <div className="lg:flex lg:items-start lg:gap-10">
         {/* the pictures with "+" between them */}
         <ol className="flex items-center gap-1.5 sm:gap-3" aria-hidden>
