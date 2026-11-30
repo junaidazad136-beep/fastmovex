@@ -21,8 +21,15 @@ function speechRecognition(): (new () => Recognition) | null {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-type Kind = 'recent' | 'popular' | 'query' | 'product' | 'category' | 'brand' | 'all';
-type Option = { key: string; label: string; href: string; kind: Kind; term?: string; imageUrl?: string | null; price?: string; sub?: string; soldOut?: boolean };
+type Kind = 'recent' | 'popular' | 'query' | 'scoped' | 'product' | 'category' | 'brand' | 'all';
+type Option = { key: string; label: string; href: string; kind: Kind; term?: string; imageUrl?: string | null; price?: string; was?: string; off?: number; sub?: string; soldOut?: boolean; scope?: string };
+
+/** The typed text in normal weight and the rest bold, the way Amazon shows suggestions (the eye goes to what is new). */
+function Marked({ text, typed }: { text: string; typed: string }) {
+  const at = typed ? text.toLowerCase().indexOf(typed.toLowerCase()) : -1;
+  if (at < 0) return <>{text}</>;
+  return <>{text.slice(0, at) && <strong className="font-semibold">{text.slice(0, at)}</strong>}<span className="font-normal">{text.slice(at, at + typed.length)}</span>{text.slice(at + typed.length) && <strong className="font-semibold">{text.slice(at + typed.length)}</strong>}</>;
+}
 
 const RECENT_KEY = 'fmx.recentSearches';
 function readRecent(): string[] {
@@ -146,11 +153,19 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
     if (!data) return [];
     return [
       ...(data.queries ?? []).slice(0, 4).map((term) => searchFor('query', term)),
+      // "nova in Phones & Accessories": the typed words inside the categories the matching products are in
+      ...[...new Map(data.products.filter((p) => p.categorySlug && p.category).map((p) => [p.categorySlug!, p])).values()].slice(0, 2).map((p) => ({
+        key: `s-${p.categorySlug}`, label: q.trim(), scope: pick(locale, p.category!, p.categoryAr), term: q.trim(),
+        href: paths.search(locale, { q: q.trim(), category: p.categorySlug }), kind: 'scoped' as const,
+      })),
       ...data.categories.slice(0, 3).map((c) => ({ key: `c-${c.slug}`, label: pick(locale, c.name, c.nameAr), href: paths.category(locale, c.slug), kind: 'category' as const })),
       ...data.brands.slice(0, 3).map((b) => ({ key: `b-${b.slug}`, label: pick(locale, b.name, b.nameAr), href: paths.brand(locale, b.slug), kind: 'brand' as const })),
       ...data.products.slice(0, 6).map((p) => ({
         key: `p-${p.slug}`, label: pick(locale, p.title, p.titleAr), href: paths.product(locale, p.slug), kind: 'product' as const,
-        imageUrl: p.imageUrl, price: p.priceMinor ? money(p.priceMinor) : undefined, sub: p.category ? pick(locale, p.category, p.categoryAr) : undefined, soldOut: p.inStock === false,
+        imageUrl: p.imageUrl, price: p.priceMinor ? money(p.priceMinor) : undefined,
+        ...(p.priceMinor && p.compareAtMinor && BigInt(p.compareAtMinor) > BigInt(p.priceMinor)
+          ? { was: money(p.compareAtMinor), off: Math.round(Number((BigInt(p.compareAtMinor) - BigInt(p.priceMinor)) * 100n / BigInt(p.compareAtMinor))) }
+          : {}), sub: p.category ? pick(locale, p.category, p.categoryAr) : undefined, soldOut: p.inStock === false,
       })),
       // the whole result list, always last (Enter does the same)
       { key: 'all', label: t('search.viewAll', { q: q.trim() }), href: paths.search(locale, { q: q.trim() }), kind: 'all' as const, term: q.trim() },
@@ -186,8 +201,8 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
     else if (e.key === 'Escape') { setOpen(false); setActive(-1); }
   }
 
-  const Icon = { recent: Clock, popular: TrendingUp, query: Search, product: Package, category: LayoutGrid, brand: Tag, all: ArrowRight };
-  const groupLabel: Record<Kind, string> = { recent: t('search.recent'), popular: t('search.popular'), query: t('search.searches'), product: t('search.products'), category: t('search.categories'), brand: t('search.brands'), all: '' };
+  const Icon = { recent: Clock, popular: TrendingUp, query: Search, scoped: Search, product: Package, category: LayoutGrid, brand: Tag, all: ArrowRight };
+  const groupLabel: Record<Kind, string> = { recent: t('search.recent'), popular: t('search.popular'), query: t('search.searches'), scoped: '', product: t('search.products'), category: t('search.categories'), brand: t('search.brands'), all: '' };
 
   return (
     <>
@@ -235,7 +250,7 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
             const first = i === 0 || options[i - 1].kind !== o.kind;
             return (
               <li key={o.key} role="presentation">
-                {first && o.kind !== 'all' && (
+                {first && o.kind !== 'all' && o.kind !== 'scoped' && (
                   <div className="flex items-center justify-between px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
                     {groupLabel[o.kind]}
                     {o.kind === 'recent' && (
@@ -260,11 +275,17 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
                     <I className="size-4 shrink-0 text-ink-400" aria-hidden />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{o.label}</span>
+                    <span className="block truncate">
+                      {o.kind === 'query' || o.kind === 'product' || o.kind === 'scoped' ? <Marked text={o.label} typed={q.trim()} /> : o.label}
+                      {o.scope ? <span className="font-normal text-ink-500"> {t('search.inScope')} <span className="font-semibold text-brand-700">{o.scope}</span></span> : null}
+                    </span>
                     {o.sub ? <span className="block truncate text-xs text-ink-400">{o.sub}</span> : null}
                   </span>
                   {o.kind === 'product' && (o.price || o.soldOut) ? (
-                    <span className={`shrink-0 text-end text-xs font-semibold tabular ${o.soldOut ? 'text-ink-400' : 'text-ink-900'}`}>{o.soldOut ? t('search.outOfStock') : o.price}</span>
+                    <span className="shrink-0 text-end tabular" data-testid="suggest-price">
+                      <span className={`block text-[13px] font-bold ${o.soldOut ? 'text-ink-400' : o.was ? 'text-brand-700' : 'text-ink-900'}`}>{o.soldOut ? t('search.outOfStock') : o.price}</span>
+                      {!o.soldOut && o.was ? <span className="block text-[11px] text-ink-400"><span className="line-through">{o.was}</span> <span className="font-semibold text-danger-600">-{o.off}%</span></span> : null}
+                    </span>
                   ) : null}
                 </div>
               </li>

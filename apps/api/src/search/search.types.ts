@@ -39,7 +39,7 @@ export interface Facets {
 
 export interface Suggestions {
   /** with the first photo, the lowest price (minor units) and whether any variant is in stock */
-  products: { slug: string; title: string; titleAr: string | null; priceMinor?: string; imageUrl?: string | null; inStock?: boolean; category?: string; categoryAr?: string }[];
+  products: { id?: string; slug: string; title: string; titleAr: string | null; priceMinor?: string; compareAtMinor?: string | null; imageUrl?: string | null; inStock?: boolean; category?: string; categoryAr?: string; categorySlug?: string }[];
   categories: { slug: string; name: string; nameAr: string }[];
   brands: { slug: string; name: string; nameAr?: string | null }[];
   /** popular searches starting like the text typed */

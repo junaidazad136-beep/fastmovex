@@ -327,3 +327,17 @@ html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; overscroll-be
 /* "For you" cards come in with a short rise, a few at a time */
 @keyframes feed-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .feed-in { animation: feed-in 360ms cubic-bezier(.2,.7,.2,1) both; }
+
+/* ---- FMX motion: quick and clean, never noisy (all of it stops for "reduce motion") ---- */
+/* the live "fast delivery" dot on the product page */
+@keyframes fmx-ping { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+.fmx-ping { animation: fmx-ping 1.8s cubic-bezier(0, 0, .2, 1) infinite; }
+/* progress bars (free delivery): a soft light runs along the filled part */
+.fmx-bar { background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .35) 50%, transparent 70%); background-size: 220% 100%; animation: fmx-shine 2.4s linear infinite; }
+@keyframes fmx-shine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+/* the cart icon when something lands in it */
+@keyframes fmx-bump { 0% { transform: scale(1); } 30% { transform: scale(1.28) rotate(-8deg); } 60% { transform: scale(.94) rotate(4deg); } 100% { transform: scale(1); } }
+.fmx-bump { animation: fmx-bump 520ms cubic-bezier(.3, 1.4, .5, 1); }
+/* the "added" sheet */
+@keyframes fmx-rise { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.fmx-rise { animation: fmx-rise 280ms cubic-bezier(.2, .8, .2, 1) both; }

@@ -9,6 +9,8 @@ import { useCart } from '@/lib/state/cart';
 import { useToast } from '@/lib/state/toast';
 import { paths } from '@/lib/urls';
 import { haptic } from '@/lib/haptics';
+import { cardImage, flyToCart } from '@/lib/fly';
+import { useAddedToast } from '@/lib/state/added';
 import { OptionsSheet } from './OptionsSheet';
 
 /** "Tomorrow" / "Today" / "Thu 12" / "1–2 days" under a card's price (from the real delivery windows). */
@@ -37,13 +39,14 @@ export function CardAddButton({ productId, slug, title, variantId, inStock, roun
   const t = useT();
   const cart = useCart();
   const toast = useToast();
+  const added = useAddedToast();
   const [done, setDone] = useState(false);
   const [sheet, setSheet] = useState(false);
   const closeSheet = useCallback(() => setSheet(false), []);
   const timer = useRef<number | undefined>(undefined);
   const cls = round
     ? 'absolute bottom-1.5 end-1.5 z-10 inline-flex size-7 items-center justify-center rounded-full shadow-[0_2px_8px_rgb(116_34_230/0.35)] transition-colors'
-    : 'relative z-10 mt-1.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-semibold transition-colors @min-[150px]:mt-2 @min-[150px]:h-9 @min-[150px]:text-[13px]';
+    : 'relative z-10 mt-1.5 inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-[12.5px] font-semibold transition-colors [&>svg]:shrink-0 @max-[112px]:[&>svg]:hidden @min-[150px]:mt-2 @min-[150px]:h-9 @min-[150px]:text-[13px]';
 
   if (!inStock) {
     if (round) return null;
@@ -61,13 +64,14 @@ export function CardAddButton({ productId, slug, title, variantId, inStock, roun
     );
   }
   /** "Added ✓" and the cart badge change the moment it is tapped; a refusal (sold out meanwhile) puts it back. */
-  function add() {
+  function add(e: React.MouseEvent<HTMLButtonElement>) {
     haptic('success');
+    flyToCart(cardImage(e.currentTarget));
     setDone(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setDone(false), 1600);
     cart.add(variantId!, 1).then(
-      () => toast({ tone: 'success', message: t('product.added'), action: { label: t('product.viewCart'), href: paths.cart(t.locale) } }),
+      (c) => added(c, variantId!),
       (e) => { window.clearTimeout(timer.current); setDone(false); haptic('error'); toast({ tone: 'error', message: errorMessage(e, t) }); },
     );
   }

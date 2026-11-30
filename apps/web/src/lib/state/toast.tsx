@@ -2,10 +2,17 @@
 
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 
 type Tone = 'success' | 'error' | 'info';
-interface Toast { id: number; tone: Tone; message: string; action?: { label: string; href?: string; onClick?: () => void } }
+interface Toast {
+  id: number; tone: Tone; message: string; action?: { label: string; href?: string; onClick?: () => void };
+  /** a product photo in place of the icon ("Added to cart") */
+  image?: string | null;
+  /** a second line under the message (e.g. the free-delivery progress) */
+  detail?: ReactNode;
+}
 
 const ToastContext = createContext<(t: Omit<Toast, 'id'>) => void>(() => {});
 
@@ -26,9 +33,19 @@ export function ToastProvider({ children, closeLabel }: { children: ReactNode; c
         {toasts.map((t) => {
           const Icon = t.tone === 'success' ? CheckCircle2 : t.tone === 'error' ? XCircle : Info;
           return (
-            <div key={t.id} className="toast-in pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl bg-ink-900 px-4 py-3 text-sm text-white shadow-lg">
-              <Icon className={`mt-0.5 size-5 shrink-0 ${t.tone === 'success' ? 'text-emerald-400' : t.tone === 'error' ? 'text-red-400' : 'text-sky-300'}`} aria-hidden />
-              <p className="flex-1 leading-snug">{t.message}</p>
+            <div key={t.id} className={`${t.image ? 'fmx-rise items-center' : 'toast-in items-start'} pointer-events-auto flex w-full max-w-md gap-3 rounded-xl bg-ink-900 px-4 py-3 text-sm text-white shadow-lg`} data-testid={t.image ? 'added-toast' : undefined}>
+              {t.image ? (
+                <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-white">
+                  <Image src={t.image} alt="" fill sizes="44px" className="object-contain p-0.5" />
+                  <span className="absolute -bottom-0.5 -end-0.5 flex size-4 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-ink-900"><CheckCircle2 className="size-3 text-white" aria-hidden /></span>
+                </span>
+              ) : (
+                <Icon className={`mt-0.5 size-5 shrink-0 ${t.tone === 'success' ? 'text-emerald-400' : t.tone === 'error' ? 'text-red-400' : 'text-sky-300'}`} aria-hidden />
+              )}
+              <div className="min-w-0 flex-1 leading-snug">
+                <p className={t.image ? 'font-semibold' : undefined}>{t.message}</p>
+                {t.detail}
+              </div>
               {t.action && (t.action.href ? (
                 <Link href={t.action.href} className="shrink-0 font-semibold text-sand-300 underline-offset-2 hover:underline">{t.action.label}</Link>
               ) : (

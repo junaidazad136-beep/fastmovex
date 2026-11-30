@@ -147,7 +147,7 @@ export interface SearchResult {
 
 export interface Suggestions {
   /** with the first photo, lowest price, stock and category (older API answers lack them) */
-  products: { slug: string; title: string; titleAr: string | null; priceMinor?: Minor; imageUrl?: string | null; inStock?: boolean; category?: string; categoryAr?: string }[];
+  products: { slug: string; title: string; titleAr: string | null; priceMinor?: Minor; compareAtMinor?: Minor | null; imageUrl?: string | null; inStock?: boolean; category?: string; categoryAr?: string; categorySlug?: string }[];
   categories: { slug: string; name: string; nameAr: string }[];
   brands: { slug: string; name: string; nameAr?: string | null }[];
   /** popular searches starting like the text typed */

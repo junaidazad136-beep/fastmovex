@@ -197,14 +197,19 @@ export class PostgresSearchEngine extends SearchEngine {
     const prefix = `${likeEscape(q)}%`;
     const [products, categories, brands] = await Promise.all([
       this.prisma.$queryRaw<(Suggestions['products'][number] & { imageKey: string | null })[]>(sql`
-        SELECT p."slug", p."title", p."titleAr", p."minPriceMinor"::text AS "priceMinor",
+        SELECT p."id", p."slug", p."title", p."titleAr",
+               coalesce(pv."priceMinor", p."minPriceMinor")::text AS "priceMinor",
+               (CASE WHEN pv."compareAtMinor" > pv."priceMinor" THEN pv."compareAtMinor"::text END) AS "compareAtMinor",
                (SELECT i."fileKey" FROM "ProductImage" i WHERE i."productId" = p."id" ORDER BY i."sortOrder" ASC LIMIT 1) AS "imageKey",
                EXISTS (SELECT 1 FROM "ProductVariant" v JOIN "Inventory" inv ON inv."variantId" = v."id"
                        WHERE v."productId" = p."id" AND v."isActive" = true AND inv."onHand" - inv."reserved" > 0) AS "inStock",
-               c."name" AS "category", c."nameAr" AS "categoryAr"
+               c."name" AS "category", c."nameAr" AS "categoryAr", c."slug" AS "categorySlug"
         FROM "Product" p
         JOIN "Category" c ON c."id" = p."categoryId"
         JOIN "Store" s ON s."id" = p."storeId" JOIN "Seller" se ON se."id" = s."sellerId"
+        -- today's lowest price (and its was-price), not the stored summary that can lag behind a price change
+        LEFT JOIN LATERAL (SELECT v."priceMinor", v."compareAtMinor" FROM "ProductVariant" v
+                           WHERE v."productId" = p."id" AND v."isActive" = true ORDER BY v."priceMinor" ASC LIMIT 1) pv ON true
         WHERE p."status" = 'ACTIVE' AND p."deletedAt" IS NULL AND s."isActive" = true AND ${STORE_OPEN_SQL} AND se."status" = 'APPROVED'
           AND p."countryCode" = ${countryCode}
           AND (p."title" ILIKE ${prefix} OR ${q} <% p."title" OR fastmovex_search_norm(p."titleAr") LIKE fastmovex_search_norm(${prefix}))

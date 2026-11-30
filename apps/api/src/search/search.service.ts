@@ -156,7 +156,16 @@ export class SearchService {
   suggest(q: string, country: CountryInfo): Promise<Suggestions> {
     return this.cache.wrap(`suggest:${country.code}:${q.toLowerCase()}`, 60, async () => {
       const [found, queries] = await Promise.all([this.engine.suggest(q, country.code), this.insights.matching(country.code, q, 4)]);
-      return { ...found, queries };
+      // the price the product card shows (a live deal counts), so the list and the page never disagree
+      const cards = new Map((await this.cards.hydrate(found.products.map((p) => p.id).filter((x): x is string => !!x))).map((c) => [c.id, c]));
+      const products = found.products.map(({ id, ...p }) => {
+        const c = id ? cards.get(id) : undefined;
+        if (!c) return p;
+        const now = c.dealPriceMinor ?? c.priceMinor;
+        const was = c.dealPriceMinor ? (c.compareAtMinor ?? c.priceMinor) : c.compareAtMinor;
+        return { ...p, priceMinor: now, compareAtMinor: was && BigInt(was) > BigInt(now) ? was : null };
+      });
+      return { ...found, products, queries };
     });
   }
 }

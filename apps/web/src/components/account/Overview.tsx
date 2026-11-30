@@ -1,5 +1,6 @@
 'use client';
 
+import { BuyItAgain } from '../home/BuyItAgain';
 import { MoreMenu } from './MoreMenu';
 import { ThemeToggle } from '../layout/ThemeToggle';
 import { Privacy } from './Privacy';
@@ -217,6 +218,8 @@ export function Overview() {
           </ul>
         )}
       </section>
+
+      <BuyItAgain className="card overflow-hidden p-4 sm:p-5" />
 
       {toReview.length > 0 && (
         <section className="card p-5" aria-labelledby="acc-review">

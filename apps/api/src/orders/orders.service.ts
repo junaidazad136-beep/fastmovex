@@ -79,6 +79,16 @@ export class OrdersService {
   }
 
   /** What "Buy again" puts back in the cart: every line of the order (same product once), the quantity bought. */
+  /** Products from this shopper's orders (not cancelled), the most recently ordered first, each once. */
+  async boughtProductIds(userId: string, countryCode: string, limit: number): Promise<string[]> {
+    const rows = await this.prisma.orderItem.findMany({
+      where: { order: { userId, status: { notIn: ['CANCELLED'] } }, variant: { product: { countryCode, deletedAt: null } } },
+      orderBy: { order: { placedAt: 'desc' } }, take: 200,
+      select: { variant: { select: { productId: true } } },
+    });
+    return [...new Set(rows.map((r) => r.variant.productId))].slice(0, limit);
+  }
+
   async buyAgainLines(userId: string, orderNumber: string) {
     const order = await this.prisma.order.findFirst({
       where: { orderNumber, userId },

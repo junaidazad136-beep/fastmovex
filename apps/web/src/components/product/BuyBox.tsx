@@ -1,5 +1,7 @@
 'use client';
 
+import { flyToCart } from '@/lib/fly';
+import { useAddedToast } from '@/lib/state/added';
 import { BadgeCheck, Banknote, Bell, Check, Minus, Plus, ShieldCheck, RotateCcw, Truck, Zap } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -57,6 +59,7 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
   const maxQty = Math.min(MAX_QTY, variant?.lowStockCount ?? MAX_QTY);
   const price = variant ? effectivePrice(variant) : null;
 
+  const added = useAddedToast();
   /** "Added ✓" and the cart badge change the moment it is tapped; if the shop refuses (sold out meanwhile), it goes back. */
   function add() {
     if (!variant) return;
@@ -64,8 +67,9 @@ export function ProductBuy({ product, images, title, together = [] }: { product:
     setJustAdded(true);
     window.clearTimeout(addedTimer.current);
     addedTimer.current = window.setTimeout(() => setJustAdded(false), 2500);
+    flyToCart(productPhoto());
     cart.add(variant.id, qty).then(
-      () => toast({ tone: 'success', message: t('product.added'), action: { label: t('product.viewCart'), href: paths.cart(t.locale) } }),
+      (c) => added(c, variant.id),
       (e) => {
         window.clearTimeout(addedTimer.current);
         setJustAdded(false);
@@ -408,4 +412,10 @@ function NotifyMe({ productId }: { productId: string }) {
   return state === 'done'
     ? <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success-600" data-testid="notify-me-done"><Check className="size-4" aria-hidden />{t('product.notifyOn')}</span>
     : <button type="button" onClick={go} disabled={state === 'busy'} className="btn-secondary px-3 py-1.5 text-sm" data-testid="notify-me">{state === 'busy' ? <Spinner className="size-4" /> : <Bell className="size-4" aria-hidden />}{t('product.notifyMe')}</button>;
+}
+
+/** The photo the shopper is looking at in the gallery (for the fly-to-cart motion). */
+function productPhoto(): HTMLImageElement | null {
+  const all = [...document.querySelectorAll<HTMLImageElement>('[data-testid="gallery-slide"] img')];
+  return all.find((img) => { const r = img.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= window.innerWidth + 1; }) ?? all[0] ?? null;
 }

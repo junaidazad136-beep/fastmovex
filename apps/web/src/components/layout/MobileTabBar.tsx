@@ -37,7 +37,7 @@ export function MobileTabBar() {
           return (
           <li key={label}>
             <Link href={href} onClick={() => { if (!here) setTapped(href); }} aria-current={active ? 'page' : undefined} className={`flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[11px] font-medium ${active ? 'text-brand-600' : 'text-ink-600'}`}>
-              <span className="relative">
+              <span className="relative" data-cart-icon={href === paths.cart(l) ? '' : undefined}>
                 <Icon className={`size-[23px] ${active ? 'fill-brand-600 text-brand-600' : ''}`} strokeWidth={active ? 2 : 1.8} aria-hidden />
                 {!!badge && badge > 0 && (
                   <span className="tabular absolute -end-2.5 -top-1.5 min-w-[18px] rounded-full bg-brand-600 px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 ring-white">{badge > 99 ? '99+' : badge}</span>

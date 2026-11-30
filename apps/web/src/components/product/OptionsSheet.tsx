@@ -1,5 +1,7 @@
 'use client';
 
+import { flyToCart } from '@/lib/fly';
+import { useAddedToast } from '@/lib/state/added';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -24,6 +26,7 @@ export function OptionsSheet({ slug, open, onClose }: { slug: string; open: bool
   const t = useT();
   const cart = useCart();
   const toast = useToast();
+  const added = useAddedToast();
   const money = useMoney();
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
@@ -46,9 +49,10 @@ export function OptionsSheet({ slug, open, onClose }: { slug: string; open: bool
     if (!variant) return;
     setBusy(true);
     try {
-      await cart.add(variant.id, 1);
+      flyToCart(document.querySelector<HTMLImageElement>('[data-testid="options-photo"] img'));
+      const c = await cart.add(variant.id, 1);
       haptic('success');
-      toast({ tone: 'success', message: t('card.added') });
+      added(c, variant.id, t('card.added'));
       onClose();
     } catch (e) {
       haptic('error');
@@ -68,7 +72,7 @@ export function OptionsSheet({ slug, open, onClose }: { slug: string; open: bool
       ) : (
         <div data-testid="options-sheet">
           <div className="flex gap-3">
-            <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-ink-50">{image ? <Image src={image} alt="" fill sizes="80px" className="object-contain p-1.5" /> : null}</div>
+            <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-ink-50" data-testid="options-photo">{image ? <Image src={image} alt="" fill sizes="80px" className="object-contain p-1.5" /> : null}</div>
             <div className="min-w-0">
               <p className="line-clamp-2 text-[14px] font-medium leading-[19px] text-ink-900">{title}</p>
               {price ? (

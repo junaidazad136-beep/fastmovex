@@ -1,5 +1,6 @@
 'use client';
 
+import { CartDeliveryNote } from '../product/DeliveryLine';
 import { AlertTriangle, CircleCheck, Heart, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -221,6 +222,7 @@ export function CartView() {
       {cart.groups.length > 1 && <p className="mt-2 text-sm text-ink-500">{t('cart.separateDelivery')}</p>}
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="space-y-4">
+          <CartDeliveryNote />
           {(priceChanged || blocked) && (
             <div className="flex flex-col gap-3 rounded-2xl border border-warning-600/20 bg-warning-50 p-4 text-sm text-warning-600 sm:flex-row sm:items-center sm:justify-between" role="alert">
               <p className="flex items-center gap-2 font-medium"><AlertTriangle className="size-4 shrink-0" aria-hidden />{blocked ? t('cart.attention') : t('cart.pricesChanged')}</p>
@@ -320,11 +322,11 @@ function FreeDeliveryBar({ group }: { group: CartGroup }) {
   return (
     <div className="border-b border-ink-100 py-3" data-testid="free-delivery-bar">
       <p className={`flex items-start gap-1.5 text-sm leading-5 ${done ? 'font-medium text-success-600' : 'text-ink-800'}`}>
-        {done && <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />}
+        {done && <CircleCheck className="pop mt-0.5 size-4 shrink-0" aria-hidden />}
         <span>{done ? t('cart.freeDone', { store }) : t('cart.freeLeft', { amount: money(freeOver - goods), store })}</span>
       </p>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t('cart.delivery')}>
-        <div className={`h-full rounded-full transition-[width] duration-500 ${done ? 'bg-success-600' : 'bg-brand-600'}`} style={{ width: `${pct}%` }} />
+        <div className={`fmx-bar h-full rounded-full transition-[width] duration-700 ease-out ${done ? 'bg-success-600' : 'bg-brand-600'}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

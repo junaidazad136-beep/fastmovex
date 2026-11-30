@@ -86,10 +86,12 @@ export function detailsFrom(slots: (DeliverySlots & { leadMinutes?: number }) | 
 }
 
 let detailsPending: Promise<DeliveryDetails> | null = null;
-export function useDeliveryDetails(): DeliveryDetails | null {
+/** `again`: change it to ask the server again (the cut-off passed, so the next window decides). */
+export function useDeliveryDetails(again = 0): DeliveryDetails | null {
   const [value, setValue] = useState<DeliveryDetails | null>(null);
   useEffect(() => {
     let alive = true;
+    if (again) detailsPending = null;
     // live data (windows fill up during the day): one request per page view
     detailsPending ??= api<DeliverySlots & { leadMinutes?: number }>('/delivery/slots', { auth: 'none' })
       .then((s) => detailsFrom(s))
@@ -97,6 +99,6 @@ export function useDeliveryDetails(): DeliveryDetails | null {
       .finally(() => { window.setTimeout(() => { detailsPending = null; }, 60_000); });
     detailsPending.then((v) => { if (alive) setValue(v); });
     return () => { alive = false; };
-  }, []);
+  }, [again]);
   return value;
 }

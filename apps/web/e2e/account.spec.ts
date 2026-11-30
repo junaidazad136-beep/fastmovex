@@ -81,7 +81,10 @@ test.describe('Account', () => {
     await page.goto('/en/account');
     await page.getByTestId('sign-out').click();
     await expect(page).toHaveURL(/\/en$/);
+    // signed out, the Account tab offers sign in / create account (and the help menu) instead of a bare login page
     await page.goto('/en/account');
+    await expect(page.getByTestId('account-guest')).toBeVisible();
+    await page.getByTestId('guest-signin').click();
     await expect(page).toHaveURL(/\/en\/login/);
   });
 

@@ -72,7 +72,7 @@ export function HeaderActions() {
         {wishlist.count > 0 ? <span className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-brand-600 ring-2 ring-white sm:end-2 sm:top-2" aria-hidden /> : null}
       </Link>
       <Link href={paths.cart(l)} className="relative rounded-xl p-2 hover:bg-ink-100 sm:p-2.5" aria-label={`${t('nav.cart')}${count ? ` (${count})` : ''}`} data-testid="header-cart">
-        <ShoppingBag className="size-6 text-ink-900 sm:size-[22px]" strokeWidth={1.9} aria-hidden />
+        <span className="block" data-cart-icon><ShoppingBag className="size-6 text-ink-900 sm:size-[22px]" strokeWidth={1.9} aria-hidden /></span>
         <Badge n={count} testId="cart-count" />
       </Link>
     </div>

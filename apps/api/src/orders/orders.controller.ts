@@ -7,6 +7,7 @@ import { CountryService } from '../common/country/country.service';
 import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { CartService } from '../cart/cart.service';
+import { ProductCardService } from '../catalog/product-card.service';
 import { CheckoutService } from './checkout.service';
 import { CancelDto, CheckoutDto, OrdersQuery, UpdateSellerOrderStatusDto } from './dto/order.dto';
 import { OrdersService } from './orders.service';
@@ -37,7 +38,16 @@ export class CheckoutController {
 @ApiBearerAuth()
 @Controller({ path: 'orders', version: '1' })
 export class OrdersController {
-  constructor(private readonly orders: OrdersService, private readonly cart: CartService, private readonly countries: CountryService) {}
+  constructor(private readonly orders: OrdersService, private readonly cart: CartService, private readonly countries: CountryService, private readonly cards: ProductCardService) {}
+
+  /** "Buy it again" (home and Account): products this shopper ordered before, last bought first, only what is in stock today. */
+  @Get('bought')
+  async bought(@CurrentUser() u: AuthUser, @Headers('x-country') c?: string) {
+    const country = await this.countries.resolve(c);
+    const ids = await this.orders.boughtProductIds(u.id, country.code, 24);
+    const cards = await this.cards.hydrate(ids);
+    return { items: cards.filter((x) => x.inStock).slice(0, 12) };
+  }
 
   @Get() list(@CurrentUser() u: AuthUser, @Query() q: OrdersQuery) { return this.orders.listForCustomer(u.id, q); }
   @Get(':orderNumber') detail(@CurrentUser() u: AuthUser, @Param('orderNumber') n: string) { return this.orders.detailForCustomer(u.id, n); }
