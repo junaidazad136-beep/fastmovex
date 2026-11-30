@@ -57,6 +57,7 @@ const ar: Localized<Messages> = {
     copied: 'تم النسخ',
   },
   nav: {
+    explore: 'استكشف',
     skipToContent: 'انتقل إلى المحتوى',
     breadcrumb: 'مسار التنقل',
     menu: 'القائمة',
@@ -325,6 +326,8 @@ const ar: Localized<Messages> = {
     fyTileCats: 'تصفّح كل الأقسام',
     fyTileCatsText: 'إلكترونيات وأزياء ومنزل وجمال والمزيد',
     quick: 'اختصارات',
+    easyReturns: 'إرجاع سهل',
+    verifiedStores: 'متاجر موثقة',
     tabHot: 'الأكثر رواجاً',
     tabNew: 'جديد',
     tabDeals: 'عروض',

@@ -24,7 +24,7 @@ import { dirOf, isLocale, LOCALES } from '@/lib/i18n/config';
 import { languageAlternates } from '@/lib/seo';
 
 export const viewport: Viewport = {
-  themeColor: '#7422E6',
+  themeColor: '#7026E8',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

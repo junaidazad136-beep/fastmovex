@@ -11,9 +11,8 @@ test.describe('Storefront (guest)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(page.getByRole('heading', { name: 'Shop by category' })).toBeVisible();
-    // flash deals live in the Hot / New / Deals tabs
-    await page.getByTestId('home-tab-deals').click();
-    await expect(page.getByRole('timer').filter({ visible: true }).first()).toBeVisible();
+    // flash deals have their own panel with the live timer
+    await expect(page.getByTestId('rail-flash_deals').getByRole('timer')).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en$/);
     await expect(page.locator('link[rel="alternate"][hreflang="ar-QA"]')).toHaveAttribute('href', /\/ar$/);
     const ld = await page.locator('script[type="application/ld+json"]').first().textContent();

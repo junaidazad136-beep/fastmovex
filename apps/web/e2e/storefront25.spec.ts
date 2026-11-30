@@ -13,15 +13,19 @@ test.describe('Storefront look (FastMoveX)', () => {
     await expect(page.getByRole('navigation', { name: 'Shortcuts' }).getByRole('link')).toHaveCount(4);
     const tabs = page.getByRole('navigation', { name: 'Menu' }).getByRole('link');
     await expect(tabs).toHaveCount(5);
+    await expect(tabs.nth(1)).toHaveText('Explore');
     await expect(tabs.nth(3)).toHaveText('Wishlist');
-    // Deals tab: countdown, three product cards side by side, each with an "Add to cart" button
-    await page.getByTestId('home-tab-deals').click();
-    await expect(page.getByTestId('deal-countdown').first()).toHaveText(/\d\d:\d\d$/);
-    const cards = page.locator('#panel-deals').getByTestId('product-card');
+    // the speed strip and the short slider come first
+    await expect(page.getByTestId('speed-strip')).toBeVisible();
+    await expect(page.getByTestId('hero-slider')).toBeVisible();
+    // Flash deals panel: countdown, three product cards side by side, each with an "Add to cart" button
+    const deals = page.getByTestId('rail-flash_deals');
+    await expect(deals.getByTestId('deal-countdown')).toHaveText(/\d\d:\d\d$/);
+    const cards = deals.getByTestId('product-card');
     const boxes = await Promise.all([0, 1, 2].map(async (i) => (await cards.nth(i).boundingBox())!));
     expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
     expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(431);
-    await expect(page.locator('#panel-deals').getByTestId('scroll-track')).toBeVisible();
+    await expect(deals.getByTestId('scroll-track')).toBeVisible();
     // the location sheet holds the language switch
     await page.getByTestId('location-button').click();
     await expect(page.getByRole('dialog', { name: 'Where should we deliver?' })).toBeVisible();

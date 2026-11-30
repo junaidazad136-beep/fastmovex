@@ -41,13 +41,13 @@ export function useDeliveryCountdown() {
 }
 
 /** "2 h 10 min" / "25 min", never broken across lines. */
-function useLeftText() {
+export function useLeftText() {
   const t = useT();
   return (left: number) => (left >= 60 ? t('product.hoursMinutes', { h: Math.floor(left / 60), m: left % 60 }) : t('product.minutes', { m: left })).replace(/ /g, ' ');
 }
 
 /** "Today, 30 Nov" / "Tomorrow, 1 Dec" / "Thursday, 3 Dec" / "in 1–2 days". */
-function useWhen() {
+export function useWhen() {
   const t = useT();
   const comma = t.locale === 'ar' ? '، ' : ', ';
   return (d: DeliveryDetails) => {

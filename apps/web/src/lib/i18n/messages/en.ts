@@ -57,6 +57,7 @@ const en = {
     copied: 'Copied',
   },
   nav: {
+    explore: 'Explore',
     skipToContent: 'Skip to content',
     breadcrumb: 'Breadcrumb',
     menu: 'Menu',
@@ -325,6 +326,8 @@ const en = {
     fyTileCats: 'Explore all categories',
     fyTileCatsText: 'Electronics, fashion, home, beauty and more',
     quick: 'Shortcuts',
+    easyReturns: 'Easy returns',
+    verifiedStores: 'Verified stores',
     tabHot: 'Hot',
     tabNew: 'New',
     tabDeals: 'Deals',

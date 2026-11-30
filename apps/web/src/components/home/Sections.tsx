@@ -97,16 +97,16 @@ export function ValueProps({ t }: { t: T }) {
 /** Category tiles with a photo (the category's best seller) — a swipeable row, like the app. */
 export function CategoryTiles({ items, t, title }: { items: { slug: string; name: string; nameAr: string; iconUrl: string | null; imageUrl?: string | null }[]; t: T; title: string }) {
   return (
-    <section className="container-page mt-3 sm:mt-7" aria-labelledby="home-cats">
+    <section className="container-page mt-4 sm:mt-7" aria-labelledby="home-cats">
       <SectionHead id="home-cats" title={title} href={`/${t.locale}/categories`} linkLabel={t('home.viewAll')} phoneHidden />
       <ScrollTrack>
-      <ul className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto scroll-px-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:-mx-6 sm:gap-4 sm:px-6 lg:mx-0 lg:px-0">
         {items.slice(0, 24).map((c) => (
-          <li key={c.slug} className="w-[calc((100%-50px)/6)] min-w-[64px] max-w-[132px] shrink-0 snap-start sm:w-[104px]">
+          <li key={c.slug} className="w-[68px] shrink-0 snap-start sm:w-[92px]">
             <Link href={paths.category(t.locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center" data-testid="category-tile">
-              <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#F4F2F7] to-[#E6E3EC] text-brand-700 ring-1 ring-ink-100 transition group-hover:ring-brand-300">
+              <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-full bg-white text-brand-700 ring-1 ring-brand-100 transition group-hover:ring-brand-300 group-active:scale-95 sm:size-[84px]">
                 {c.imageUrl ? (
-                  <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 104px, 16vw" className="object-contain p-1.5 transition-transform duration-300 group-hover:scale-105" quality={70} />
+                  <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 84px, 64px" className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-105" quality={70} />
                 ) : (
                   <CategoryIcon slug={c.slug} iconUrl={c.iconUrl} />
                 )}
@@ -140,9 +140,27 @@ export function RailProducts({ id, label, items, t, minorUnits, compact = true }
   );
 }
 
-export function ProductRail({ id, title, items, t, minorUnits, endsAt, href, deal = false }: { id: string; title: string; items: Card[]; t: T; minorUnits: number; endsAt?: string | null; href?: string; deal?: boolean }) {
+export function ProductRail({ id, title, items, t, minorUnits, endsAt, href, deal = false, boxed = false }: { id: string; title: string; items: Card[]; t: T; minorUnits: number; endsAt?: string | null; href?: string; deal?: boolean; boxed?: boolean }) {
   if (!items.length) return null;
-  const icon = deal ? <Zap className="size-5 text-brand-600 sm:size-[22px]" strokeWidth={2.2} aria-hidden /> : id === 'trending' ? <Flame className="size-5 text-brand-600 sm:size-[22px]" strokeWidth={2.2} aria-hidden /> : null;
+  const icon = deal ? <Zap className="size-5 text-deal-500 sm:size-[22px]" fill="currentColor" strokeWidth={2.2} aria-hidden /> : id === 'trending' ? <Flame className="size-5 text-brand-600 sm:size-[22px]" strokeWidth={2.2} aria-hidden /> : null;
+  if (boxed) {
+    // flash deals: a white panel with the live timer, so the deal row reads as one event
+    return (
+      <section className="container-page mt-6" aria-labelledby={`rail-${id}`} data-testid={`rail-${id}`}>
+        <div className="rounded-2xl bg-white p-3 shadow-[var(--shadow-soft)] ring-1 ring-ink-100 sm:p-4">
+          <SectionHead
+            id={`rail-${id}`}
+            title={title}
+            icon={icon}
+            href={href}
+            linkLabel={t('common.seeAll')}
+            extra={endsAt ? <><span className="sr-only">{t('home.endsIn')}</span><Countdown endsAt={endsAt} pill /></> : null}
+          />
+          <ScrollTrack><RailProducts id={id} label={title} items={items} t={t} minorUnits={minorUnits} /></ScrollTrack>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="container-page mt-7" aria-labelledby={`rail-${id}`}>
       <SectionHead
@@ -207,6 +225,29 @@ export function PromoBanner({ items, t }: { items: Banner[]; t: T }) {
           </div>
         )}
       </BannerLink>
+    </section>
+  );
+}
+
+/** "Verified stores": the shops' logos in circles with a green tick, one swipeable row. */
+export function StoreCircles({ title, items, t }: { title: string; items: StoreCard[]; t: T }) {
+  if (!items.length) return null;
+  return (
+    <section className="container-page mt-7" aria-labelledby="home-stores" data-testid="home-stores">
+      <SectionHead id="home-stores" title={title} linkLabel={t('common.seeAll')} />
+      <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+        {items.map((s) => (
+          <li key={s.slug} className="w-[136px] shrink-0">
+            <Link href={paths.store(t.locale, s.slug)} className="group flex h-full flex-col items-center gap-1.5 rounded-2xl bg-white p-3 text-center ring-1 ring-ink-100 transition hover:ring-brand-200">
+              <span className="relative size-14 overflow-hidden rounded-full bg-ink-50 ring-1 ring-ink-100">
+                {s.logoUrl ? <Image src={s.logoUrl} alt="" fill sizes="56px" className="object-cover" /> : <span className="grid size-full place-items-center text-lg font-bold text-brand-700">{pick(t.locale, s.name, s.nameAr).slice(0, 1)}</span>}
+              </span>
+              <span className="line-clamp-2 text-[12px] font-semibold leading-4 text-ink-900">{pick(t.locale, s.name, s.nameAr)}</span>
+              <span className="mt-auto inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-success-600"><BadgeCheck className="size-3.5" aria-hidden />{t('store.verified')}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

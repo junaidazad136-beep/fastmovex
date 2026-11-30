@@ -62,8 +62,8 @@ export function HeaderActions() {
         </span>
       </Link>
       {status === 'user' && (
-        <Link href={paths.notifications(l)} className="relative hidden rounded-xl p-2.5 hover:bg-ink-100 sm:block" aria-label={`${t('nav.notifications')}${unread ? ` (${unread})` : ''}`}>
-          <Bell className="size-[22px] text-ink-700" aria-hidden />
+        <Link href={paths.notifications(l)} className="relative rounded-xl p-2 hover:bg-ink-100 max-[374px]:hidden sm:p-2.5" data-testid="header-bell" aria-label={`${t('nav.notifications')}${unread ? ` (${unread})` : ''}`}>
+          <Bell className="size-6 text-ink-900 sm:size-[22px]" strokeWidth={1.9} aria-hidden />
           <Badge n={unread} />
         </Link>
       )}

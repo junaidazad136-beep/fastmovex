@@ -5,7 +5,7 @@ test('phone layout: bottom tabs, filter sheet, add to cart', async ({ page }) =>
   await page.goto('/ar');
   const tabs = page.getByRole('navigation', { name: 'القائمة' });
   await expect(tabs).toBeVisible();
-  await tabs.getByRole('link', { name: 'الأقسام' }).click();
+  await tabs.getByRole('link', { name: 'استكشف' }).click();
   await expect(page).toHaveURL(/\/ar\/categories/);
   await page.getByRole('main').getByRole('link', { name: 'إلكترونيات', exact: true }).click();
   await expect(page).toHaveURL(/\/ar\/c\/electronics/);
