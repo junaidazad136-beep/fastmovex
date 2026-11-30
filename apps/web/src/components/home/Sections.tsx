@@ -127,13 +127,13 @@ export function cardBadge(_key: string, _p: Card, _i: number, _t: T): string | n
 }
 
 /** The swipeable row of product cards (used by the plain sections and by the tabbed row). */
-/** `compact`: on phones three cards fit across (smaller photo and text) so the row shows on the first screen. */
+/** `compact`: full-width "Add to cart" button; on phones about 2½ cards show, so the half card says there is more to swipe. */
 export function RailProducts({ id, label, items, t, minorUnits, compact = false }: { id: string; label: string; items: Card[]; t: T; minorUnits: number; compact?: boolean }) {
   return (
     <Rail label={label} prevLabel={t('common.previous')} nextLabel={t('common.next')}>
       {items.map((p, i) => (
-        <li key={p.id} className={compact ? 'rail-item max-sm:!w-[32%] max-sm:!min-w-[104px]' : 'rail-item'}>
-          <ProductCard p={p} t={t} minorUnits={minorUnits} compact={compact} badge={cardBadge(id, p, i, t)} sizes={`(min-width: 1280px) 200px, (min-width: 768px) 22vw, ${compact ? '32vw' : '38vw'}`} />
+        <li key={p.id} className={compact ? 'rail-item max-sm:!w-[42%] max-sm:!min-w-[140px]' : 'rail-item'}>
+          <ProductCard p={p} t={t} minorUnits={minorUnits} compact={compact} badge={cardBadge(id, p, i, t)} sizes={`(min-width: 1280px) 200px, (min-width: 768px) 22vw, ${compact ? '42vw' : '38vw'}`} />
         </li>
       ))}
     </Rail>
