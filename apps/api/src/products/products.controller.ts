@@ -32,6 +32,12 @@ export class PublicProductsController {
     return this.products.related(slug);
   }
 
+  /** "More like this": pages of similar products for the end of the product page. `exclude` = ids already on the page. */
+  @Public() @Get(':slug/similar')
+  similar(@Param('slug') slug: string, @Query('page') page?: string, @Query('limit') limit?: string, @Query('exclude') exclude?: string) {
+    return this.products.similar(slug, { page: Number(page) || 1, limit: Number(limit) || 12, exclude: (exclude ?? '').split(',').filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 80) });
+  }
+
   @Public() @Get(':slug')
   async bySlug(@Param('slug') slug: string, @Req() req: Request, @CurrentUser() user?: AuthUser) {
     const product = await this.products.bySlug(slug);

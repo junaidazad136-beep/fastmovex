@@ -297,6 +297,7 @@ const ar: Localized<Messages> = {
     category: 'القسم',
     notFound: 'هذا المنتج لم يعد متاحاً.',
     related: 'المزيد من {store}',
+    moreLikeThis: 'منتجات مشابهة',
     moreInCategory: 'المزيد في {category}',
   },
   home: {

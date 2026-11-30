@@ -94,6 +94,15 @@ describe('Phase 28 — Buy Now and bought together (real database)', () => {
     // the exact option the bundle adds (the one priced on the card)
     expect(related.boughtTogether[0]).toMatchObject({ variantId: b.quickAddVariantId, variantLabel: null });
     expect(related.alsoViewed.some((c) => c.id === a.id || c.id === b.id)).toBe(false);
+    // "More like this": pages of in-stock cards, never the product itself, and `exclude` is honoured
+    const sim = (await api().get(`/api/v1/products/${a.slug}/similar?limit=5`).expect(200)).body as { items: Card[]; page: number; hasMore: boolean };
+    expect(sim.items.length).toBeGreaterThan(0);
+    expect(sim.items.some((c) => c.id === a.id)).toBe(false);
+    expect(sim.items.every((c) => c.inStock)).toBe(true);
+    const skip = sim.items.map((c) => c.id).join(',');
+    const sim2 = (await api().get(`/api/v1/products/${a.slug}/similar?limit=5&exclude=${skip}`).expect(200)).body as { items: Card[] };
+    expect(sim2.items.some((c) => sim.items.some((x) => x.id === c.id))).toBe(false);
+    await api().get('/api/v1/products/no-such-product-xyz/similar').expect(404);
     await api().get('/api/v1/products/no-such-product-xyz/related').expect(404);
   });
 });

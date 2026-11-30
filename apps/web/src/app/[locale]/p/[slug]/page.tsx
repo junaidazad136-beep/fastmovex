@@ -7,6 +7,7 @@ import { ProductRail } from '@/components/home/Sections';
 import { ProductBuy } from '@/components/product/BuyBox';
 import { WhatsAppAsk } from '@/components/ui/WhatsApp';
 import { effectivePrice } from '@/components/product/Price';
+import { MoreLikeThis } from '@/components/product/MoreLikeThis';
 import { Questions } from '@/components/product/Questions';
 import { Reviews } from '@/components/product/Reviews';
 import { ReadMore, ShowFirst } from '@/components/product/ReadMore';
@@ -198,6 +199,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
           <ProductRail id="related" title={t('product.related', { store: storeName })} items={related} t={t} minorUnits={market.currency.minorUnits} href={paths.store(locale, p.store.slug)} />
         </div>
       )}
+      <MoreLikeThis slug={slug} exclude={[p.id, ...alsoViewed.map((x) => x.id), ...related.map((x) => x.id), ...together.boughtTogether.map((x) => x.id)]} minorUnits={market.currency.minorUnits} />
     </div>
   );
 }

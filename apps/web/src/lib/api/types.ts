@@ -104,7 +104,7 @@ export interface CategoryDetail extends SeoText {
   nameAr: string;
   imageUrl: string | null;
   breadcrumbs: Crumb[];
-  children: { slug: string; name: string; nameAr: string; iconUrl?: string | null }[];
+  children: { slug: string; name: string; nameAr: string; iconUrl?: string | null; imageUrl?: string | null }[];
 }
 
 export interface Banner {

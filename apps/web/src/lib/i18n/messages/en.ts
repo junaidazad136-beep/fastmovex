@@ -297,6 +297,7 @@ const en = {
     category: 'Category',
     notFound: 'This product is no longer available.',
     related: 'More from {store}',
+    moreLikeThis: 'More like this',
     moreInCategory: 'More in {category}',
   },
   home: {

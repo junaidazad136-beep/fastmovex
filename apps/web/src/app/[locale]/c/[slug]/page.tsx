@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CategoryIcon } from '@/components/home/CategoryIcon';
 import { Listing } from '@/components/search/Listing';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { JsonLd } from '@/components/ui/JsonLd';
@@ -79,9 +81,20 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
           <div className="mb-3">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{name}</h1>
             {cat.children.length > 0 && (
-              <ul className="no-scrollbar mt-4 flex gap-2 overflow-x-auto" aria-label={t('category.subcategories')}>
+              <ul className="no-scrollbar -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1" aria-label={t('category.subcategories')} data-testid="subcategory-circles">
                 {cat.children.map((c) => (
-                  <li key={c.slug}><Link href={paths.category(locale, c.slug)} className="chip whitespace-nowrap">{pick(locale, c.name, c.nameAr)}</Link></li>
+                  <li key={c.slug} className="w-[72px] shrink-0">
+                    <Link href={paths.category(locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center">
+                      <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-brand-50 text-brand-700 ring-1 ring-ink-100 transition group-active:scale-95 group-hover:ring-brand-400">
+                        {c.imageUrl ? (
+                          <Image src={c.imageUrl} alt="" width={64} height={64} className="size-16 object-cover" />
+                        ) : (
+                          <CategoryIcon slug={c.slug} iconUrl={c.iconUrl} className="size-7" />
+                        )}
+                      </span>
+                      <span className="line-clamp-2 text-[11.5px] font-medium leading-tight text-ink-700">{pick(locale, c.name, c.nameAr)}</span>
+                    </Link>
+                  </li>
                 ))}
               </ul>
             )}

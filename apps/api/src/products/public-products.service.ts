@@ -37,6 +37,46 @@ export class PublicProductsService {
   }
 
   /**
+   * "More like this": an endless list under the product page. Same category first, then its neighbours (best sellers
+   * and best rated first), never the product itself or anything the page already shows. The ranked list is worked
+   * out once per product (cached 5 min) and handed out in pages.
+   */
+  async similar(slug: string, opts: { page?: number; limit?: number; exclude?: string[] }) {
+    const p = await this.prisma.product.findFirst({ where: { slug, ...VISIBLE_PRODUCT }, select: { id: true, countryCode: true, categoryId: true, category: { select: { path: true } } } });
+    if (!p) throw new NotFoundException('Product not found');
+    const page = Math.max(1, Math.min(opts.page ?? 1, 20));
+    const limit = Math.max(1, Math.min(opts.limit ?? 12, 24));
+    const segs = p.category.path.split('/').filter(Boolean);
+    // the parent's branch, so a leaf category also shows its sister categories
+    const branch = segs.length > 1 ? segs.slice(0, -1).join('/') : segs.join('/');
+    const pool = await this.cache.wrap(`product:similar:v1:${p.id}`, 300, async () => {
+      const rows = await this.prisma.product.findMany({
+        where: { ...VISIBLE_PRODUCT, countryCode: p.countryCode, id: { not: p.id }, category: { path: { startsWith: branch } } },
+        orderBy: [{ soldCount: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }],
+        take: 160,
+        select: { id: true, categoryId: true },
+      });
+      const ranked = [...rows.filter((r) => r.categoryId === p.categoryId), ...rows.filter((r) => r.categoryId !== p.categoryId)].map((r) => r.id);
+      // a small shelf must not run dry: fill with what sells best elsewhere in the market
+      if (ranked.length < 60) {
+        const more = await this.prisma.product.findMany({
+          where: { ...VISIBLE_PRODUCT, countryCode: p.countryCode, id: { notIn: [p.id, ...ranked] } },
+          orderBy: [{ soldCount: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }],
+          take: 60 - ranked.length,
+          select: { id: true },
+        });
+        ranked.push(...more.map((m) => m.id));
+      }
+      return ranked;
+    });
+    const skip = new Set(opts.exclude ?? []);
+    const ids = pool.filter((id) => !skip.has(id));
+    const slice = ids.slice((page - 1) * limit, page * limit);
+    const items = slice.length ? (await this.cards.hydrate(slice)).filter((c) => c.id !== p.id && c.inStock) : [];
+    return { items, page, hasMore: ids.length > page * limit };
+  }
+
+  /**
    * Counts a view at most once per visitor per 30 min (stops refresh-spam inflating "trending"),
    * and remembers it in "Recently viewed" for logged-in users. Never blocks or fails the page.
    */

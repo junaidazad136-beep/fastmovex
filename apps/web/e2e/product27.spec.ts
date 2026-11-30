@@ -21,6 +21,17 @@ test.describe('Product page, phone order (phase 27)', () => {
     await expect(page.getByTestId('share')).toBeVisible();
   });
 
+  test('"More like this" fills in under the page, in stock only, never the product itself', async ({ page }) => {
+    await page.goto(PRODUCT);
+    const more = page.getByTestId('more-like-this');
+    await more.scrollIntoViewIfNeeded();
+    await expect(more.getByTestId('product-card').first()).toBeVisible();
+    expect(await more.getByTestId('product-card').count()).toBeGreaterThan(3);
+    await expect(more.getByRole('link', { name: /Nova X12/ })).toHaveCount(0);
+    await expect(more.getByText('Out of stock')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   test('colours with their own photo are picture cards with a price', async ({ page }) => {
     await page.goto(PRODUCT);
     const cards = page.getByTestId('option-card');
