@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n/client';
 
 const KEY = 'fmx_results_view';
 
-/** Phones: results as rows (default) or the 2-across grid; the choice is remembered on this phone. Computers: grid. */
+/** Phones: results as rows (default) or the 3-across grid; the choice is remembered on this phone. Computers: grid. */
 export function ResultsView({ list, grid, count }: { list: ReactNode; grid: ReactNode; count: ReactNode }) {
   const t = useT();
   const [view, setView] = useState<'list' | 'grid'>('list');

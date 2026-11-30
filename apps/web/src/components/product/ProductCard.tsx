@@ -86,10 +86,10 @@ export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, bad
 
 export function ProductGrid({ items, t, minorUnits, priorityCount = 0 }: { items: Card[]; t: T; minorUnits?: number; priorityCount?: number }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+    <ul className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((p, i) => (
-        <li key={p.id}>
-          <ProductCard p={p} t={t} minorUnits={minorUnits} priority={i < priorityCount} />
+        <li key={p.id} className="min-w-0">
+          <ProductCard p={p} t={t} minorUnits={minorUnits} priority={i < priorityCount} compact sizes="(min-width: 1280px) 18vw, (min-width: 1024px) 24vw, 32vw" />
         </li>
       ))}
     </ul>

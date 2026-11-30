@@ -207,7 +207,7 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
         </div>
       )}
 
-      <ul className="mt-1 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5" data-testid="for-you-grid">
+      <ul className="mt-1 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4 xl:grid-cols-5" data-testid="for-you-grid">
         {items.map((p, i) => {
           const tile = i > 0 && i % TILE_EVERY === 0 ? tiles[(i / TILE_EVERY - 1) % tiles.length] : null;
           return (
@@ -222,7 +222,7 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
                 </li>
               )}
               <li className="feed-in min-w-0" style={{ animationDelay: `${(i % LIMIT) * 30}ms` }}>
-                <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} compact note={note(p.reason)} sizes="(min-width: 1280px) 18vw, (min-width: 768px) 24vw, (min-width: 640px) 31vw, 48vw" />
+                <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} compact note={note(p.reason)} sizes="(min-width: 1280px) 18vw, (min-width: 768px) 24vw, 32vw" />
               </li>
             </Fragment>
           );

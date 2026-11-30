@@ -27,7 +27,7 @@ export function RecentlyViewed() {
       <Rail label={title} prevLabel={t('common.previous')} nextLabel={t('common.next')}>
         {items.map((p) => (
           <li key={p.id} className="rail-item">
-            <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} />
+            <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} compact sizes="(min-width: 1280px) 200px, (min-width: 768px) 22vw, 32vw" />
           </li>
         ))}
       </Rail>

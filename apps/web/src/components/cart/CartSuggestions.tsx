@@ -28,8 +28,8 @@ export function CartSuggestions({ exclude = [] }: { exclude?: string[] }) {
       <h2 id="cart-suggest" className="mb-3 text-lg font-bold tracking-tight text-ink-900">{t('cart.suggest')}</h2>
       <Rail label={t('cart.suggest')} prevLabel={t('common.previous')} nextLabel={t('common.next')}>
         {list.map((p) => (
-          <li key={p.id} className="rail-item max-sm:!w-[40%] max-sm:!min-w-[136px]">
-            <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} compact sizes="(min-width: 640px) 200px, 40vw" />
+          <li key={p.id} className="rail-item">
+            <ProductCard p={p} t={t} minorUnits={market.currency.minorUnits} compact sizes="(min-width: 640px) 200px, 32vw" />
           </li>
         ))}
       </Rail>

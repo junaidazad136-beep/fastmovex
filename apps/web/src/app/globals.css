@@ -155,7 +155,7 @@
 }
 /* rails: about two and a half cards across a phone (titles stay readable, the cut card shows there is more), more on wider screens */
 @utility rail-item {
-  @apply w-[38%] min-w-[120px] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18.5%] xl:w-[15.8%];
+  @apply w-[32%] min-w-[104px] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18.5%] xl:w-[15.8%];
 }
 @utility container-page {
   @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8;
