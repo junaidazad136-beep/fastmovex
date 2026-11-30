@@ -758,6 +758,13 @@ const ar: Localized<Messages> = {
     },
   },
   account: {
+    moreHelp: 'المساعدة والمعلومات',
+    moreSettings: 'الإعدادات',
+    moreLegal: 'السياسات',
+    language: 'اللغة',
+    payWith: 'نقبل:',
+    guestTitle: 'سجّل الدخول لتحصل على أفضل ما في FastMoveX',
+    guestText: 'تابع طلباتك واحفظ المفضلة وأتمّ الشراء أسرع.',
     title: 'حسابي',
     overview: 'نظرة عامة',
     settings: 'الدخول والخصوصية والإعدادات',

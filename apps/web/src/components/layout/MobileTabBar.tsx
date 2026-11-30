@@ -25,7 +25,7 @@ export function MobileTabBar() {
     { href: `/${l}/categories`, label: t('nav.categories'), Icon: LayoutGrid, active: pathname.startsWith(`/${l}/categories`) || pathname.startsWith(`/${l}/c/`) },
     { href: paths.cart(l), label: t('nav.cart'), Icon: ShoppingCart, active: pathname.startsWith(`/${l}/cart`), badge: count },
     { href: paths.wishlist(l), label: t('nav.wishlist'), Icon: Heart, active: pathname.startsWith(paths.wishlist(l)) },
-    { href: status === 'user' ? paths.account(l) : paths.login(l), label: t('nav.account'), Icon: User, active: (pathname.startsWith(`/${l}/account`) && !pathname.startsWith(paths.wishlist(l))) || pathname.startsWith(`/${l}/login`) },
+    { href: paths.account(l), label: t('nav.account'), Icon: User, active: (pathname.startsWith(`/${l}/account`) && !pathname.startsWith(paths.wishlist(l))) || pathname.startsWith(`/${l}/login`) },
   ];
   // Checkout has its own pay button; product pages show a price + "Add to cart" bar in this place; Seller Center has its own menu.
   if (POLICY_ROUTE.test(pathname) || pathname.startsWith(`/${l}/checkout`) || pathname.startsWith(`/${l}/p/`) || pathname.startsWith(`/${l}/seller`)) return null;

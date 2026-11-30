@@ -90,7 +90,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
       <body className="min-h-dvh">
         <Providers locale={locale} messages={getMessages(locale)} market={market} apiUrl={apiUrl} siteUrl={env.siteUrl}>
           {sellerSite ? <SellerSiteBar /> : <HideOnSeller><HideOnPolicy><Header t={t} market={market} categories={categories} /></HideOnPolicy></HideOnSeller>}
-          <main id="main" className="min-h-[60vh]">{children}</main>
+          <main id="main" className="min-h-[60vh] max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">{children}</main>
           {!sellerSite && <HideOnSeller><HideOnCheckout><HideOnPolicy><Footer t={t} market={market} categories={categories} pages={pages} /></HideOnPolicy></HideOnCheckout></HideOnSeller>}
           {!sellerSite && <HideOnSeller><MobileTabBar /></HideOnSeller>}
           <ClientChrome />

@@ -755,6 +755,13 @@ const en = {
     },
   },
   account: {
+    moreHelp: 'Help & info',
+    moreSettings: 'Settings',
+    moreLegal: 'Policies',
+    language: 'Language',
+    payWith: 'We accept:',
+    guestTitle: 'Sign in for the best of FastMoveX',
+    guestText: 'Track your orders, save favourites and check out faster.',
     title: 'My account',
     overview: 'Overview',
     settings: 'Sign-in, privacy & settings',

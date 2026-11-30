@@ -9,12 +9,13 @@ import { useSession } from '@/lib/state/session';
 import { paths } from '@/lib/urls';
 import { RequireAuth } from '../auth/RequireAuth';
 import { DeletionBanner } from './Privacy';
+import { MoreMenu } from './MoreMenu';
 
 export function AccountShell({ children }: { children: ReactNode }) {
   const t = useT();
   const l = t.locale;
   const pathname = usePathname();
-  const { user, logout } = useSession();
+  const { user, logout, status } = useSession();
   const items = [
     { href: paths.account(l), label: t('account.overview'), Icon: LayoutDashboard, exact: true },
     { href: paths.orders(l), label: t('account.orders'), Icon: Package },
@@ -34,6 +35,23 @@ export function AccountShell({ children }: { children: ReactNode }) {
     await logout();
     // A full navigation: leaves nothing of the account in memory, and wins over the "please sign in" redirect of this page.
     window.location.assign(paths.home(l));
+  }
+
+  // Signed out, the Account tab is not a dead end: sign in / create account, then help, settings and policies
+  if (status === 'guest' && home) {
+    return (
+      <div className="container-page max-w-2xl space-y-5 py-6" data-testid="account-guest">
+        <div className="card p-5">
+          <h1 className="text-xl font-bold tracking-tight text-ink-900">{t('account.guestTitle')}</h1>
+          <p className="mt-1 text-sm text-ink-500">{t('account.guestText')}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <Link href={paths.login(l, paths.account(l))} className="btn-primary" data-testid="guest-signin">{t('auth.signIn')}</Link>
+            <Link href={paths.register(l, paths.account(l))} className="btn-secondary" data-testid="guest-register">{t('auth.createAccount')}</Link>
+          </div>
+        </div>
+        <MoreMenu />
+      </div>
+    );
   }
 
   return (

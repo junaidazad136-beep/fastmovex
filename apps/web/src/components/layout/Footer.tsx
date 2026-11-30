@@ -58,7 +58,8 @@ export function Footer({ t, market, categories, pages = [] }: { t: T; market: Ma
     { title: t('footer.paymentMethods'), body: payList },
   ];
   return (
-    <footer className="mt-16 border-t border-ink-100 bg-white pb-24 md:pb-0">
+    <footer className="mt-16 border-t border-ink-100 bg-white max-md:hidden">
+      {/* Phones show no footer (like the shopping apps): its links live in the Account tab (MoreMenu) */}
       {/* Phones: the about line, then each list folds open (the footer was two screens long); larger screens: four columns. */}
       <div className="container-page py-8 sm:hidden">
         <Logo label={t('meta.siteName')} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { MoreMenu } from './MoreMenu';
 import { ThemeToggle } from '../layout/ThemeToggle';
 import { Privacy } from './Privacy';
 import { BadgeCheck, Bell, CircleAlert, ChevronRight, Heart, LifeBuoy, LogOut, MapPin, Package, RotateCcw, ShieldCheck, Star, Store } from 'lucide-react';
@@ -240,6 +241,8 @@ export function Overview() {
       <button type="button" onClick={async () => { await logout(); window.location.assign(paths.home(l)); }} className="btn-secondary w-full max-sm:hidden lg:hidden" data-testid="sign-out-home">
         <LogOut className="size-4 rtl:rotate-180" aria-hidden />{t('nav.signOut')}
       </button>
+      {/* phones have no footer: help, settings, policies and company details are here, under everything else */}
+      <div className="sm:hidden"><MoreMenu /></div>
     </div>
   );
 }
