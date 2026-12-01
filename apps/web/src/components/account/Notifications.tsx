@@ -97,9 +97,11 @@ export function Notifications() {
               </div>
             );
             const order = typeof n.data?.orderNumber === 'string' ? n.data.orderNumber : null;
+            const ticket = typeof n.data?.ticket === 'string' ? n.data.ticket : null;
+            const to = order ? paths.order(l, order) : ticket ? (n.data?.chat ? paths.chat(l) : paths.ticket(l, ticket)) : null;
             return (
               <li key={n.id}>
-                {order ? <Link href={paths.order(l, order)} onClick={() => open(n)} className="block hover:bg-ink-25">{body}</Link> : <button type="button" onClick={() => open(n)} className="block w-full text-start hover:bg-ink-25">{body}</button>}
+                {to ? <Link href={to} onClick={() => open(n)} className="block hover:bg-ink-25">{body}</Link> : <button type="button" onClick={() => open(n)} className="block w-full text-start hover:bg-ink-25">{body}</button>}
               </li>
             );
           })}

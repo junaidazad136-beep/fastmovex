@@ -228,8 +228,9 @@ export class NotificationListener {
   @OnEvent(EVENTS.TICKET_REPLIED, { async: true })
   onTicket(e: IdEvent) {
     return this.safe('ticket.replied', async () => {
-      const t = await this.prisma.supportTicket.findUniqueOrThrow({ where: { id: e.id }, select: { userId: true, number: true } });
-      await this.notifications.notify(t.userId, 'TICKET_REPLY', { ticket: t.number }, { ticket: t.number });
+      const t = await this.prisma.supportTicket.findUniqueOrThrow({ where: { id: e.id }, select: { userId: true, number: true, category: true } });
+      if (t.category === 'chat') await this.notifications.notify(t.userId, 'CHAT_REPLY', {}, { ticket: t.number, chat: true });
+      else await this.notifications.notify(t.userId, 'TICKET_REPLY', { ticket: t.number }, { ticket: t.number });
     });
   }
 }

@@ -125,7 +125,7 @@ export function Overview() {
             { href: paths.wishlist(l), label: t('account.wishlist'), Icon: Heart },
             { href: paths.coupons(l), label: t('account.coupons'), Icon: TicketPercent },
             { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },
-            { href: paths.tickets(l), label: t('account.support'), Icon: LifeBuoy },
+            { href: paths.chat(l), label: t('account.support'), Icon: LifeBuoy },
           ].map(({ href, label, Icon }) => (
             <li key={href}>
               <Link href={href} className="card flex h-full items-center gap-3 p-4 text-sm font-semibold text-ink-900 hover:border-brand-200 hover:bg-brand-50/40">
@@ -167,7 +167,7 @@ export function Overview() {
             { href: paths.addresses(l), label: t('account.addresses'), Icon: MapPin },
             { href: paths.reviews(l), label: t('account.reviews'), Icon: Star },
             { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },
-            { href: paths.tickets(l), label: t('account.support'), Icon: LifeBuoy },
+            { href: paths.chat(l), label: t('account.support'), Icon: LifeBuoy },
             { href: paths.accountSettings(l), label: t('account.settings'), Icon: ShieldCheck },
           ].map(({ href, label, Icon }) => (
             <li key={href}>

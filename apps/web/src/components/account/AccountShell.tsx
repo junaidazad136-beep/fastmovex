@@ -25,7 +25,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
     { href: paths.addresses(l), label: t('account.addresses'), Icon: MapPin },
     { href: paths.reviews(l), label: t('account.reviews'), Icon: Star },
     { href: paths.notifications(l), label: t('account.notifications'), Icon: Bell },
-    { href: paths.tickets(l), label: t('account.support'), Icon: LifeBuoy },
+    { href: paths.chat(l), label: t('account.support'), Icon: LifeBuoy },
     { href: paths.accountSettings(l), label: t('account.settings'), Icon: ShieldCheck },
   ];
   // on a phone the account home is itself the menu, so the strip of tabs is left out there

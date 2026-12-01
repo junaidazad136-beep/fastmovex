@@ -40,7 +40,7 @@ export default async function HelpPage({ params }: PageProps<'/[locale]/help'>) 
           <h2 className="text-lg font-bold">{t('help.contact')}</h2>
           <p className="text-sm text-white/80">{t('help.contactText')}</p>
         </div>
-        <Link href={paths.newTicket(locale)} className="btn bg-white text-brand-700 hover:bg-sand-50">{t('help.newTicket')}</Link>
+        <Link href={paths.chat(locale)} className="btn bg-white text-brand-700 hover:bg-sand-50" data-testid="help-chat">{t('chat.title')}</Link>
       </section>
     </div>
   );

@@ -375,7 +375,7 @@ export function OrderDetailView({ number, placed, guestToken }: { number: string
           <div className="flex flex-col gap-2">
             {order.canCancel && <button type="button" onClick={() => setCancelOpen(true)} className="btn-danger w-full" data-testid="cancel-order">{t('order.cancel')}</button>}
             {!guest && <BuyAgain orderNumber={order.orderNumber} />}
-            <Link href={guest ? paths.contact(l, order.orderNumber) : paths.newTicket(l, order.orderNumber)} className="btn-secondary w-full"><LifeBuoy className="size-4" aria-hidden />{t('order.help')}</Link>
+            <Link href={guest ? paths.contact(l, order.orderNumber) : paths.chat(l, order.orderNumber)} className="btn-secondary w-full"><LifeBuoy className="size-4" aria-hidden />{t('order.help')}</Link>
             <WhatsAppAsk text={t('whatsapp.aboutOrder', { order: order.orderNumber })} label={t('whatsapp.askOrder')} className="justify-center py-1" />
           </div>
           {guest && (

@@ -45,6 +45,7 @@ export const paths = {
   returns: (l: Locale) => `/${l}/account/returns`,
   reviews: (l: Locale) => `/${l}/account/reviews`,
   help: (l: Locale) => `/${l}/help`,
+  chat: (l: Locale, order?: string) => `/${l}/help/chat${order ? `?order=${encodeURIComponent(order)}` : ''}`,
   tickets: (l: Locale) => `/${l}/help/tickets`,
   ticket: (l: Locale, number: string) => `/${l}/help/tickets/${number}`,
   newTicket: (l: Locale, order?: string) => `/${l}/help/tickets/new${order ? `?order=${encodeURIComponent(order)}` : ''}`,
