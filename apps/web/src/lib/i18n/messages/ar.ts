@@ -591,6 +591,7 @@ const ar: Localized<Messages> = {
     },
     courier: 'المندوب: {name}',
     eta: 'الموعد المتوقع {date}',
+    arrivingAt: 'يصل {when}',
     deliveredOn: 'تم التوصيل في {date}',
     cancelledOn: 'أُلغي في {date}',
     cancelledReason: 'السبب: {reason}',

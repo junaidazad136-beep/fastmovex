@@ -591,6 +591,7 @@ const en = {
     },
     courier: 'Courier: {name}',
     eta: 'Expected {date}',
+    arrivingAt: 'Arriving {when}',
     deliveredOn: 'Delivered on {date}',
     cancelledOn: 'Cancelled on {date}',
     cancelledReason: 'Reason: {reason}',

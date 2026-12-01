@@ -318,6 +318,17 @@ export function OrderDetailView({ number, placed, guestToken }: { number: string
         <StatusBadge status={order.status} label={t(`order.status.${order.status}`)} />
       </div>
 
+      {(() => {
+        // only real data: the slot the customer chose, else the earliest courier ETA of a shipment still on its way
+        if (['DELIVERED', 'CANCELLED'].includes(order.status)) return null;
+        const etas = order.sellerOrders.filter((so) => !so.deliveredAt && !so.cancelledAt && so.delivery?.etaAt).map((so) => so.delivery!.etaAt!).sort();
+        const when = order.deliverySlotStart && order.deliverySlotEnd ? slotText(order.deliverySlotStart, order.deliverySlotEnd, l) : etas[0] ? formatDateTime(etas[0], l) : null;
+        return when ? (
+          <p className="flex items-center gap-2 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800" data-testid="order-arrival">
+            <Clock className="size-4 shrink-0" aria-hidden />{t('order.arrivingAt', { when })}
+          </p>
+        ) : null;
+      })()}
       {order.status !== 'CANCELLED' && <div className="card p-4 sm:p-5"><Steps status={order.status} /></div>}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">

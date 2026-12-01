@@ -208,12 +208,14 @@ export function Overview() {
               <li key={o.id}>
                 <Link href={paths.order(l, o.orderNumber)} className="flex items-center gap-3 py-3 hover:bg-ink-25">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold" dir="ltr">{o.orderNumber}</p>
-                    <p className="text-xs text-ink-500">{formatDate(o.placedAt, l)} · {t.plural('common.items', o.itemCount)}</p>
+                    <p className="truncate text-sm font-semibold" dir="ltr">{o.orderNumber}</p>
+                    <p className="mt-0.5 text-xs text-ink-500">{formatDate(o.placedAt, l)} · {t.plural('common.items', o.itemCount)}</p>
                   </div>
-                  <StatusBadge status={o.status} label={t(`order.status.${o.status}`)} />
-                  <span className="tabular text-sm font-semibold">{money(o.totalMinor, { currency: o.currencyCode })}</span>
-                  <ChevronRight className="size-4 text-ink-300 rtl:rotate-180" aria-hidden />
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="tabular text-sm font-semibold">{money(o.totalMinor, { currency: o.currencyCode })}</span>
+                    <StatusBadge status={o.status} label={t(`order.status.${o.status}`)} />
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-ink-300 rtl:rotate-180" aria-hidden />
                 </Link>
               </li>
             ))}
