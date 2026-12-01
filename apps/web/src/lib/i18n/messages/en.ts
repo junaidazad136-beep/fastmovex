@@ -511,6 +511,7 @@ const en = {
     mergedNotice: 'We added the items from your guest cart.',
   },
   checkout: {
+    addNote: 'Add a note for the courier',
     reviewCart: 'Review cart',
     chooseAddress: 'Choose a delivery address to continue.',
     chooseMethod: 'Choose a payment method to continue.',
@@ -853,6 +854,7 @@ const en = {
     toReview: 'Rate your purchases',
   },
   address: {
+    qatarHintShort: 'Numbers are on the blue plate on your building.',
     title: 'Addresses',
     add: 'Add address',
     edit: 'Edit address',
@@ -1088,6 +1090,9 @@ const en = {
     track: 'Track an order',
   },
   guest: {
+    signInShort: 'Have an account? Sign in',
+    deliverTo: 'Your details and address',
+    emailShort: 'For your receipt and tracking link',
     title: 'Checkout as a guest',
     subtitle: 'No account needed. We send the confirmation and a tracking link to your email.',
     or: 'or',

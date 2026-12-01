@@ -22,7 +22,7 @@ export function useDeliverySlots() {
 export const SLOT_REASONS = ['SLOT_FULL', 'SLOT_REQUIRED', 'SLOT_INVALID', 'SLOT_CLOSED'] as const;
 
 /** Day chips, then the windows of that day. Full windows stay visible but cannot be picked. */
-export function SlotPicker({ data, value, onChange, invalid = false }: { data: DeliverySlots | null; value: string; onChange: (start: string) => void; invalid?: boolean }) {
+export function SlotPicker({ data, value, onChange, invalid = false, compact = false }: { data: DeliverySlots | null; value: string; onChange: (start: string) => void; invalid?: boolean; compact?: boolean }) {
   const t = useT();
   const l = t.locale;
   const intlLocale = l === 'ar' ? 'ar-QA-u-nu-latn' : 'en-GB';
@@ -48,9 +48,9 @@ export function SlotPicker({ data, value, onChange, invalid = false }: { data: D
   const current = days.find((d) => d.date === activeDay);
 
   return (
-    <section className={`card p-5 ${invalid ? 'ring-2 ring-danger-500' : ''}`} aria-labelledby="co-slot" data-testid="slot-picker">
-      <h2 id="co-slot" className="mb-1 flex items-center gap-2 font-bold"><Clock className="size-5 text-brand-600" aria-hidden />{t('slot.title')}</h2>
-      <p className="mb-4 text-sm text-ink-500">{data.required ? t('slot.pickRequired') : t('slot.pickOptional')}</p>
+    <section className={`card ${compact ? 'p-4' : 'p-5'} ${invalid ? 'ring-2 ring-danger-500' : ''}`} aria-labelledby="co-slot" data-testid="slot-picker">
+      <h2 id="co-slot" className={`flex items-center gap-2 font-bold ${compact ? 'mb-2.5 text-[15px]' : 'mb-1'}`}><Clock className={compact ? 'size-4 text-brand-600' : 'size-5 text-brand-600'} aria-hidden />{t('slot.title')}</h2>
+      {!compact && <p className="mb-4 text-sm text-ink-500">{data.required ? t('slot.pickRequired') : t('slot.pickOptional')}</p>}
       {days.length === 0 ? (
         <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-sm text-warning-600">{t('slot.none')}</p>
       ) : (

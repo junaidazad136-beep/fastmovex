@@ -511,6 +511,7 @@ const ar: Localized<Messages> = {
     mergedNotice: 'أضفنا المنتجات من سلة الزائر.',
   },
   checkout: {
+    addNote: 'أضف ملاحظة للمندوب',
     reviewCart: 'مراجعة السلة',
     chooseAddress: 'اختر عنوان التوصيل للمتابعة.',
     chooseMethod: 'اختر طريقة الدفع للمتابعة.',
@@ -856,6 +857,7 @@ const ar: Localized<Messages> = {
     toReview: 'قيّم مشترياتك',
   },
   address: {
+    qatarHintShort: 'الأرقام على اللوحة الزرقاء على مبناك.',
     title: 'العناوين',
     add: 'إضافة عنوان',
     edit: 'تعديل العنوان',
@@ -1091,6 +1093,9 @@ const ar: Localized<Messages> = {
     track: 'تتبّع طلباً',
   },
   guest: {
+    signInShort: 'لديك حساب؟ سجّل الدخول',
+    deliverTo: 'بياناتك وعنوانك',
+    emailShort: 'للإيصال ورابط التتبع',
     title: 'الدفع كضيف',
     subtitle: 'لا حاجة لحساب. نرسل التأكيد ورابط التتبّع إلى بريدك الإلكتروني.',
     or: 'أو',
