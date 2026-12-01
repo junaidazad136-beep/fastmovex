@@ -15,6 +15,7 @@ import { setCodRules } from './cod-helper';
 
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'Demo-Pass-2026';
 const run = randomBytes(3).toString('hex').toLowerCase();
+const guestPhone = `+9745${String(Date.now()).slice(-7)}`; // fresh each run: guests get a cap on open cash orders per phone
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
 interface Slot { start: string; end: string; from: string; to: string; left: number; available: boolean }
 interface Listing { enabled: boolean; required: boolean; days: { date: string; slots: Slot[] }[] }
@@ -160,8 +161,8 @@ describe('Delivery time slots — real database', () => {
     const big = (await listing()).days.at(-1)!.slots.find((x) => x.from === '08:00')!;
     const cart = await api().post('/api/v1/cart/items').send({ variantId: s.variant, quantity: 1 }).expect(201);
     const res = await api().post('/api/v1/checkout/guest').set('x-cart-token', cart.body.cartToken).set('Idempotency-Key', `gslot-${run}`).send({
-      contact: { fullName: 'Guest Slot', email: `guest.slot.${run}@example.com`, phone: '+97455500055' },
-      address: { recipientName: 'Guest Slot', phone: '+97455500055', city: 'Doha', zone: '66', street: '901', building: '12' },
+      contact: { fullName: 'Guest Slot', email: `guest.slot.${run}@example.com`, phone: guestPhone },
+      address: { recipientName: 'Guest Slot', phone: guestPhone, city: 'Doha', zone: '66', street: '901', building: '12' },
       paymentMethod: 'COD', deliverySlot: big.start,
     }).expect(201);
     const view = await api().get(`/api/v1/orders/guest/${res.body.orderNumber}`).set('x-order-token', res.body.orderAccessToken).expect(200);

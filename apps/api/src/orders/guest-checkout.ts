@@ -102,6 +102,10 @@ export class GuestCheckoutService {
     if (!cartToken) throw new BadRequestException('Your cart is empty');
     if (dto.address.countryCode && dto.address.countryCode !== country.code) throw new BadRequestException('This address is in a different country');
     assertAddressFormat(dto.address, market.addressFormat);
+    // Qatar mobiles: 8 digits starting 3-7 (+974 prefix). The courier calls this number.
+    if (country.code === 'QA' && !/^\+974[3-7]\d{7}$/.test(dto.contact.phone)) {
+      throw new BadRequestException({ message: 'Enter a Qatar mobile number: 8 digits, e.g. +974 5555 5555', reason: 'INVALID_PHONE' });
+    }
 
     const guest = await this.guestFor(country, dto.contact);
     const existing = await this.checkout.existingFor(idempotencyKey, guest.id);

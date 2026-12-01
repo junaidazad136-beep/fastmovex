@@ -51,3 +51,15 @@ export function WhatsAppAsk({ text, label, className = '' }: { text: string; lab
     </a>
   );
 }
+
+/** After an order: a big button that opens WhatsApp with the order already written, so the shop can confirm it by chat. */
+export function WhatsAppConfirm({ text, label }: { text: string; label: string }) {
+  const { market } = useShop();
+  const number = market.whatsapp?.chat;
+  if (!number) return null;
+  return (
+    <a href={waLink(number, text)} target="_blank" rel="noopener noreferrer" className="btn btn-lg mt-3 w-full bg-[#25D366] text-white hover:bg-[#1ebe5b] sm:w-auto" data-testid="whatsapp-confirm">
+      <WhatsAppIcon className="size-5" />{label}
+    </a>
+  );
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { WhatsAppAsk } from '../ui/WhatsApp';
+import { WhatsAppAsk, WhatsAppConfirm } from '../ui/WhatsApp';
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, KeyRound, LifeBuoy, MapPin, Navigation, RotateCcw, ShieldCheck, Star, Truck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -302,6 +302,16 @@ export function OrderDetailView({ number, placed, guestToken }: { number: string
           <div>
             <p className="font-bold">{t('order.thankYou')}</p>
             <p className="text-sm">{t('order.confirmationSent')}</p>
+            <WhatsAppConfirm
+              label={t('whatsapp.confirmOrder')}
+              text={t('whatsapp.confirmText', {
+                order: order.orderNumber,
+                total: money(order.totalMinor, { currency: order.currencyCode }),
+                name: address?.recipientName ?? '',
+                phone: address?.phone ?? '',
+                address: address ? formatAddress(address as Parameters<typeof formatAddress>[0], t) : '',
+              })}
+            />
           </div>
         </div>
       )}

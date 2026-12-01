@@ -16,6 +16,7 @@ import { setCodRules } from './cod-helper';
 
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'Demo-Pass-2026';
 const run = randomBytes(3).toString('hex');
+const guestPhone = `+9745${String(Date.now()).slice(-7)}`; // fresh each run: guests get a cap on open cash orders per phone
 
 describe('Phase 26 — Seller Center: labels and pick-up scan (real database)', () => {
   let app: INestApplication;
@@ -50,8 +51,8 @@ describe('Phase 26 — Seller Center: labels and pick-up scan (real database)', 
     await api().post(`/api/v1/seller/variants/${v.id}/stock`).set(bearer(t.gadgets)).send({ delta: 2, reason: 'RESTOCK' }).expect(200); // the seller's own stock screen
     const cart = await api().post('/api/v1/cart/items').send({ variantId: v.id, quantity: 1 }).expect(201);
     const res = await api().post('/api/v1/checkout/guest').set('x-cart-token', cart.body.cartToken).set('Idempotency-Key', `p26-${run}`).send({
-      contact: { fullName: 'Label Test', email: `p26.${run}@example.com`, phone: '+97455512626' },
-      address: { recipientName: 'سارة Label', phone: '+97455512626', city: 'Doha', zone: '45', street: '901', building: '12' }, paymentMethod: 'COD',
+      contact: { fullName: 'Label Test', email: `p26.${run}@example.com`, phone: guestPhone },
+      address: { recipientName: 'سارة Label', phone: guestPhone, city: 'Doha', zone: '45', street: '901', building: '12' }, paymentMethod: 'COD',
     }).expect(201);
     const o = await prisma.order.findUniqueOrThrow({ where: { orderNumber: res.body.orderNumber }, include: { sellerOrders: { include: { seller: { select: { owner: { select: { email: true } } } } } } } });
     t.orderNumber = o.orderNumber;

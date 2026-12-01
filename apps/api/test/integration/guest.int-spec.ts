@@ -10,6 +10,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { NotificationsService } from '../../src/notifications/notifications.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { setCodRules } from './cod-helper';
 
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'Demo-Pass-2026';
 const run = randomBytes(3).toString('hex').toLowerCase();
@@ -107,6 +108,28 @@ describe('Guest checkout, content and home layout — real database', () => {
     // the cart was emptied
     const cart = await api().get('/api/v1/cart').set('x-cart-token', token).expect(200);
     expect(JSON.stringify(cart.body)).not.toContain(s.variant);
+  });
+
+  it('Qatar guests need a Qatar mobile; without a texted code a phone gets at most 2 open cash orders', async () => {
+    // a number that is not a Qatar mobile is refused by the API, not only by the form
+    const t0 = await guestCart();
+    const foreign = await api().post('/api/v1/checkout/guest').set('x-cart-token', t0).set('Idempotency-Key', `ph-${run}`)
+      .send(order({ contact: { fullName: 'Guest Shopper', email: `ph.${run}@example.com`, phone: '+923001234567' }, address: { recipientName: 'Guest P', phone: '+923001234567', city: 'Doha', zone: '66', street: '901', building: '12' } }));
+    expect(foreign.body).toMatchObject({ reason: 'INVALID_PHONE' });
+    expect(foreign.status).toBe(400);
+    expect(foreign.body.reason).toBe('INVALID_PHONE');
+
+    const restore = await setCodRules(prisma, { phoneCheck: 'OFF' }); // like live today: no SMS check
+    try {
+      const p = phone();
+      const place = async (i: number) => { const tk = await guestCart(); return api().post('/api/v1/checkout/guest').set('x-cart-token', tk).set('Idempotency-Key', `cap-${run}-${i}`)
+        .send(order({ contact: { fullName: 'Cap Guest', email: `cap${i}.${run}@example.com`, phone: p }, address: { recipientName: 'Cap Guest', phone: p, city: 'Doha', zone: '66', street: '901', building: '12' } })); };
+      expect((await place(1)).status).toBe(201);
+      expect((await place(2)).status).toBe(201);
+      const third = await place(3); // a new email does not get around it: the phone counts
+      expect(third.status).toBe(400);
+      expect(third.body.reason).toBe('COD_OPEN_ORDERS');
+    } finally { await restore(); }
   });
 
   it('the guest gets an email with the tracking link', async () => {

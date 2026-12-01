@@ -57,6 +57,9 @@ export function readCodRules(stored: unknown): CodRules {
 
 const OPEN_STATUSES = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'SHIPPED', 'OUT_FOR_DELIVERY'] as const;
 
+/** Open cash orders allowed per guest (and per phone) when the phone was not proven by a texted code. */
+export const GUEST_UNPROVEN_OPEN_ORDERS = 2;
+
 @Injectable()
 export class CodGuardService {
   private readonly logger = new Logger(CodGuardService.name);
@@ -94,7 +97,11 @@ export class CodGuardService {
         reason: 'COD_LIMIT', maxOrderMinor: rules.maxOrderMinor,
       });
     }
-    if (rules.maxOpenOrders) {
+    // Guests whose phone was not proven by a text (no SMS provider, or the check is off) get a small cap anyway,
+    // so made-up numbers cannot pile up cash orders.
+    const unproven = p.isGuest && (rules.phoneCheck === 'OFF' || !this.smsAvailable());
+    const maxOpen = rules.maxOpenOrders ?? (unproven ? GUEST_UNPROVEN_OPEN_ORDERS : null);
+    if (maxOpen) {
       const open = await this.prisma.order.count({
         where: {
           status: { in: [...OPEN_STATUSES] },
@@ -102,7 +109,7 @@ export class CodGuardService {
           OR: [{ userId: p.userId }, ...(phone ? [{ shippingAddress: { path: ['phone'], equals: phone } }] : [])],
         },
       });
-      if (open >= rules.maxOpenOrders) {
+      if (open >= maxOpen) {
         throw new BadRequestException({
           message: `You already have ${open} cash-on-delivery order(s) on the way. Please wait for them, or pay this one by card.`,
           reason: 'COD_OPEN_ORDERS',

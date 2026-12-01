@@ -1113,6 +1113,8 @@ const en = {
     noPromo: 'Promo codes need an account. Sign in to use one.',
   },
   whatsapp: {
+    confirmOrder: 'Confirm my order on WhatsApp',
+    confirmText: 'Hello FastMoveX, please confirm my order {order}. Total: {total}. Name: {name}, mobile: {phone}. Deliver to: {address}.',
     chat: 'Chat with us on WhatsApp',
     hello: 'Hello FastMoveX, I have a question.',
     askProduct: 'Ask about this on WhatsApp',
