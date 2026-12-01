@@ -61,7 +61,7 @@ export function TicketDetail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        back={{ href: '/tickets', label: 'Support tickets' }}
+        back={tk.category === 'chat' ? { href: '/tickets?kind=chat', label: 'Support chat' } : { href: '/tickets?kind=ticket', label: 'Support tickets' }}
         title={tk.subject}
         description={<span className="flex flex-wrap items-center gap-2">{tk.number} <StatusBadge status={tk.status} /> <StatusBadge status={tk.priority} /> · {humanize(tk.category)} · opened {formatDateTime(tk.createdAt)}</span>}
       />

@@ -17,6 +17,7 @@ interface Ticket {
   updatedAt: string;
   user: { fullName: string };
   order: { orderNumber: string } | null;
+  last: { text: string; fromCustomer: boolean; at: string } | null;
 }
 
 const TABS = [
@@ -29,11 +30,12 @@ const TABS = [
 ];
 
 export function TicketsList() {
-  const [f, setF, ready] = useUrlState({ status: 'OPEN', priority: '', assigned: '' });
-  const list = useCursorList<Ticket>(ready ? `/admin/tickets${qs({ status: f.status, priority: f.priority, assigned: f.assigned })}` : null);
+  const [f, setF, ready] = useUrlState({ kind: 'ticket', status: 'OPEN', priority: '', assigned: '' });
+  const chat = f.kind === 'chat';
+  const list = useCursorList<Ticket>(ready ? `/admin/tickets${qs({ kind: f.kind, status: f.status, priority: f.priority, assigned: f.assigned })}` : null);
   return (
     <>
-      <PageHeader title="Support tickets" />
+      <PageHeader title={chat ? 'Support chat' : 'Support tickets'} description={chat ? 'Customers write from the website. Your reply appears in their chat and they get a notification. "Open" = the customer is waiting for you.' : undefined} />
       <Card bodyClassName="p-0">
         <Tabs value={f.status} onChange={(status) => setF({ status })} tabs={TABS} />
         <div className="flex flex-wrap gap-2 border-b border-ink-100 p-3">
@@ -51,7 +53,7 @@ export function TicketsList() {
           <ErrorState error={list.error} onRetry={list.reload} />
         ) : (
           <Table>
-            <thead><tr><th className="th">Ticket</th><th className="th">Customer</th><th className="th">Topic</th><th className="th">Priority</th><th className="th">Status</th><th className="th">Updated</th></tr></thead>
+            <thead><tr><th className="th">{chat ? 'Chat' : 'Ticket'}</th><th className="th">Customer</th><th className="th">{chat ? 'Last message' : 'Topic'}</th><th className="th">Priority</th><th className="th">Status</th><th className="th">Updated</th></tr></thead>
             <tbody>
               {!list.items ? <SkeletonRows cols={6} /> : null}
               {list.items?.map((t) => (
@@ -61,7 +63,13 @@ export function TicketsList() {
                     <p className="text-xs text-ink-500">{t.number}{t.order ? ` · ${t.order.orderNumber}` : ''}</p>
                   </td>
                   <td className="td">{t.user.fullName}</td>
-                  <td className="td text-ink-600">{humanize(t.category)}</td>
+                  <td className="td max-w-xs text-ink-600">
+                    {chat && t.last ? (
+                      <span className={`line-clamp-2 ${t.last.fromCustomer && t.status === 'OPEN' ? 'font-semibold text-ink-900' : ''}`}>
+                        {t.last.fromCustomer ? '' : 'You: '}{t.last.text}
+                      </span>
+                    ) : humanize(t.category)}
+                  </td>
                   <td className="td"><StatusBadge status={t.priority} /></td>
                   <td className="td"><StatusBadge status={t.status} /></td>
                   <td className="td text-ink-600">{timeAgo(t.updatedAt)}</td>
@@ -70,7 +78,7 @@ export function TicketsList() {
             </tbody>
           </Table>
         )}
-        {list.items?.length === 0 ? <EmptyState title="No tickets here" /> : null}
+        {list.items?.length === 0 ? <EmptyState title={chat ? 'No chats here' : 'No tickets here'} /> : null}
         <LoadMore hasMore={list.hasMore} loading={list.loading} onClick={list.loadMore} />
       </Card>
     </>

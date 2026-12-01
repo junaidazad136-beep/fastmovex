@@ -1,4 +1,5 @@
 import {
+  MessagesSquare,
   CalendarClock, ClipboardCheck, PackageCheck, ClipboardList, CreditCard, Factory, TrendingDown,
   Banknote, BadgePercent, BarChart3, Boxes, Truck, MessageCircleQuestion, FileSpreadsheet, FileText, LayoutTemplate, Mail, FolderTree, Image as ImageIcon, LayoutDashboard, LifeBuoy, MessageSquareText,
   Languages, Package, Phone, PiggyBank, Receipt, Ruler, Search, Warehouse, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Store, Tag, Users, UserCog, Zap, type LucideIcon,
@@ -6,7 +7,7 @@ import {
 
 export type SummaryKey =
   | 'shipmentsToFulfil' | 'ordersAwaitingPayment' | 'lowStockVariants' | 'outOfStockVariants' | 'productsPendingReview'
-  | 'openReturns' | 'refundsToApprove' | 'cashOverdue' | 'reviewsPending' | 'questionsPending' | 'deliveriesToAssign' | 'openTickets' | 'sellersPending' | 'newMessages'
+  | 'openReturns' | 'refundsToApprove' | 'cashOverdue' | 'reviewsPending' | 'questionsPending' | 'deliveriesToAssign' | 'openTickets' | 'chatsWaiting' | 'sellersPending' | 'newMessages'
   | 'lotsExpiringSoon' | 'purchaseOrdersToReceive' | 'stockCountsToApprove' | 'cardPaymentsStuck';
 
 export interface NavItem {
@@ -79,7 +80,8 @@ export const NAV: NavGroup[] = [
     label: 'Customer care',
     items: [
       { href: '/messages', label: 'Messages', icon: Mail, perms: ['tickets.read'], badge: 'newMessages' },
-      { href: '/tickets', label: 'Support tickets', icon: LifeBuoy, perms: ['tickets.read'], badge: 'openTickets' },
+      { href: '/tickets?kind=chat', label: 'Support chat', icon: MessagesSquare, perms: ['tickets.read'], badge: 'chatsWaiting' },
+      { href: '/tickets?kind=ticket', label: 'Support tickets', icon: LifeBuoy, perms: ['tickets.read'], badge: 'openTickets' },
       { href: '/reviews', label: 'Reviews', icon: MessageSquareText, perms: ['reviews.moderate'], badge: 'reviewsPending' },
       { href: '/questions', label: 'Product questions', icon: MessageCircleQuestion, perms: ['reviews.moderate'], badge: 'questionsPending' },
     ],
@@ -100,10 +102,16 @@ export const NAV: NavGroup[] = [
 /** The nav entry a path belongs to (longest matching prefix), for highlighting and page access checks. */
 export function navItemFor(pathname: string): NavItem | undefined {
   let best: NavItem | undefined;
+  let bestScore = -Infinity;
+  // two menu items can share a page and differ by a filter (Support chat / Support tickets): the URL's filter decides
+  const search = typeof window === 'undefined' ? '' : window.location.search;
   for (const g of NAV) {
     for (const i of g.items) {
-      const match = i.href === '/' ? pathname === '/' : pathname === i.href || pathname.startsWith(`${i.href}/`);
-      if (match && (!best || i.href.length > best.href.length)) best = i;
+      const [path, query] = i.href.split('?');
+      const match = path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
+      if (!match) continue;
+      const score = path.length * 10 + (query ? (search.includes(query) ? 5 : -5) : 0);
+      if (score > bestScore) { best = i; bestScore = score; }
     }
   }
   return best;

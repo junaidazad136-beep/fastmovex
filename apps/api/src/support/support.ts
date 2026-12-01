@@ -43,6 +43,7 @@ class AdminTicketQuery {
   @ApiPropertyOptional({ enum: TicketStatus }) @IsOptional() @IsEnum(TicketStatus) status?: TicketStatus;
   @ApiPropertyOptional({ enum: TicketPriority }) @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
   @ApiPropertyOptional({ description: '"me" = assigned to me' }) @IsOptional() @IsString() assigned?: string;
+  @ApiPropertyOptional({ enum: ['chat', 'ticket'], description: 'chat = live support chats, ticket = everything else' }) @IsOptional() @IsIn(['chat', 'ticket']) kind?: 'chat' | 'ticket';
   @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string;
 }
 class FaqDto {
@@ -173,14 +174,26 @@ export class SupportService {
     const rows = await this.prisma.supportTicket.findMany({
       where: {
         status: q.status, priority: q.priority,
+        ...(q.kind === 'chat' ? { category: 'chat' } : q.kind === 'ticket' ? { category: { not: 'chat' } } : {}),
         ...(q.assigned === 'me' ? { assignedToId: adminId } : q.assigned === 'none' ? { assignedToId: null } : {}),
         ...afterCursor(decodeCursor(q.cursor)),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 26,
-      select: { id: true, number: true, subject: true, category: true, status: true, priority: true, assignedToId: true, createdAt: true, updatedAt: true, user: { select: { fullName: true } }, order: { select: { orderNumber: true } } },
+      select: {
+        id: true, number: true, subject: true, category: true, status: true, priority: true, assignedToId: true, createdAt: true, updatedAt: true, userId: true,
+        user: { select: { fullName: true } }, order: { select: { orderNumber: true } },
+        messages: { where: { isInternal: false }, orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, authorId: true, createdAt: true } },
+      },
     });
-    return toPage(rows, 25);
+    const page = toPage(rows, 25);
+    return {
+      ...page,
+      items: page.items.map(({ messages, userId, ...t }) => ({
+        ...t,
+        last: messages[0] ? { text: messages[0].body.slice(0, 140), fromCustomer: messages[0].authorId === userId, at: messages[0].createdAt } : null,
+      })),
+    };
   }
 
   async adminDetail(id: string) {
