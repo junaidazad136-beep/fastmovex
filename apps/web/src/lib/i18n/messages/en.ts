@@ -1099,6 +1099,7 @@ const en = {
     emailHint: 'Your order confirmation and tracking link go here',
     phone: 'Mobile number',
     phoneHint: 'The courier calls this number, e.g. +974 5555 5555',
+    phoneQatar: 'Enter a Qatar mobile number: 8 digits, e.g. 5555 5555',
     marketing: 'Email me offers and new arrivals (optional)',
     accountExists: 'You already have an account with this email. Please sign in to continue — your cart stays as it is.',
     off: 'Please sign in or create an account to place your order.',

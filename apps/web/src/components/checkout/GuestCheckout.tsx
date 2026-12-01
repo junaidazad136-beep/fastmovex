@@ -102,7 +102,8 @@ export function GuestCheckout() {
     const errs: Record<string, string> = {};
     for (const k of required) if (!String(f[k as keyof Form] ?? '').trim()) errs[k] = t('errors.required');
     if (f.email && !EMAIL.test(f.email.trim())) errs.email = t('errors.invalidEmail');
-    if (f.phone && !E164.test(normalizePhone(f.phone))) errs.phone = t('errors.invalidPhone');
+    if (f.phone && market.code === 'QA' && !/^\+974[3-7]\d{7}$/.test(normalizePhone(f.phone))) errs.phone = t('guest.phoneQatar');
+    else if (f.phone && !E164.test(normalizePhone(f.phone))) errs.phone = t('errors.invalidPhone');
     setErrors(errs);
     if (Object.keys(errs).length) {
       document.getElementById(`gc-${Object.keys(errs)[0]}`)?.focus();
