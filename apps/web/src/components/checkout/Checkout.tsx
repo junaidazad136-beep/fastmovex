@@ -1,6 +1,6 @@
 'use client';
 
-import { Banknote, CalendarClock, CreditCard, Lock, MapPin, Plus, Smartphone } from 'lucide-react';
+import { Banknote, CalendarClock, ChevronDown, CreditCard, Lock, MapPin, Plus, Smartphone } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,7 +15,7 @@ import { initialMethod, paylaterFits, PAYLATER_MAX_MINOR, PAYLATER_MIN_MINOR, re
 import { useMoney, useShop } from '@/lib/state/shop';
 import { CheckoutHint } from './CheckoutHint';
 import { PayBar } from './PayBar';
-import { CheckoutSteps, SummaryFold } from './Steps';
+import { SummaryFold } from './Steps';
 import { paths, pick } from '@/lib/urls';
 import { AddressForm, formatAddress } from '../account/AddressForm';
 import { Totals } from '../cart/CartView';
@@ -53,6 +53,8 @@ export function Checkout() {
   const [method, setMethod] = useState<PaymentMethod | ''>(() => (typeof window === 'undefined' ? '' : initialMethod(market)));
   useEffect(() => { setMethod((m) => m || initialMethod(market)); }, [market]);
   const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
   const slots = useDeliverySlots();
   const [slot, setSlot] = useState('');
   const [slotMissing, setSlotMissing] = useState(false);
@@ -142,57 +144,50 @@ export function Checkout() {
 
   return (
     <div className="pb-28 lg:pb-0">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('checkout.title')}</h1>
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-600"><Lock className="size-3.5" aria-hidden />{t('checkout.secure')}</span>
+      <div className="mb-3 flex items-center justify-between sm:mb-5">
+        <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight sm:text-2xl">{t('checkout.title')}<Lock className="size-4 text-success-600" aria-label={t('checkout.secure')} /></h1>
       </div>
-      <CheckoutSteps steps={[
-        { key: 'address', label: t('checkout.stepAddress'), done: !!addressId, target: '#co-address-box' },
-        ...(slots.data?.enabled ? [{ key: 'time', label: t('checkout.stepTime'), done: !!slot || !slots.data.required, target: '[data-testid="slot-picker"]' }] : []),
-        { key: 'pay', label: t('checkout.stepPay'), done: !!method, target: '#co-pay-box' },
-      ]} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <div className="space-y-5">
-          <section id="co-address-box" className="card scroll-mt-40 p-5" aria-labelledby="co-address">
-            <h2 id="co-address" className="mb-4 flex items-center gap-2 font-bold"><MapPin className="size-5 text-brand-600" aria-hidden />{t('checkout.address')}</h2>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div className="space-y-3 sm:space-y-4">
+          <section id="co-address-box" className="card scroll-mt-40 p-4" aria-labelledby="co-address">
+            <h2 id="co-address" className="mb-2.5 flex items-center gap-2 text-[15px] font-bold"><MapPin className="size-4 text-brand-600" aria-hidden />{t('checkout.address')}</h2>
             {addresses.length === 0 ? (
               <p className="text-sm text-ink-500">{t('checkout.noAddress')}</p>
             ) : (
               <ul className="space-y-2" role="radiogroup" aria-labelledby="co-address">
                 {addresses.map((a) => (
                   <li key={a.id}>
-                    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${addressId === a.id ? 'border-brand-600 bg-brand-50/50 ring-1 ring-brand-600' : 'border-ink-200 hover:border-ink-300'}`}>
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition ${addressId === a.id ? 'border-brand-600 bg-brand-50/50 ring-1 ring-brand-600' : 'border-ink-200 hover:border-ink-300'}`}>
                       <input type="radio" name="address" checked={addressId === a.id} onChange={() => setAddressId(a.id)} className="mt-1 size-4 accent-brand-600" />
                       <span className="min-w-0 text-sm">
                         <span className="flex items-center gap-2 font-semibold text-ink-900">{a.label ?? a.recipientName}{a.isDefault && <span className="rounded bg-ink-100 px-1.5 py-0.5 text-[11px] font-medium text-ink-600">{t('address.isDefault')}</span>}</span>
-                        <span className="mt-0.5 block text-ink-600">{a.recipientName} · <span dir="ltr">{a.phone}</span></span>
-                        <span className="block text-ink-500">{formatAddress(a, t)}</span>
+                        <span className="block truncate text-xs text-ink-500">{formatAddress(a, t)} · <span dir="ltr">{a.phone}</span></span>
                       </span>
                     </label>
                   </li>
                 ))}
               </ul>
             )}
-            <button type="button" onClick={() => setAdding(true)} className="btn-ghost mt-3 text-brand-700"><Plus className="size-4" aria-hidden />{t('checkout.addAddress')}</button>
+            <button type="button" onClick={() => setAdding(true)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700"><Plus className="size-3.5" aria-hidden />{t('checkout.addAddress')}</button>
           </section>
 
-          <SlotPicker data={slots.data} value={slot} onChange={(v) => { setSlot(v); setSlotMissing(false); }} invalid={slotMissing} />
+          <SlotPicker compact data={slots.data} value={slot} onChange={(v) => { setSlot(v); setSlotMissing(false); }} invalid={slotMissing} />
 
-          <section id="co-pay-box" className="card scroll-mt-40 p-5" aria-labelledby="co-pay">
-            <h2 id="co-pay" className="mb-4 flex items-center gap-2 font-bold"><CreditCard className="size-5 text-brand-600" aria-hidden />{t('checkout.payment')}</h2>
-            <ul className="space-y-2" role="radiogroup" aria-labelledby="co-pay">
+          <section id="co-pay-box" className="card scroll-mt-40 p-4" aria-labelledby="co-pay">
+            <h2 id="co-pay" className="mb-2.5 flex items-center gap-2 text-[15px] font-bold"><CreditCard className="size-4 text-brand-600" aria-hidden />{t('checkout.payment')}</h2>
+            <ul className={market.paymentMethods.length === 1 ? '' : 'grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2'} role="radiogroup" aria-labelledby="co-pay">
               {market.paymentMethods.map((m) => {
                 const I = ICON[m];
                 const tooSmallOrBig = m === 'PAYLATER' && !paylaterFits(cart?.totals.totalMinor);
                 const off = (m === 'COD' && !cod.ok) || tooSmallOrBig;
                 return (
-                  <li key={m}>
-                    <label className={`flex items-start gap-3 rounded-xl border p-3.5 transition ${off ? 'cursor-not-allowed border-ink-100 opacity-60' : 'cursor-pointer'} ${method === m ? 'border-brand-600 bg-brand-50/50 ring-1 ring-brand-600' : off ? '' : 'border-ink-200 hover:border-ink-300'}`}>
-                      <input type="radio" name="payment" value={m} checked={method === m} disabled={off} onChange={() => setMethod(m)} className="mt-1 size-4 accent-brand-600" data-testid={`pay-${m}`} />
-                      <I className="mt-0.5 size-5 shrink-0 text-ink-500" aria-hidden />
-                      <span className="text-sm">
+                  <li key={m} className="min-w-0">
+                    <label className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 transition ${off ? 'cursor-not-allowed border-ink-100 opacity-60' : 'cursor-pointer'} ${method === m ? 'border-brand-600 bg-brand-50/50 ring-1 ring-brand-600' : off ? '' : 'border-ink-200 hover:border-ink-300'}`}>
+                      <input type="radio" name="payment" value={m} checked={method === m} disabled={off} onChange={() => setMethod(m)} className="size-4 accent-brand-600" data-testid={`pay-${m}`} />
+                      <I className="size-5 shrink-0 text-ink-500" aria-hidden />
+                      <span className="min-w-0 text-sm">
                         <span className="block font-semibold text-ink-900">{m === 'CARD' && market.cardProvider === 'dibsy' ? t('checkout.hostedCard') : t(`checkout.method.${m}`)}</span>
-                        <span className="block text-ink-500">
+                        <span className="block truncate text-xs text-ink-500">
                           {tooSmallOrBig
                             ? t('checkout.paylaterRange', { min: money(PAYLATER_MIN_MINOR.toString()), max: money(PAYLATER_MAX_MINOR.toString()) })
                             : off && !cod.ok && cod.why === 'limit'
@@ -206,24 +201,37 @@ export function Checkout() {
               })}
             </ul>
             {market.testPayments && method && method !== 'COD' && (
-              <p className="mt-3 rounded-xl bg-sand-50 px-3.5 py-2.5 text-xs text-sand-700" data-testid="test-mode">{t('checkout.testMode')}</p>
+              <p className="mt-2 rounded-xl bg-sand-50 px-3 py-2 text-xs text-sand-700" data-testid="test-mode">{t('checkout.testMode')}</p>
+            )}
+            {market.whatsapp?.updates && !user?.whatsappOptIn && (
+              <label className="mt-2.5 flex items-center gap-2 text-xs text-ink-700">
+                <input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="size-4 accent-brand-600" data-testid="whatsapp-opt-in" />
+                <WhatsAppIcon className="size-4 text-[#25D366]" />{t('whatsapp.optIn')}
+              </label>
+            )}
+            {noteOpen || note ? (
+              <div className="mt-3">
+                <label htmlFor="co-note" className="mb-1 block text-xs font-medium text-ink-600">{t('checkout.note')} <span className="font-normal text-ink-400">({t('common.optional')})</span></label>
+                <textarea id="co-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} placeholder={t('checkout.notePlaceholder')} className="input resize-y py-2" autoFocus={noteOpen && !note} />
+              </div>
+            ) : (
+              <button type="button" onClick={() => setNoteOpen(true)} className="mt-2.5 block text-xs font-semibold text-brand-700" data-testid="add-note">+ {t('checkout.addNote')}</button>
             )}
           </section>
+        </div>
 
-          {market.whatsapp?.updates && !user?.whatsappOptIn && (
-            <label className="card flex items-center gap-2.5 p-4 text-sm text-ink-700">
-              <input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="size-4 accent-brand-600" data-testid="whatsapp-opt-in" />
-              <WhatsAppIcon className="size-5 text-[#25D366]" />{t('whatsapp.optIn')}
-            </label>
-          )}
-
-          <section className="card p-5">
-            <label htmlFor="co-note" className="label">{t('checkout.note')} <span className="text-xs font-normal text-ink-400">({t('common.optional')})</span></label>
-            <textarea id="co-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} placeholder={t('checkout.notePlaceholder')} className="input resize-y" />
-          </section>
-
-          <section className="card p-5" aria-labelledby="co-items">
-            <h2 id="co-items" className="mb-3 font-bold">{t('checkout.items')} ({t.plural('common.items', cart.totals.itemCount)})</h2>
+        <aside className="card space-y-3 p-4 lg:sticky lg:top-36 lg:space-y-4 lg:p-5">
+          <button type="button" onClick={() => setItemsOpen((o) => !o)} aria-expanded={itemsOpen} className="flex w-full items-center gap-2 text-start" data-testid="co-items-toggle">
+            <span className="flex -space-x-2 rtl:space-x-reverse">
+              {cart.groups.flatMap((g) => g.items).slice(0, 4).map((i) => (
+                <span key={i.id} className="relative size-9 shrink-0 overflow-hidden rounded-lg border-2 border-ink-0 bg-ink-50">{i.imageUrl && <Image src={i.imageUrl} alt="" fill sizes="36px" className="object-contain p-0.5" />}</span>
+              ))}
+            </span>
+            <span className="flex-1 text-xs text-ink-500">{t.plural('common.items', cart.totals.itemCount)}{cart.groups.length > 1 ? ` · ${t('checkout.shipments', { n: cart.groups.length })}` : ''}</span>
+            <ChevronDown className={`size-4 text-ink-500 transition-transform ${itemsOpen ? 'rotate-180' : ''}`} aria-hidden />
+          </button>
+          {itemsOpen && <div aria-labelledby="co-items" data-testid="co-items">
+            <h2 id="co-items" className="sr-only">{t('checkout.items')}</h2>
             {cart.groups.map((g) => (
               <div key={g.store.slug} className="border-t border-ink-100 py-3 first:border-0 first:pt-0">
                 <p className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs font-medium text-ink-500">
@@ -241,20 +249,17 @@ export function Checkout() {
                 </ul>
               </div>
             ))}
-          </section>
-        </div>
-
-        <aside className="card sticky top-36 space-y-4 p-5">
+          </div>}
           <SummaryFold title={t('cart.summary')} total={money(cart.totals.totalMinor)}>
             {selected && <p className="mb-3 text-xs text-ink-500"><MapPin className="me-1 inline size-3.5" aria-hidden />{formatAddress(selected, t)}</p>}
             <Totals cart={cart} />
           </SummaryFold>
           <FormError message={error} />
           <div className="max-lg:hidden"><CheckoutHint cart={cart} refresh={refresh} buyToken={buyToken} missing={!addressId ? 'address' : !method ? 'method' : null} /></div>
-          <button type="button" onClick={place} disabled={busy || !addressId || !method || !cart.canCheckout} className="btn-primary btn-lg w-full" data-testid="place-order">
+          <button type="button" onClick={place} disabled={busy || !addressId || !method || !cart.canCheckout} className="btn-primary btn-lg w-full max-lg:hidden" data-testid="place-order">
             {busy && <Spinner />}{busy ? t('checkout.placing') : t('checkout.placeOrder')}
           </button>
-          <p className="text-xs leading-5 text-ink-500">{t('checkout.agree')} <PolicyLinks returns /></p>
+          <p className="text-[11px] leading-4 text-ink-500">{t('checkout.agree')} <PolicyLinks returns /></p>
         </aside>
       </div>
       <PayBar total={money(cart.totals.totalMinor)} busy={busy} disabled={!addressId || !method || !cart.canCheckout} error={error} onClick={place} hint={<CheckoutHint cart={cart} refresh={refresh} buyToken={buyToken} missing={!addressId ? 'address' : !method ? 'method' : null} />} />

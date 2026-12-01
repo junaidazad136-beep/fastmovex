@@ -511,6 +511,7 @@ const ar: Localized<Messages> = {
     mergedNotice: 'أضفنا المنتجات من سلة الزائر.',
   },
   checkout: {
+    shipments: '{n} شحنات',
     addNote: 'أضف ملاحظة للمندوب',
     reviewCart: 'مراجعة السلة',
     chooseAddress: 'اختر عنوان التوصيل للمتابعة.',
