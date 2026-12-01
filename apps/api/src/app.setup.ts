@@ -27,7 +27,7 @@ export function configureApp(app: INestApplication) {
   // Visit analytics arrive as text/plain (navigator.sendBeacon / no-cors fetch: no CORS preflight when a page closes).
   // Only on that one route, so no other endpoint ever accepts a cross-site "simple" text body.
   app.use('/api/v1/analytics/events', text({ type: 'text/plain', limit: '64kb' }));
-  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }).split(',').map((o) => o.trim()), credentials: true, exposedHeaders: ['Content-Disposition'] }); // so the apps can name downloaded files (invoices, data export)
+  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }).split(',').map((o) => o.trim()), credentials: true, maxAge: 7200, exposedHeaders: ['Content-Disposition'] }); // so the apps can name downloaded files (invoices, data export)
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, stopAtFirstError: false }));

@@ -186,7 +186,24 @@ async function send(path: string, opts: RequestOptions, token: string | null): P
   }
 }
 
-export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+/**
+ * Identical GETs made at the same moment (the header, the home page and a rail all asking for the delivery slots, say)
+ * share one request. Nothing is kept once it answers, so data is never older than a normal call; each caller gets its own copy.
+ */
+const inflight = new Map<string, Promise<unknown>>();
+
+export function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  if ((opts.method && opts.method !== 'GET') || opts.body !== undefined || opts.signal) return apiOnce<T>(path, opts);
+  const key = `${opts.auth ?? 'required'}|${opts.cart ? 'c' : ''}|${accessToken ?? ''}|${JSON.stringify(opts.headers ?? {})}|${path}`;
+  let p = inflight.get(key);
+  if (!p) {
+    p = apiOnce<T>(path, opts).finally(() => inflight.delete(key));
+    inflight.set(key, p);
+  }
+  return (p as Promise<T>).then((d) => (d && typeof d === 'object' ? structuredClone(d) : d));
+}
+
+async function apiOnce<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const mode = opts.auth ?? 'required';
   let token = mode === 'none' ? null : await validToken();
   if (mode === 'required' && !token) throw new ApiError(401, { message: 'Please sign in', statusCode: 401 });
