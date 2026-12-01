@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CategoryTiles, PopularSearches, ProductRail, PromoBanner, StoreCircles } from '@/components/home/Sections';
+import { CategoryTiles, PopularSearches, ProductRail } from '@/components/home/Sections';
 import { HeroSlider, HomeCoupons, SpeedStrip } from '@/components/home/HomeTop';
 import { RecentlyViewed } from '@/components/home/RecentlyViewed';
 import { BuyItAgain } from '@/components/home/BuyItAgain';
@@ -64,7 +64,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           }));
           return <HeroSlider key={s.key} slides={slides} label={t('home.promo')} />;
         }
-        return <PromoBanner key={s.key} items={s.items} t={t} />;
+        // the slider at the top is the only banner; a second promo mid-page repeated the "New" tab
+        return null;
       case 'value_props':
         return <SpeedStrip key={s.key} />;
       case 'categories':
@@ -74,7 +75,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       case 'products':
         return <ProductRail key={s.key} id={s.key} title={titleOf(s, t('home.featured'))} items={s.items} t={t} minorUnits={mu} href={href} />;
       case 'stores':
-        return <StoreCircles key={s.key} title={s.title ? pick(locale, s.title, s.titleAr) : t('home.verifiedStores')} items={s.items} t={t} />;
+        // stores are reached from the product page ("Sold by") and search, not from a row on the home page
+        return null;
       default:
         return null;
     }
