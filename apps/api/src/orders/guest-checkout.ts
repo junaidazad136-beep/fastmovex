@@ -1,7 +1,7 @@
 import { OrderTrafficDto } from '../analytics/traffic';
 import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Headers, HttpCode, Injectable, Optional, Param, Post, Req,
-  ServiceUnavailableException, UnauthorizedException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { OtpService } from '../auth/otp.service';
 import { CodGuardService } from '../cash/cod-rules';
@@ -73,8 +73,8 @@ export class GuestCheckoutService {
    */
   async sendPhoneCode(country: CountryInfo, c: GuestContactDto, ip?: string) {
     const rules = await this.cod!.rules(country.code);
-    if (rules.phoneCheck === 'OFF') return { required: false };
-    if (!this.cod!.smsAvailable()) throw new ServiceUnavailableException({ message: 'We cannot send text messages right now. Please pay by card, or sign in to pay cash.', reason: 'SMS_OFF' });
+    // No SMS provider connected: the check cannot run, so guests are not locked out of ordering (the COD limits still apply).
+    if (rules.phoneCheck === 'OFF' || !this.cod!.smsAvailable()) return { required: false };
     const guest = await this.guestFor(country, c);
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: guest.id }, select: { phone: true, phoneVerifiedAt: true, locale: true } });
     if (u.phone === c.phone && u.phoneVerifiedAt) return { required: false, verified: true };
@@ -85,12 +85,9 @@ export class GuestCheckoutService {
   private async assertPhoneProven(country: CountryInfo, guestId: string, c: GuestContactDto) {
     if (!this.cod || !this.otp) return;
     const rules = await this.cod.rules(country.code);
-    if (rules.phoneCheck === 'OFF') return;
+    if (rules.phoneCheck === 'OFF' || !this.cod.smsAvailable()) return;
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: guestId }, select: { phone: true, phoneVerifiedAt: true } });
     if (u.phone === c.phone && u.phoneVerifiedAt) return;
-    if (!this.cod.smsAvailable()) {
-      throw new ForbiddenException({ message: 'Cash on delivery needs a text-message check that is not available right now. Please pay by card, or sign in.', reason: 'COD_NEEDS_SMS' });
-    }
     if (!c.phoneCode) throw new BadRequestException({ message: 'Confirm your mobile number with the code we text you to pay cash on delivery.', reason: 'COD_PHONE_CODE' });
     const target = await this.otp.verify(guestId, 'VERIFY_PHONE', c.phoneCode);
     if (target !== c.phone) throw new BadRequestException({ message: 'The code is wrong or has expired. Ask for a new code.', reason: 'COD_PHONE_CODE' });

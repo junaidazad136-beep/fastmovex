@@ -161,7 +161,7 @@ export class MarketsService {
           cod: (() => {
             const r = readCodRules(c.codRules);
             const sms = !!this.notifications?.channelEnabled('SMS');
-            return { maxOrderMinor: r.maxOrderMinor, guestPhoneCheck: r.phoneCheck !== 'OFF', accountPhoneCheck: r.phoneCheck === 'ALL', guestAvailable: r.phoneCheck === 'OFF' || sms };
+            return { maxOrderMinor: r.maxOrderMinor, guestPhoneCheck: r.phoneCheck !== 'OFF' && sms, accountPhoneCheck: r.phoneCheck === 'ALL', guestAvailable: true };
           })(),
           // Which gateway takes cards ("dibsy": its page also offers Apple Pay, Google Pay and Himyan), and whether it is
           // only the sandbox, so apps can word the option honestly.
