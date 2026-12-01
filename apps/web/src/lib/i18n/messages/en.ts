@@ -1154,6 +1154,10 @@ const en = {
     help: 'Need help with this order?',
   },
   contact: {
+    chatTitle: 'Chat with support',
+    chatIntro: 'Sign in and write to us in the chat. Our replies appear right there.',
+    chatSignIn: 'Sign in to chat',
+    orMessage: 'No account? Send us a message, we reply by email:',
     title: 'Contact us',
     intro: 'Questions about an order, a product or a business enquiry? Send us a message — we reply within one working day, in English or Arabic.',
     name: 'Your name',

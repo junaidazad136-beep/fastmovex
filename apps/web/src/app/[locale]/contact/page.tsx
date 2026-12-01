@@ -1,7 +1,7 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ContactForm } from '@/components/content/ContactForm';
+import { ContactHub } from '@/components/content/ContactHub';
 import { serverApi } from '@/lib/api/server';
 import { getT } from '@/lib/i18n';
 import { isLocale } from '@/lib/i18n/config';
@@ -31,7 +31,7 @@ export default async function ContactPage({ params, searchParams }: PageProps<'/
       <h1 className="text-xl sm:text-3xl font-bold tracking-tight">{t('contact.title')}</h1>
       <p className="mt-1.5 max-w-2xl text-sm text-ink-500 sm:mt-2 sm:text-base">{t('contact.intro')}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <ContactForm order={order} />
+        <ContactHub order={order} />
         {email || phone || address ? (
           <aside className="card space-y-4 p-5 text-sm">
             <h2 className="font-bold">{t('contact.otherWays')}</h2>
