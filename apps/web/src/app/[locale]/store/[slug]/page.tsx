@@ -1,11 +1,11 @@
-import { BadgeCheck, MapPin, Store } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
+import { ShareStore } from '@/components/store/ShareStore';
 import { Reviews } from '@/components/product/Reviews';
 import { Listing } from '@/components/search/Listing';
 import { JsonLd } from '@/components/ui/JsonLd';
-import { Stars } from '@/components/ui/Stars';
 import { isNotFound } from '@/lib/api/errors';
 import { serverApi } from '@/lib/api/server';
 import { env } from '@/lib/env';
@@ -54,24 +54,27 @@ export default async function StorePage({ params, searchParams }: PageProps<'/[l
   return (
     <div className="container-page py-6">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Store', name, url: `${env.siteUrl}${paths.store(locale, slug)}`, ...(s.logoUrl ? { logo: s.logoUrl, image: s.logoUrl } : {}), ...(s.city ? { address: { '@type': 'PostalAddress', addressLocality: s.city, addressCountry: market.code } } : {}), ...(s.ratingCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: s.ratingAvg, reviewCount: s.ratingCount } } : {}) }} />
-      <section className="overflow-hidden rounded-2xl border border-ink-100 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-soft">
         <div className="relative h-28 bg-gradient-to-br from-brand-700 via-brand-600 to-sand-500 sm:h-40">
           {s.bannerUrl && <Image src={s.bannerUrl} alt="" fill priority sizes="100vw" className="object-cover" />}
         </div>
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:p-6">
           <span className="relative -mt-14 flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-4 ring-white shadow-md sm:-mt-16 sm:size-24">
-            {s.logoUrl ? <Image src={s.logoUrl} alt="" fill sizes="96px" className="object-cover" /> : <Store className="size-8 text-ink-400" aria-hidden />}
+            {s.logoUrl ? <Image src={s.logoUrl} alt="" fill sizes="96px" className="object-cover" /> : <span className="flex size-full items-center justify-center bg-brand-50 text-3xl font-bold text-brand-600" aria-hidden>{name.trim().charAt(0).toUpperCase()}</span>}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{name}</h1>
+            <div className="flex items-start justify-between gap-3"><h1 className="text-xl font-bold tracking-tight sm:text-2xl">{name}</h1><ShareStore name={name} /></div>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-500">
               {s.verified && <span className="inline-flex items-center gap-1 font-medium text-success-600"><BadgeCheck className="size-4" aria-hidden />{t('store.verified')}</span>}
-              {s.ratingCount > 0 && <span className="inline-flex items-center gap-1"><Stars value={s.ratingAvg} label={t('product.ratingOutOf', { rating: s.ratingAvg })} /> {s.ratingAvg.toFixed(1)} ({s.ratingCount})</span>}
-              {s.city && <span className="inline-flex items-center gap-1"><MapPin className="size-4" aria-hidden />{t('store.location', { city: s.city })}</span>}
               <span>{t('store.since', { date: formatDate(s.createdAt, locale, { month: 'long', year: 'numeric' }) })}</span>
             </div>
           </div>
         </div>
+        <dl className="grid grid-flow-col auto-cols-fr divide-x divide-ink-100 border-t border-ink-100 text-center rtl:divide-x-reverse" data-testid="store-stats">
+          <div className="px-2 py-3"><dd className="tabular text-base font-bold">{result.total}</dd><dt className="text-xs text-ink-500">{t('store.products')}</dt></div>
+          {s.ratingCount > 0 && <div className="px-2 py-3"><dd className="tabular text-base font-bold">{s.ratingAvg.toFixed(1)} <span className="text-sand-500">★</span></dd><dt className="text-xs text-ink-500">{t('store.reviewsN', { count: s.ratingCount })}</dt></div>}
+          {s.city && <div className="px-2 py-3"><dd className="truncate text-base font-bold">{s.city}</dd><dt className="text-xs text-ink-500">{t('store.shipsFrom')}</dt></div>}
+        </dl>
         {description && <p className="border-t border-ink-100 px-4 py-4 text-sm leading-6 text-ink-600 sm:px-6">{description}</p>}
       </section>
       {s.awayUntil && (

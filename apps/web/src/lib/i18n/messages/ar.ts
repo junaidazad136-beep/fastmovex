@@ -402,6 +402,9 @@ const ar: Localized<Messages> = {
     verified: 'متجر موثّق',
     away: 'هذا المتجر في عطلة حتى {date}. يمكن شراء منتجاته مجدداً بعد ذلك.',
     noProducts: 'لا توجد منتجات في هذا المتجر بعد.',
+    share: 'مشاركة',
+    reviewsN: '{count} تقييم',
+    shipsFrom: 'يشحن من',
     location: 'يشحن من {city}',
   },
   coupons: {

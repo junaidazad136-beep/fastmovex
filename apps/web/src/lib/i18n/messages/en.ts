@@ -402,6 +402,9 @@ const en = {
     verified: 'Verified store',
     away: 'This store is on holiday until {date}. Its products can be bought again then.',
     noProducts: 'This store has no products yet.',
+    share: 'Share',
+    reviewsN: '{count} reviews',
+    shipsFrom: 'Ships from',
     location: 'Ships from {city}',
   },
   coupons: {
