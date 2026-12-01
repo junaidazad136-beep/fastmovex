@@ -49,7 +49,7 @@ export class PublicProductsService {
     const segs = p.category.path.split('/').filter(Boolean);
     // the parent's branch, so a leaf category also shows its sister categories
     const branch = segs.length > 1 ? segs.slice(0, -1).join('/') : segs.join('/');
-    const pool = await this.cache.wrap(`product:similar:v1:${p.id}`, 300, async () => {
+    const pool = await this.cache.wrap(`product:similar:v2:${p.id}`, 300, async () => {
       const rows = await this.prisma.product.findMany({
         where: { ...VISIBLE_PRODUCT, countryCode: p.countryCode, id: { not: p.id }, category: { path: { startsWith: branch } } },
         orderBy: [{ soldCount: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }],
@@ -67,7 +67,10 @@ export class PublicProductsService {
         });
         ranked.push(...more.map((m) => m.id));
       }
-      return ranked;
+      // only what can be bought: a page must never come back empty because the best sellers happen to be sold out
+      const cards = await this.cards.hydrate(ranked.slice(0, 100));
+      const inStock = new Set(cards.filter((c) => c.inStock).map((c) => c.id));
+      return ranked.filter((id) => inStock.has(id));
     });
     const skip = new Set(opts.exclude ?? []);
     const ids = pool.filter((id) => !skip.has(id));
