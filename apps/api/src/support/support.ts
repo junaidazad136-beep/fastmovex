@@ -30,6 +30,10 @@ class MessageDto {
   @ApiProperty() @Transform(trim) @IsString() @Length(1, 5000) message: string;
   @ApiPropertyOptional({ description: 'Admin only: note visible to staff, never to the customer' }) @IsOptional() @IsBoolean() internal?: boolean;
 }
+class ChatMessageDto {
+  @ApiProperty() @Transform(trim) @IsString() @Length(1, 2000) message: string;
+  @ApiPropertyOptional({ example: 'FMX-QA-260922-4F9A2C' }) @IsOptional() @IsString() @MaxLength(40) orderNumber?: string;
+}
 class AdminTicketPatch {
   @ApiPropertyOptional({ enum: TicketStatus }) @IsOptional() @IsEnum(TicketStatus) status?: TicketStatus;
   @ApiPropertyOptional({ enum: TicketPriority }) @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
@@ -87,6 +91,43 @@ export class SupportService {
       select: { id: true, number: true, status: true, priority: true, createdAt: true },
     });
     return ticket;
+  }
+
+  // --------------------------------------------------------------- chat
+  // The customer sees one running conversation with support. Underneath it is an ordinary ticket (category "chat"), so staff
+  // answer from the same inbox and the same "ticket replied" notification reaches the customer.
+
+  private activeChat(userId: string) {
+    return this.prisma.supportTicket.findFirst({
+      where: { userId, category: 'chat', status: { not: 'CLOSED' } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true },
+    });
+  }
+
+  async chatCurrent(userId: string) {
+    const c = await this.activeChat(userId);
+    if (!c) return { number: null, status: null, messages: [] as { body: string; createdAt: Date; fromYou: boolean }[] };
+    const d = await this.detailMine(userId, c.number);
+    return { number: d.number, status: d.status, messages: d.messages };
+  }
+
+  async chatSend(userId: string, dto: ChatMessageDto) {
+    const recent = await this.prisma.ticketMessage.count({ where: { authorId: userId, createdAt: { gt: new Date(Date.now() - 60_000) }, ticket: { category: 'chat' } } });
+    if (recent >= 10) throw new BadRequestException('You are sending messages too fast. Please wait a moment.');
+    const c = await this.activeChat(userId);
+    if (c) {
+      await this.replyAsCustomer(userId, c.number, dto.message);
+    } else {
+      let orderId: string | undefined;
+      if (dto.orderNumber) {
+        const o = await this.prisma.order.findFirst({ where: { orderNumber: dto.orderNumber, userId }, select: { id: true } });
+        if (o) orderId = o.id;
+      }
+      const subject = dto.message.replace(/\s+/g, ' ').slice(0, 80).padEnd(5, '.');
+      await this.prisma.supportTicket.create({
+        data: { number: `SUP-${randomBytes(4).toString('hex').toUpperCase()}`, userId, orderId, subject, category: 'chat', messages: { create: { authorId: userId, body: dto.message } } },
+      });
+    }
+    return this.chatCurrent(userId);
   }
 
   async listMine(userId: string) {
@@ -215,6 +256,9 @@ export class SupportController {
 
   @ApiBearerAuth() @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
   @Post('support/tickets') create(@CurrentUser() u: AuthUser, @Body() d: CreateTicketDto) { return this.svc.create(u.id, d); }
+  @ApiBearerAuth() @Get('support/chat') chat(@CurrentUser() u: AuthUser) { return this.svc.chatCurrent(u.id); }
+  @ApiBearerAuth() @Throttle({ default: { limit: 60, ttl: 3_600_000 } })
+  @Post('support/chat') chatSend(@CurrentUser() u: AuthUser, @Body() d: ChatMessageDto) { return this.svc.chatSend(u.id, d); }
   @ApiBearerAuth() @Get('support/tickets') mine(@CurrentUser() u: AuthUser) { return this.svc.listMine(u.id); }
   @ApiBearerAuth() @Get('support/tickets/:number') detail(@CurrentUser() u: AuthUser, @Param('number') n: string) { return this.svc.detailMine(u.id, n); }
   @ApiBearerAuth() @Throttle({ default: { limit: 30, ttl: 3_600_000 } })
