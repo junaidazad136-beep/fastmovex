@@ -511,6 +511,9 @@ const en = {
     mergedNotice: 'We added the items from your guest cart.',
   },
   checkout: {
+    reviewCart: 'Review cart',
+    chooseAddress: 'Choose a delivery address to continue.',
+    chooseMethod: 'Choose a payment method to continue.',
     stepAddress: 'Address',
     stepTime: 'Delivery time',
     stepPay: 'Payment',

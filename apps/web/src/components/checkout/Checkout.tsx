@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/errors';
 import { useT } from '@/lib/i18n/client';
 import { initialMethod, paylaterFits, PAYLATER_MAX_MINOR, PAYLATER_MIN_MINOR, rememberMethod, useCheckoutCart } from '@/lib/state/checkout-cart';
 import { useMoney, useShop } from '@/lib/state/shop';
+import { CheckoutHint } from './CheckoutHint';
 import { PayBar } from './PayBar';
 import { CheckoutSteps, SummaryFold } from './Steps';
 import { paths, pick } from '@/lib/urls';
@@ -249,14 +250,14 @@ export function Checkout() {
             <Totals cart={cart} />
           </SummaryFold>
           <FormError message={error} />
-          {!cart.canCheckout && <p className="text-sm text-warning-600"><Link href={paths.cart(l)} className="link">{t('cart.attention')}</Link></p>}
+          <div className="max-lg:hidden"><CheckoutHint cart={cart} refresh={refresh} buyToken={buyToken} missing={!addressId ? 'address' : !method ? 'method' : null} /></div>
           <button type="button" onClick={place} disabled={busy || !addressId || !method || !cart.canCheckout} className="btn-primary btn-lg w-full" data-testid="place-order">
             {busy && <Spinner />}{busy ? t('checkout.placing') : t('checkout.placeOrder')}
           </button>
           <p className="text-xs leading-5 text-ink-500">{t('checkout.agree')} <PolicyLinks returns /></p>
         </aside>
       </div>
-      <PayBar total={money(cart.totals.totalMinor)} busy={busy} disabled={!addressId || !method || !cart.canCheckout} error={error} onClick={place} />
+      <PayBar total={money(cart.totals.totalMinor)} busy={busy} disabled={!addressId || !method || !cart.canCheckout} error={error} onClick={place} hint={<CheckoutHint cart={cart} refresh={refresh} buyToken={buyToken} missing={!addressId ? 'address' : !method ? 'method' : null} />} />
 
       <Dialog open={adding} onClose={() => setAdding(false)} title={t('address.add')} closeLabel={t('common.close')} wide>
         <AddressForm

@@ -511,6 +511,9 @@ const ar: Localized<Messages> = {
     mergedNotice: 'أضفنا المنتجات من سلة الزائر.',
   },
   checkout: {
+    reviewCart: 'مراجعة السلة',
+    chooseAddress: 'اختر عنوان التوصيل للمتابعة.',
+    chooseMethod: 'اختر طريقة الدفع للمتابعة.',
     stepAddress: 'العنوان',
     stepTime: 'وقت التوصيل',
     stepPay: 'الدفع',

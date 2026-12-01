@@ -23,6 +23,7 @@ import { Spinner } from '../ui/Spinner';
 import { PENDING_ORDER_KEY, PENDING_TOKEN_KEY } from './Checkout';
 import { COD_REASONS, codAvailability, codErrorMessage, GuestPhoneCheck } from './cod';
 import { useMoney } from '@/lib/state/shop';
+import { CheckoutHint } from './CheckoutHint';
 import { PayBar } from './PayBar';
 import { CheckoutSteps, SummaryFold } from './Steps';
 import { PolicyLinks } from '../content/PolicyLinks';
@@ -345,7 +346,7 @@ export function GuestCheckout() {
             <Totals cart={cart} />
           </SummaryFold>
           <FormError message={error} />
-          {!cart.canCheckout && <p className="text-sm text-warning-600"><Link href={paths.cart(l)} className="link">{t('cart.attention')}</Link></p>}
+          <div className="max-lg:hidden"><CheckoutHint cart={cart} refresh={refresh} buyToken={buyToken} missing={!method ? 'method' : null} /></div>
           <button type="submit" disabled={busy || !method || !cart.canCheckout} className="btn-primary btn-lg w-full" data-testid="place-order">
             {busy && <Spinner />}{busy ? t('checkout.placing') : t('checkout.placeOrder')}
           </button>
@@ -353,7 +354,7 @@ export function GuestCheckout() {
           <p className="text-xs leading-5 text-ink-500">{t('guest.saveLater')}</p>
         </aside>
       </div>
-      <PayBar total={money(cart.totals.totalMinor)} busy={busy} disabled={!method || !cart.canCheckout} error={error} />
+      <PayBar total={money(cart.totals.totalMinor)} busy={busy} disabled={!method || !cart.canCheckout} error={error} hint={<CheckoutHint cart={cart} refresh={refresh} buyToken={buyToken} missing={!method ? 'method' : null} />} />
     </form>
   );
 }
