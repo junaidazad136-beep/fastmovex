@@ -8,6 +8,7 @@ test.describe('Account', () => {
     await page.goto('/en/register');
     await page.getByLabel('Full name').fill('Omar Signup');
     await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Mobile number').fill(`5${String(Date.now()).slice(-7)}`);
     await page.getByLabel('Password', { exact: true }).fill('short');
     await page.getByTestId('register-submit').click();
     await expect(page.getByText('At least 8 characters with a letter and a number').first()).toBeVisible();

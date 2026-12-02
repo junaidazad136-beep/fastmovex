@@ -730,7 +730,7 @@ const ar: Localized<Messages> = {
   },
   auth: {
     signInWith: 'تسجيل الدخول باستخدام',
-    phoneCodeHint: 'رقم جوال قطري من 8 أرقام. قد نرسل لك رمزاً لتأكيده.',
+    phoneCodeHint: 'رقم جوال قطري من 8 أرقام، لنتواصل معك بشأن طلباتك.',
     fullNamePlaceholder: 'كما في هويتك',
     pw: { length: '8 أحرف أو أكثر', letter: 'حرف', number: 'رقم', level1: 'ضعيفة جداً', level2: 'مقبولة', level3: 'قوية', level4: 'قوية جداً' },
     perk: { track: 'تتبع كل طلب', wishlist: 'احفظ قائمة أمنياتك', faster: 'دفع أسرع' },

@@ -81,6 +81,7 @@ test.describe.serial('Guest checkout → track → contact', () => {
     await page.goto('/en/register');
     await page.getByLabel('Full name').fill('Guest Tester');
     await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Mobile number').fill(`5${String(Date.now()).slice(-7)}`);
     await page.getByLabel('Password', { exact: true }).fill('Guest-Pass-2026');
     await page.getByTestId('register-submit').click();
     await expect(page.getByText('You have ordered with us before as a guest')).toBeVisible();

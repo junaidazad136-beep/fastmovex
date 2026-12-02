@@ -12,7 +12,7 @@ import { useShop } from '@/lib/state/shop';
 import { paths, safeNext } from '@/lib/urls';
 import { Spinner } from '../ui/Spinner';
 import { SocialButtons } from './SocialButtons';
-import { AuthCard, AuthTabs, dialFor, E164, EMAIL, Field, FormError, PASSWORD_RULE, PasswordChecks, PasswordInput, PhoneInput, phoneWithDial } from './fields';
+import { AuthCard, dialFor, E164, EMAIL, Field, FormError, PASSWORD_RULE, PasswordChecks, PasswordInput, PhoneInput, phoneWithDial } from './fields';
 import { PolicyLinks } from '../content/PolicyLinks';
 
 export function RegisterForm({ nextParam, seller = false }: { nextParam?: string; seller?: boolean }) {
@@ -22,7 +22,6 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
   const next = seller && !nextParam ? paths.seller(l) : safeNext(nextParam, l);
   const { market } = useShop();
   const { register } = useSession();
-  const [mode, setMode] = useState<'email' | 'phone'>('email');
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<React.ReactNode>('');
@@ -34,8 +33,8 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
   function validate() {
     const e: Record<string, string> = {};
     if (form.fullName.trim().length < 2) e.fullName = t('errors.minLength', { n: 2 });
-    if (mode === 'email' && !EMAIL.test(form.email.trim())) e.email = t('errors.invalidEmail');
-    if (mode === 'phone' && !(market.code === 'QA' ? /^\+974[3-7]\d{7}$/ : E164).test(fullPhone())) e.phone = market.code === 'QA' ? t('guest.phoneQatar') : t('errors.invalidPhone');
+    if (!EMAIL.test(form.email.trim())) e.email = t('errors.invalidEmail');
+    if (!(market.code === 'QA' ? /^\+974[3-7]\d{7}$/ : E164).test(fullPhone())) e.phone = market.code === 'QA' ? t('guest.phoneQatar') : t('errors.invalidPhone');
     if (!PASSWORD_RULE.test(form.password)) e.password = t('errors.passwordRule');
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -49,15 +48,14 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
     try {
       await register({
         fullName: form.fullName.trim(),
-        ...(mode === 'email' ? { email: form.email.trim().toLowerCase() } : { phone: fullPhone() }),
+        email: form.email.trim().toLowerCase(),
+        phone: fullPhone(),
         password: form.password,
         locale: l,
         countryCode: market.code,
       });
-      // A verification code was sent to the new address; confirming it is optional but recommended.
-      // No SMS provider yet: there is no code to type, so a phone sign-up goes straight on (they can verify later).
-      if (mode === 'phone' && market.cod?.sms === false) router.replace(next);
-      else router.replace(`/${l}/account/verify?channel=${mode}&next=${encodeURIComponent(next)}`);
+      // Both email and mobile are asked; the code goes to the email (confirming it is optional but recommended).
+      router.replace(`/${l}/account/verify?channel=email&next=${encodeURIComponent(next)}`);
     } catch (err) {
       // Ordered as a guest before: the reset code proves the email is theirs, then their orders are in the account.
       if (err instanceof ApiError && err.reason === 'GUEST_ACCOUNT') {
@@ -87,16 +85,12 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
         <Field label={t('auth.fullName')} error={errors.fullName}>
           {(a) => <input {...a} value={form.fullName} onChange={set('fullName')} className="input" autoComplete="name" required maxLength={100} placeholder={t('auth.fullNamePlaceholder')} />}
         </Field>
-        <AuthTabs mode={mode} onChange={(m) => { setMode(m); setErrors({}); }} />
-        {mode === 'email' ? (
-          <Field key="email" label={t('auth.email')} error={errors.email}>
-            {(a) => <input {...a} type="email" value={form.email} onChange={set('email')} className="input" autoComplete="email" dir="ltr" required maxLength={254} placeholder="name@example.com" />}
-          </Field>
-        ) : (
-          <Field key="phone" label={t('auth.phone')} hint={t('auth.phoneCodeHint')} error={errors.phone}>
-            {(a) => <PhoneInput {...a} dial={dial} value={form.phone} onChange={set('phone')} autoComplete="tel-national" placeholder="5555 5555" required />}
-          </Field>
-        )}
+        <Field label={t('auth.email')} error={errors.email}>
+          {(a) => <input {...a} type="email" value={form.email} onChange={set('email')} className="input" autoComplete="email" dir="ltr" required maxLength={254} placeholder="name@example.com" />}
+        </Field>
+        <Field label={t('auth.phone')} hint={t('auth.phoneCodeHint')} error={errors.phone}>
+          {(a) => <PhoneInput {...a} dial={dial} value={form.phone} onChange={set('phone')} autoComplete="tel-national" placeholder="5555 5555" required />}
+        </Field>
         <Field label={t('auth.password')} error={errors.password}>
           {(a) => (
             <>
