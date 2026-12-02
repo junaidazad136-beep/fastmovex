@@ -17,7 +17,7 @@ test.describe('Phase 28: Buy Now, delivery promise, free-delivery bar, bought to
     await page.getByTestId('buy-now').click();
     await expect(page).toHaveURL(/\/en\/checkout\?buy=[A-Za-z0-9_-]{20,64}$/);
     await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();
-    await expect(page.getByText(/Items \(1 item\)/)).toBeVisible();
+    await expect(page.getByText(/^1 item$/).first()).toBeVisible();
     await page.getByTestId('pay-COD').check();
     await page.getByTestId('place-order').click();
     await expect(page).toHaveURL(/\/en\/account\/orders\/FMX-QA-\d{6}-[A-Z0-9]{6}\?placed=1/);

@@ -467,6 +467,7 @@ const ar: Localized<Messages> = {
     total: 'الإجمالي',
     checkout: 'إتمام الشراء',
     signInToCheckout: 'سجّل الدخول لإتمام الشراء',
+    haveAccount: 'لديك حساب؟',
     promoCode: 'رمز الخصم',
     promoPlaceholder: 'أدخل الرمز',
     applyCode: 'تطبيق',

@@ -69,20 +69,20 @@ function Line({ item, onQty, onRemove, onSave }: { item: CartItem; onQty: (q: nu
             {i === 'INSUFFICIENT_STOCK' ? t.plural('cart.issue.INSUFFICIENT_STOCK', item.available) : t(`cart.issue.${i}`)}
           </p>
         ))}
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="mt-2.5 flex items-center gap-x-3">
           <div className="flex items-center rounded-lg border border-ink-200 bg-white">
             <button type="button" disabled={item.quantity <= 1} onClick={() => onQty(item.quantity - 1)} aria-label={t('product.decrease')} className="flex size-8 items-center justify-center text-ink-700 disabled:text-ink-300"><Minus className="size-3.5" aria-hidden /></button>
             <span className="tabular w-8 text-center text-sm font-semibold" aria-label={t('cart.quantity', { title })}>{item.quantity}</span>
             <button type="button" disabled={item.quantity >= maxQ} onClick={() => onQty(item.quantity + 1)} aria-label={t('product.increase')} className="flex size-8 items-center justify-center text-ink-700 disabled:text-ink-300"><Plus className="size-3.5" aria-hidden /></button>
           </div>
-          <button type="button" onClick={onRemove} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-ink-500 hover:text-danger-600" aria-label={t('cart.remove', { title })}>
-            <Trash2 className="size-3.5" aria-hidden />{t('common.remove')}
-          </button>
           {onSave && (
             <button type="button" onClick={onSave} className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-ink-500 hover:text-brand-700" data-testid="save-later">
               <Heart className="size-3.5" aria-hidden />{t('cart.saveLater')}
             </button>
           )}
+          <button type="button" onClick={onRemove} className="ms-auto inline-flex size-8 items-center justify-center rounded-lg text-ink-400 hover:bg-danger-50 hover:text-danger-600" aria-label={t('cart.remove', { title })} title={t('common.remove')}>
+            <Trash2 className="size-4" aria-hidden />
+          </button>
         </div>
       </div>
     </li>
@@ -288,9 +288,9 @@ export function CartView() {
 
   return (
     <div className="container-page py-6 pb-28 lg:pb-6">
-      <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('cart.title')} <span className="text-sm font-normal text-ink-500 sm:text-base">({t.plural('common.items', cart.totals.itemCount)})</span></h1>
+      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{t('cart.title')} <span className="text-sm font-normal text-ink-500 sm:text-base">({t.plural('common.items', cart.totals.itemCount)})</span></h1>
       {cart.groups.length > 1 && <p className="mt-2 text-sm text-ink-500">{t('cart.separateDelivery')}</p>}
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="space-y-4">
           <CartDeliveryNote />
           {(priceChanged || blocked) && (
@@ -305,13 +305,13 @@ export function CartView() {
           )}
           {cart.groups.map((g, gi) => (
             <section key={g.store.slug} className="card px-4 sm:px-5" aria-label={t('cart.soldBy', { store: pick(l, g.store.name, g.store.nameAr) })}>
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 py-3 text-sm">
-                <p>
-                  {cart.groups.length > 1 && <span className="me-2 text-xs text-ink-400">{t('cart.shipment', { n: gi + 1, total: cart.groups.length })}</span>}
-                  <Link href={paths.store(l, g.store.slug)} className="font-semibold text-ink-900 hover:text-brand-700">{t('cart.soldBy', { store: pick(l, g.store.name, g.store.nameAr) })}</Link>
+              <header className="flex items-center justify-between gap-3 border-b border-ink-100 py-3 text-sm">
+                <p className="min-w-0 truncate">
+                  {cart.groups.length > 1 && <span className="me-1.5 text-xs text-ink-400">{t('cart.shipment', { n: gi + 1, total: cart.groups.length })}</span>}
+                  <Link href={paths.store(l, g.store.slug)} className="font-semibold text-ink-900 hover:text-brand-700">{pick(l, g.store.name, g.store.nameAr)}</Link>
                 </p>
-                <p className="text-xs text-ink-500">
-                  {t('cart.delivery')}: <span className="tabular font-semibold text-ink-700">{g.deliveryWaived ? t('cart.deliveryWaived') : g.deliveryFeeMinor === '0' ? t('cart.deliveryFree') : money(g.deliveryFeeMinor)}</span>
+                <p className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${g.deliveryWaived || g.deliveryFeeMinor === '0' ? 'bg-success-50 text-success-700' : 'bg-ink-50 text-ink-700'}`}>
+                  {g.deliveryWaived ? t('cart.deliveryWaived') : g.deliveryFeeMinor === '0' ? t('cart.deliveryFree') : <>{t('cart.delivery')} <span className="tabular">{money(g.deliveryFeeMinor)}</span></>}
                 </p>
               </header>
               <FreeDeliveryBar group={g} />
@@ -329,27 +329,26 @@ export function CartView() {
             </section>
           ))}
         </div>
-        <aside className="card sticky top-36 space-y-5 p-5">
+        <aside className="card space-y-4 p-4 sm:p-5 lg:sticky lg:top-36">
           <h2 className="text-base font-bold">{t('cart.summary')}</h2>
           <Coupon cart={cart} />
           <div className={`transition-opacity ${syncing ? 'opacity-50' : ''}`} aria-busy={syncing || undefined} data-testid="cart-totals"><Totals cart={cart} /></div>
-          {status === 'user' ? (
-            cart.canCheckout ? (
-              <Link href={paths.checkout(l)} className={`btn-primary btn-lg w-full ${wait}`} aria-disabled={syncing || undefined} data-testid="go-checkout">{t('cart.checkout')}</Link>
-            ) : (
-              <button type="button" disabled className="btn-primary btn-lg w-full">{t('cart.checkout')}</button>
-            )
-          ) : market.guestCheckout ? (
-            <div className="space-y-2">
-              {cart.canCheckout ? (
+          {/* phones use the bar at the bottom, so the button is not shown twice */}
+          <div className="max-lg:hidden">
+            {status === 'user' || market.guestCheckout ? (
+              cart.canCheckout ? (
                 <Link href={paths.checkout(l)} className={`btn-primary btn-lg w-full ${wait}`} aria-disabled={syncing || undefined} data-testid="go-checkout">{t('cart.checkout')}</Link>
               ) : (
                 <button type="button" disabled className="btn-primary btn-lg w-full">{t('cart.checkout')}</button>
-              )}
-              <Link href={paths.login(l, paths.checkout(l))} className="btn-secondary w-full" data-testid="sign-in-checkout">{t('cart.signInToCheckout')}</Link>
-            </div>
-          ) : (
-            <Link href={paths.login(l, paths.checkout(l))} className="btn-primary btn-lg w-full" data-testid="go-checkout">{t('cart.signInToCheckout')}</Link>
+              )
+            ) : (
+              <Link href={paths.login(l, paths.checkout(l))} className="btn-primary btn-lg w-full" data-testid="go-checkout">{t('cart.signInToCheckout')}</Link>
+            )}
+          </div>
+          {status !== 'user' && market.guestCheckout && (
+            <p className="text-center text-sm text-ink-600">
+              {t('cart.haveAccount')} <Link href={paths.login(l, paths.checkout(l))} className="link font-semibold" data-testid="sign-in-checkout">{t('auth.signIn')}</Link>
+            </p>
           )}
         </aside>
       </div>
@@ -388,6 +387,7 @@ function FreeDeliveryBar({ group }: { group: CartGroup }) {
   const goods = BigInt(group.subtotalMinor) - BigInt(group.discountMinor);
   const store = pick(t.locale, group.store.name, group.store.nameAr);
   const done = goods >= freeOver;
+  if (done) return null;
   const pct = done ? 100 : Math.max(4, Math.min(100, Number((goods * 100n) / freeOver)));
   return (
     <div className="border-b border-ink-100 py-3" data-testid="free-delivery-bar">

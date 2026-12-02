@@ -467,6 +467,7 @@ const en = {
     total: 'Total',
     checkout: 'Proceed to checkout',
     signInToCheckout: 'Sign in to check out',
+    haveAccount: 'Have an account?',
     promoCode: 'Promo code',
     promoPlaceholder: 'Enter code',
     applyCode: 'Apply',
