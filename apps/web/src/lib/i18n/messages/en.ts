@@ -729,6 +729,11 @@ const en = {
     },
   },
   auth: {
+    signInWith: 'Sign in with',
+    phoneCodeHint: 'Qatar mobile, 8 digits. We may text you a code to confirm it.',
+    fullNamePlaceholder: 'As on your ID',
+    pw: { length: '8+ characters', letter: 'A letter', number: 'A number', level1: 'Too weak', level2: 'OK', level3: 'Strong', level4: 'Very strong' },
+    perk: { track: 'Track every order', wishlist: 'Save your wishlist', faster: 'Faster checkout' },
     signInTitle: 'Sign in to FastMoveX',
     signInSubtitle: 'Track orders, save your wishlist and check out faster.',
     registerTitle: 'Create your FastMoveX account',

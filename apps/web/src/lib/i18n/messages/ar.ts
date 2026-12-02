@@ -729,6 +729,11 @@ const ar: Localized<Messages> = {
     },
   },
   auth: {
+    signInWith: 'تسجيل الدخول باستخدام',
+    phoneCodeHint: 'رقم جوال قطري من 8 أرقام. قد نرسل لك رمزاً لتأكيده.',
+    fullNamePlaceholder: 'كما في هويتك',
+    pw: { length: '8 أحرف أو أكثر', letter: 'حرف', number: 'رقم', level1: 'ضعيفة جداً', level2: 'مقبولة', level3: 'قوية', level4: 'قوية جداً' },
+    perk: { track: 'تتبع كل طلب', wishlist: 'احفظ قائمة أمنياتك', faster: 'دفع أسرع' },
     signInTitle: 'تسجيل الدخول إلى فاست موف إكس',
     signInSubtitle: 'تابع طلباتك واحفظ مفضلتك وأتمم الشراء بسرعة.',
     registerTitle: 'أنشئ حسابك في فاست موف إكس',

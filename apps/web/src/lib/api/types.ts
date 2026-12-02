@@ -27,7 +27,7 @@ export interface Market {
   /** updates: order updates can be sent on WhatsApp; chat: number customers can message (digits) */
   whatsapp?: { updates: boolean; chat: string | null };
   /** Cash-on-delivery limits (the API checks them again): largest COD order; guests/accounts verify their mobile first. */
-  cod?: { maxOrderMinor: Minor | null; guestPhoneCheck: boolean; accountPhoneCheck: boolean; guestAvailable: boolean };
+  cod?: { maxOrderMinor: Minor | null; guestPhoneCheck: boolean; accountPhoneCheck: boolean; guestAvailable: boolean; /** a text-message provider is connected (codes by SMS work) */ sms?: boolean };
   /** search-engine verification codes and the shop's social profiles */
   seo?: { googleVerification: string | null; bingVerification: string | null; social: Partial<Record<'instagram' | 'facebook' | 'tiktok' | 'x' | 'youtube' | 'snapchat' | 'linkedin', string>> };
 }

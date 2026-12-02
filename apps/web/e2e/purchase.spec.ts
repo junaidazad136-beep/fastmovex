@@ -31,7 +31,7 @@ test.describe.serial('Purchase: guest cart → sign in → coupon → checkout �
     // 3. Sign in from the cart; the guest cart is merged into the account
     await page.getByTestId('sign-in-checkout').click();
     await expect(page).toHaveURL(/\/en\/login\?next=/);
-    await page.getByLabel('Email or mobile number').fill(email);
+    await page.locator('input[name="identifier"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByTestId('login-submit').click();
     await expect(page).toHaveURL(/\/en\/checkout$/);

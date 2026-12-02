@@ -11,7 +11,8 @@ import { useSession } from '@/lib/state/session';
 import { paths, safeNext } from '@/lib/urls';
 import { Spinner } from '../ui/Spinner';
 import { SocialButtons } from './SocialButtons';
-import { AuthCard, Field, FormError, normalizeIdentifier, normalizeOtp, PasswordInput, RECOVERY_CODE } from './fields';
+import { AuthCard, AuthTabs, dialFor, Field, FormError, normalizeIdentifier, normalizeOtp, PasswordInput, PhoneInput, phoneWithDial, RECOVERY_CODE } from './fields';
+import { useShop } from '@/lib/state/shop';
 
 export function LoginForm({ nextParam, reset, expired, seller = false }: { nextParam?: string; reset?: boolean; expired?: boolean; seller?: boolean }) {
   const t = useT();
@@ -20,7 +21,13 @@ export function LoginForm({ nextParam, reset, expired, seller = false }: { nextP
   // Seller Central's sign-in goes back to Seller Central; the shop's to the shop
   const next = seller && !nextParam ? paths.seller(l) : safeNext(nextParam, l);
   const { status, login, loginWithCode } = useSession();
+  const { market } = useShop();
+  const dial = dialFor(market.code);
+  const [mode, setMode] = useState<'email' | 'phone'>('email');
   const [identifier, setIdentifier] = useState('');
+  const [phone, setPhone] = useState('');
+  // what goes to the API: the email, or the full international number
+  const who = () => (mode === 'phone' ? phoneWithDial(phone, dial) : normalizeIdentifier(identifier));
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,11 +42,11 @@ export function LoginForm({ nextParam, reset, expired, seller = false }: { nextP
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!identifier.trim() || !password) { setError(t('errors.required')); return; }
+    if (!(mode === 'phone' ? phone.trim() : identifier.trim()) || !password) { setError(t('errors.required')); return; }
     setBusy(true);
     setError('');
     try {
-      const r = await login(normalizeIdentifier(identifier), password);
+      const r = await login(who(), password);
       if ('twoFactorRequired' in r) {
         setIdentityLabel('');
         setChallenge(r.challenge);
@@ -93,7 +100,7 @@ export function LoginForm({ nextParam, reset, expired, seller = false }: { nextP
         <form onSubmit={submitCode} className="space-y-4" noValidate data-testid="two-factor-form">
           <div className="flex items-center gap-3 rounded-xl bg-brand-50/70 px-3.5 py-3 text-sm text-ink-700">
             <ShieldCheck className="size-5 shrink-0 text-brand-600" aria-hidden />
-            <span className="min-w-0 truncate" dir="ltr">{identityLabel || normalizeIdentifier(identifier)}</span>
+            <span className="min-w-0 truncate" dir="ltr">{identityLabel || who()}</span>
           </div>
           <FormError message={error} />
           {recovery ? (
@@ -132,9 +139,16 @@ export function LoginForm({ nextParam, reset, expired, seller = false }: { nextP
       <form onSubmit={submit} className="space-y-4" noValidate>
         {notice && <p className="rounded-xl bg-success-50 px-3.5 py-2.5 text-sm font-medium text-success-700" role="status">{notice}</p>}
         <FormError message={error} />
-        <Field label={t('auth.identifier')} hint={t('auth.identifierHint')}>
-          {(a) => <input {...a} name="identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className="input" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} dir="ltr" required />}
-        </Field>
+        <AuthTabs mode={mode} onChange={(m) => { setMode(m); setError(''); }} />
+        {mode === 'email' ? (
+          <Field key="email" label={t('auth.email')}>
+            {(a) => <input {...a} name="identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className="input" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} dir="ltr" required placeholder="name@example.com" />}
+          </Field>
+        ) : (
+          <Field key="phone" label={t('auth.phone')}>
+            {(a) => <PhoneInput {...a} dial={dial} name="identifier" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="username" placeholder="5555 5555" required />}
+          </Field>
+        )}
         <Field label={<span className="flex items-center justify-between">{t('auth.password')}<Link href={`/${l}/forgot-password`} className="link text-xs font-medium">{t('auth.forgot')}</Link></span>}>
           {(a) => <PasswordInput {...a} name="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}
         </Field>

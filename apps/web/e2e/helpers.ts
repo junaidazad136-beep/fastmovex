@@ -8,7 +8,7 @@ export const CUSTOMER = 'customer@demo.fastmovex.test';
 
 export async function signIn(page: Page, identifier = CUSTOMER, password = DEMO_PASSWORD, locale = 'en') {
   await page.goto(`/${locale}/login`);
-  await page.getByLabel(/Email or mobile number|البريد الإلكتروني أو رقم الجوال/).fill(identifier);
+  await page.locator('input[name="identifier"]').fill(identifier);
   await page.locator('input[name="password"]').fill(password);
   await page.getByTestId('login-submit').click();
   await expect(page).not.toHaveURL(/\/login/);

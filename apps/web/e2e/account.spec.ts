@@ -30,7 +30,7 @@ test.describe('Account', () => {
 
   test('wrong password is rejected without saying which part was wrong', async ({ page }) => {
     await page.goto('/en/login');
-    await page.getByLabel('Email or mobile number').fill('nobody@example.com');
+    await page.locator('input[name="identifier"]').fill('nobody@example.com');
     await page.locator('input[name="password"]').fill('Wrong-pass-1');
     await page.getByTestId('login-submit').click();
     await expect(page.getByText('Email/mobile or password is incorrect.')).toBeVisible();
