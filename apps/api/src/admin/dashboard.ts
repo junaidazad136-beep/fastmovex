@@ -42,6 +42,9 @@ export class DashboardService {
     if (can('payments.read')) {
       add('cardPaymentsStuck', () => this.prisma.payment.count({ where: { method: { not: 'COD' }, status: { in: ['PENDING', 'AUTHORIZED'] }, createdAt: { lt: new Date(Date.now() - 3_600_000) }, order: { status: { not: 'CANCELLED' } } } }));
     }
+    // sellers asking to be paid: approve, transfer, then mark as paid
+    if (can('payouts.approve')) add('payoutsToApprove', () => this.prisma.sellerPayout.count({ where: { status: 'REQUESTED' } }));
+    if (can('payouts.mark_paid')) add('payoutsToPay', () => this.prisma.sellerPayout.count({ where: { status: { in: ['APPROVED', 'PROCESSING'] } } }));
     if (can('refunds.approve')) add('refundsToApprove', () => this.prisma.refund.count({ where: { status: 'PENDING' } }));
     if (can('reviews.moderate')) add('reviewsPending', () => this.prisma.review.count({ where: { status: 'PENDING' } }));
     if (can('delivery.read')) add('deliveriesToAssign', () => this.prisma.deliveryOrder.count({ where: { method: 'FASTMOVEX', courierUserId: null, status: 'CREATED' } }));

@@ -1,5 +1,5 @@
 import {
-  MessagesSquare,
+  MessagesSquare, Landmark, Percent,
   CalendarClock, ClipboardCheck, PackageCheck, ClipboardList, CreditCard, Factory, TrendingDown,
   Banknote, BadgePercent, BarChart3, Boxes, Truck, MessageCircleQuestion, FileSpreadsheet, FileText, LayoutTemplate, Mail, FolderTree, Image as ImageIcon, LayoutDashboard, LifeBuoy, MessageSquareText,
   Languages, Package, Phone, PiggyBank, Receipt, Ruler, Search, Warehouse, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Store, Tag, Users, UserCog, Zap, type LucideIcon,
@@ -8,7 +8,7 @@ import {
 export type SummaryKey =
   | 'shipmentsToFulfil' | 'ordersAwaitingPayment' | 'lowStockVariants' | 'outOfStockVariants' | 'productsPendingReview'
   | 'openReturns' | 'refundsToApprove' | 'cashOverdue' | 'reviewsPending' | 'questionsPending' | 'deliveriesToAssign' | 'openTickets' | 'chatsWaiting' | 'sellersPending' | 'newMessages'
-  | 'lotsExpiringSoon' | 'purchaseOrdersToReceive' | 'stockCountsToApprove' | 'cardPaymentsStuck';
+  | 'lotsExpiringSoon' | 'purchaseOrdersToReceive' | 'stockCountsToApprove' | 'cardPaymentsStuck' | 'payoutsToApprove' | 'payoutsToPay';
 
 export interface NavItem {
   href: string;
@@ -37,6 +37,7 @@ export const NAV: NavGroup[] = [
       { href: '/deliveries', label: 'Deliveries', icon: Truck, perms: ['delivery.read'], badge: 'deliveriesToAssign' },
       { href: '/payments', label: 'Payments & closing', icon: CreditCard, perms: ['payments.read'], badge: 'cardPaymentsStuck' },
       { href: '/refunds', label: 'Refunds', icon: Receipt, perms: ['payments.read'], badge: 'refundsToApprove' },
+      { href: '/payouts', label: 'Seller payouts', icon: Landmark, perms: ['payouts.read'], badge: 'payoutsToApprove' },
       { href: '/cash', label: 'Cash on delivery', icon: Banknote, perms: ['cash.read'], badge: 'cashOverdue' },
       { href: '/reports/margin', label: 'Profit & margin', icon: PiggyBank, perms: ['reports.margin'] },
       { href: '/customers', label: 'Customers', icon: Users, perms: ['users.read'] },
@@ -92,6 +93,7 @@ export const NAV: NavGroup[] = [
       { href: '/settings', label: 'Store & delivery', icon: Settings, perms: ['countries.manage'] },
       { href: '/pages', label: 'Pages', icon: FileText, perms: ['settings.manage'] },
       { href: '/sellers', label: 'Sellers', icon: Store, perms: ['sellers.read'], badge: 'sellersPending' },
+      { href: '/commission', label: 'Commission', icon: Percent, perms: ['commissions.manage'] },
       { href: '/staff', label: 'Staff', icon: UserCog, perms: ['admins.manage'] },
       { href: '/roles', label: 'Roles & permissions', icon: ShieldCheck, perms: ['roles.manage'] },
       { href: '/audit', label: 'Audit log', icon: ScrollText, perms: ['audit.read'] },

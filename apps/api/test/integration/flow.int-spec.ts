@@ -376,6 +376,12 @@ describe('FastMoveX marketplace — full flow on a real database', () => {
     await api().post(`/api/v1/admin/payouts/${payout.body.id}/mark-paid`).set(bearer(s.finance)).send({ reference: `TRF-${run}` }).expect(403); // four-eyes
     await api().post(`/api/v1/admin/payouts/${payout.body.id}/mark-paid`).set(bearer(s.admin)).send({ reference: `TRF-${run}` }).expect(403); // ADMIN lacks payouts.mark_paid
     const finance2 = (await login('finance2@demo.fastmovex.test')).accessToken;
+    // the payouts list shows what the seller can be paid now; the full IBAN opens only for those who pay (audited)
+    const listed = await api().get('/api/v1/admin/payouts?status=APPROVED').set(bearer(finance2)).expect(200);
+    expect(listed.body.find((p: { id: string }) => p.id === payout.body.id)).toMatchObject({ amountMinor: '15000', availableMinor: '18000' });
+    await api().get(`/api/v1/admin/payouts/${payout.body.id}/bank`).set(bearer(s.admin)).expect(403);
+    const bank = await api().get(`/api/v1/admin/payouts/${payout.body.id}/bank`).set(bearer(finance2)).expect(200);
+    expect(bank.body.iban).toMatch(/^QA\d{2}[A-Z0-9]+$/);
     await api().post(`/api/v1/admin/payouts/${payout.body.id}/mark-paid`).set(bearer(finance2)).send({ reference: `TRF-${run}` }).expect(200);
 
     const final = await api().get('/api/v1/seller/finance/balance').set(bearer(s.seller)).expect(200);

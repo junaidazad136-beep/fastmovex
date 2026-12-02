@@ -5,6 +5,7 @@ import { Cron } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { PayoutStatus, Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
+import { CryptoService } from '../common/crypto/crypto.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
 import { afterCursor, decodeCursor, toPage } from '../common/utils/pagination';
 import { Env } from '../config/env';
@@ -25,6 +26,7 @@ export class PayoutsService {
     private readonly audit: AuditService,
     config: ConfigService<Env, true>,
     @Optional() private readonly events?: EventEmitter2,
+    @Optional() private readonly crypto?: CryptoService,
   ) {
     this.minPayout = BigInt(String(config.get('PAYOUT_MIN_MINOR', { infer: true }) ?? '5000'));
   }
@@ -130,9 +132,26 @@ export class PayoutsService {
       where: { status },
       orderBy: { requestedAt: 'asc' }, // oldest first: pay in order
       take: 100,
-      include: { seller: { select: { businessName: true, bankName: true, accountHolder: true, ibanLast4: true, status: true } } },
+      include: {
+        seller: { select: { businessName: true, bankName: true, accountHolder: true, ibanLast4: true, status: true, store: { select: { name: true } } } },
+      },
     });
-    return rows.map((p) => ({ ...p, amountMinor: s(p.amountMinor) }));
+    // what each seller can be paid right now, so finance sees whether the request still fits
+    const avail = new Map<string, string>();
+    for (const r of rows) {
+      const k = `${r.sellerId}:${r.currencyCode}`;
+      if (!avail.has(k)) avail.set(k, s(await this.ledger.balance('SELLER_AVAILABLE', r.currencyCode, r.sellerId)));
+    }
+    return rows.map((p) => ({ ...p, amountMinor: s(p.amountMinor), availableMinor: avail.get(`${p.sellerId}:${p.currencyCode}`) }));
+  }
+
+  /** Finance opens the seller's full IBAN to make the transfer. Every look is audited. */
+  async revealBank(id: string, staffId: string) {
+    const p = await this.prisma.sellerPayout.findUnique({ where: { id }, select: { seller: { select: { ibanEncrypted: true, accountHolder: true, bankName: true } } } });
+    if (!p) throw new NotFoundException('Payout not found');
+    if (!p.seller.ibanEncrypted || !this.crypto) throw new NotFoundException('The seller has no bank account on file');
+    await this.audit.log({ actorId: staffId, action: 'payout.bank_viewed', entityType: 'SellerPayout', entityId: id });
+    return { iban: this.crypto.decrypt(p.seller.ibanEncrypted), accountHolder: p.seller.accountHolder, bankName: p.seller.bankName };
   }
 
   async approve(id: string, admin: AuthUser) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, ArrowRight, Banknote, Boxes, LifeBuoy, MessagesSquare, Truck, MessageCircleQuestion, MessageSquareText, Package, Receipt, RotateCcw, ShoppingBag, Store, type LucideIcon } from 'lucide-react';
+import { Landmark, AlertTriangle, ArrowRight, Banknote, Boxes, LifeBuoy, MessagesSquare, Truck, MessageCircleQuestion, MessageSquareText, Package, Receipt, RotateCcw, ShoppingBag, Store, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { SalesChart } from '@/components/charts/SalesChart';
@@ -27,6 +27,8 @@ const ATTENTION: { key: SummaryKey; label: (n: number) => string; href: string; 
   { key: 'outOfStockVariants', label: (n) => `${n} ${n === 1 ? 'item is' : 'items are'} out of stock`, href: '/inventory?stock=out', icon: Boxes, tone: 'danger' },
   { key: 'lowStockVariants', label: (n) => `${n} ${n === 1 ? 'item is' : 'items are'} running low`, href: '/inventory?stock=low', icon: AlertTriangle },
   { key: 'openReturns', label: (n) => `${n} ${n === 1 ? 'return' : 'returns'} to handle`, href: '/returns', icon: RotateCcw },
+  { key: 'payoutsToApprove', label: (n) => `${n} seller ${n === 1 ? 'payout' : 'payouts'} to approve`, href: '/payouts?status=REQUESTED', icon: Landmark },
+  { key: 'payoutsToPay', label: (n) => `${n} approved ${n === 1 ? 'payout' : 'payouts'} to transfer`, href: '/payouts?status=APPROVED', icon: Landmark },
   { key: 'refundsToApprove', label: (n) => `${n} ${n === 1 ? 'refund' : 'refunds'} waiting for approval`, href: '/refunds?status=PENDING', icon: Receipt },
   { key: 'chatsWaiting', label: (n) => `${n} ${n === 1 ? 'customer is' : 'customers are'} waiting in support chat`, href: '/tickets?kind=chat', icon: MessagesSquare, tone: 'danger' },
   { key: 'openTickets', label: (n) => `${n} open support ${n === 1 ? 'ticket' : 'tickets'}`, href: '/tickets', icon: LifeBuoy },

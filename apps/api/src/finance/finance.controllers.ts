@@ -154,6 +154,8 @@ export class AdminFinanceController {
   refundPaid(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReferenceDto, @CurrentUser() u: AuthUser) { return this.refunds.markPaid(id, u, dto.reference); }
 
   @RequirePermissions('payouts.read') @Get('payouts') payoutList(@Query() q: PayoutsQuery) { return this.payouts.listForAdmin(q.status); }
+  @RequirePermissions('payouts.mark_paid') @Get('payouts/:id/bank')
+  payoutBank(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: AuthUser) { return this.payouts.revealBank(id, u.id); }
   @RequirePermissions('payouts.approve') @HttpCode(200) @Post('payouts/:id/approve')
   approvePayout(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: AuthUser) { return this.payouts.approve(id, u); }
   @RequirePermissions('payouts.approve') @HttpCode(200) @Post('payouts/:id/reject')

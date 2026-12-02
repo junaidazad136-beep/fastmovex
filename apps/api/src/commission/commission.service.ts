@@ -58,7 +58,7 @@ export class CommissionService {
   }
 
   async list() {
-    return this.prisma.commissionRule.findMany({ orderBy: [{ scope: 'desc' }, { priority: 'desc' }], include: { category: { select: { slug: true, path: true } } } });
+    return this.prisma.commissionRule.findMany({ orderBy: [{ scope: 'desc' }, { priority: 'desc' }], include: { category: { select: { slug: true, path: true, name: true } }, seller: { select: { businessName: true } }, product: { select: { title: true } } } });
   }
 
   async create(dto: CommissionRuleDto, actorId: string) {
@@ -90,6 +90,11 @@ export class CommissionService {
     });
     await this.audit.log({ actorId, action: 'commission_rule.update', entityType: 'CommissionRule', entityId: id, before: { rateBps: before.rateBps, isActive: before.isActive }, after: { rateBps: rule.rateBps, isActive: rule.isActive } });
     return rule;
+  }
+
+  /** Sellers a rule can be set for (finance staff need the names without full seller access). */
+  sellers() {
+    return this.prisma.seller.findMany({ where: { status: 'APPROVED' }, orderBy: { businessName: 'asc' }, take: 500, select: { id: true, businessName: true, store: { select: { name: true } } } });
   }
 
   /** "What commission would this product pay?" — lets finance check a rule before it goes live. */
@@ -124,6 +129,7 @@ export class CommissionService {
 export class AdminCommissionsController {
   constructor(private readonly svc: CommissionService) {}
   @Get() list() { return this.svc.list(); }
+  @Get('sellers') sellers() { return this.svc.sellers(); }
   @Post() create(@Body() dto: CommissionRuleDto, @CurrentUser() u: AuthUser) { return this.svc.create(dto, u.id); }
   @Patch(':id') update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CommissionRuleDto, @CurrentUser() u: AuthUser) { return this.svc.update(id, dto, u.id); }
   @Post('simulate') simulate(@Body() dto: SimulateCommissionDto) { return this.svc.simulate(dto); }
