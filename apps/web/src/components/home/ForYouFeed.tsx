@@ -56,7 +56,12 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
       const h = document.querySelector('header.sticky') as HTMLElement | null;
       const bottom = h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 0;
       stickRef.current = bottom;
-      if (chipsRef.current) chipsRef.current.style.top = `${bottom}px`;
+      const el = chipsRef.current;
+      if (el) {
+        el.style.top = `${bottom}px`;
+        // stuck under the header: solid bar with an edge, like a tab bar (Binance-style)
+        el.dataset.stuck = String(Math.round(el.getBoundingClientRect().top) <= bottom && window.scrollY > 0);
+      }
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(place); };
     place();
@@ -148,7 +153,9 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const pickChip = (slug: string) => {
+  const pickChip = (slug: string, el?: HTMLElement) => {
+    // the tapped chip slides to the middle, so a half-hidden one is fully shown
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     if (slug === chip) return;
     setChip(slug);
     setItems([]); setPage(0); setHasMore(true);
@@ -193,11 +200,11 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
       </div>
 
       {chips.length > 0 && (
-        <div className="no-scrollbar sticky z-30 -mx-4 mt-2 flex gap-2 overflow-x-auto bg-ink-25/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-ink-25/85" ref={chipsRef} role="group" aria-label={t('home.fyFilter')} data-testid="for-you-chips">
+        <div className="no-scrollbar sticky z-30 -mx-4 mt-2 flex gap-2 overflow-x-auto bg-ink-25 px-4 py-2.5 transition-shadow data-[stuck=true]:border-b data-[stuck=true]:border-ink-100 data-[stuck=true]:shadow-[0_6px_12px_-8px_rgb(0_0_0/0.18)]" ref={chipsRef} role="group" aria-label={t('home.fyFilter')} data-testid="for-you-chips">
           {[{ slug: '', name: t('home.fyAll'), nameAr: null }, ...chips].map((c) => {
             const on = c.slug === chip;
             return (
-              <button key={c.slug || 'all'} type="button" onClick={() => pickChip(c.slug)} aria-pressed={on}
+              <button key={c.slug || 'all'} type="button" onClick={(e) => pickChip(c.slug, e.currentTarget)} aria-pressed={on}
                 className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${on ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'}`}
                 data-testid={`fy-chip-${c.slug || 'all'}`}>
                 {c.slug ? pick(l, c.name, c.nameAr) : c.name}
