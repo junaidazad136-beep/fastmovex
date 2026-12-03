@@ -16,13 +16,14 @@ interface Ticket {
   createdAt: string;
   updatedAt: string;
   user: { fullName: string };
+  seller?: { businessName: string } | null;
   order: { orderNumber: string } | null;
   last: { text: string; fromCustomer: boolean; at: string } | null;
 }
 
 const TABS = [
   { value: 'OPEN', label: 'Open' },
-  { value: 'PENDING_CUSTOMER', label: 'Waiting for customer' },
+  { value: 'PENDING_CUSTOMER', label: 'Waiting for reply' },
   { value: 'PENDING_SELLER', label: 'Waiting for seller' },
   { value: 'RESOLVED', label: 'Resolved' },
   { value: 'CLOSED', label: 'Closed' },
@@ -32,10 +33,12 @@ const TABS = [
 export function TicketsList() {
   const [f, setF, ready] = useUrlState({ kind: 'ticket', status: 'OPEN', priority: '', assigned: '' });
   const chat = f.kind === 'chat';
+  const seller = f.kind === 'seller';
+  const convo = chat || seller;
   const list = useCursorList<Ticket>(ready ? `/admin/tickets${qs({ kind: f.kind, status: f.status, priority: f.priority, assigned: f.assigned })}` : null);
   return (
     <>
-      <PageHeader title={chat ? 'Support chat' : 'Support tickets'} description={chat ? 'Customers write from the website. Your reply appears in their chat and they get a notification. "Open" = the customer is waiting for you.' : undefined} />
+      <PageHeader title={chat ? 'Support chat' : seller ? 'Seller cases' : 'Support tickets'} description={chat ? 'Customers write from the website. Your reply appears in their chat and they get a notification. "Open" = the customer is waiting for you.' : seller ? 'Sellers open cases from Seller Central → Help. Your reply appears in their case and their bell. "Open" = the seller is waiting for you.' : undefined} />
       <Card bodyClassName="p-0">
         <Tabs value={f.status} onChange={(status) => setF({ status })} tabs={TABS} />
         <div className="flex flex-wrap gap-2 border-b border-ink-100 p-3">
@@ -53,7 +56,7 @@ export function TicketsList() {
           <ErrorState error={list.error} onRetry={list.reload} />
         ) : (
           <Table>
-            <thead><tr><th className="th">{chat ? 'Chat' : 'Ticket'}</th><th className="th">Customer</th><th className="th">{chat ? 'Last message' : 'Topic'}</th><th className="th">Priority</th><th className="th">Status</th><th className="th">Updated</th></tr></thead>
+            <thead><tr><th className="th">{chat ? 'Chat' : 'Ticket'}</th><th className="th">{seller ? 'Seller' : 'Customer'}</th><th className="th">{convo ? 'Last message' : 'Topic'}</th><th className="th">Priority</th><th className="th">Status</th><th className="th">Updated</th></tr></thead>
             <tbody>
               {!list.items ? <SkeletonRows cols={6} /> : null}
               {list.items?.map((t) => (
@@ -62,11 +65,11 @@ export function TicketsList() {
                     <Link href={`/tickets/${t.id}`} className="font-medium after:absolute after:inset-0 hover:text-brand-700">{t.subject}</Link>
                     <p className="text-xs text-ink-500">{t.number}{t.order ? ` · ${t.order.orderNumber}` : ''}</p>
                   </td>
-                  <td className="td">{t.user.fullName}</td>
+                  <td className="td">{seller && t.seller ? <>{t.seller.businessName}<p className="text-xs text-ink-500">{humanize(t.category.replace('seller:', ''))}</p></> : t.user.fullName}</td>
                   <td className="td max-w-xs text-ink-600">
-                    {chat && t.last ? (
+                    {convo && t.last ? (
                       <span className={`line-clamp-2 ${t.last.fromCustomer && t.status === 'OPEN' ? 'font-semibold text-ink-900' : ''}`}>
-                        {t.last.fromCustomer ? '' : 'You: '}{t.last.text}
+                        {t.last.fromCustomer ? '' : 'Support: '}{t.last.text}
                       </span>
                     ) : humanize(t.category)}
                   </td>
@@ -78,7 +81,7 @@ export function TicketsList() {
             </tbody>
           </Table>
         )}
-        {list.items?.length === 0 ? <EmptyState title={chat ? 'No chats here' : 'No tickets here'} /> : null}
+        {list.items?.length === 0 ? <EmptyState title={chat ? 'No chats here' : seller ? 'No seller cases here' : 'No tickets here'} /> : null}
         <LoadMore hasMore={list.hasMore} loading={list.loading} onClick={list.loadMore} />
       </Card>
     </>

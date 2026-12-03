@@ -74,6 +74,7 @@ export class ReturnsService {
       return r;
     });
     await this.audit.log({ actorId: userId, action: 'return.request', entityType: 'ReturnRequest', entityId: ret.id, after: { quantity: input.quantity, reasonType } });
+    this.events?.emit(EVENTS.RETURN_REQUESTED, { id: ret.id });
     return { ...ret, feeMinor: ret.feeMinor.toString(), photosRequired: needsPhotos(reasonType) };
   }
 

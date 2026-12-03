@@ -50,9 +50,10 @@ export class DashboardService {
     if (can('delivery.read')) add('deliveriesToAssign', () => this.prisma.deliveryOrder.count({ where: { method: 'FASTMOVEX', courierUserId: null, status: 'CREATED' } }));
     if (can('reviews.moderate')) add('questionsPending', () => this.prisma.productQuestion.count({ where: { status: 'PENDING' } }));
     if (can('tickets.read')) {
-      add('openTickets', () => this.prisma.supportTicket.count({ where: { category: { not: 'chat' }, status: { in: ['OPEN', 'PENDING_SELLER'] } } }));
+      add('openTickets', () => this.prisma.supportTicket.count({ where: { AND: [{ category: { not: 'chat' } }, { NOT: { category: { startsWith: 'seller' } } }, { category: { not: 'order_message' } }], status: { in: ['OPEN', 'PENDING_SELLER'] } } }));
       // support chats where the customer wrote last and is waiting for us
       add('chatsWaiting', () => this.prisma.supportTicket.count({ where: { category: 'chat', status: 'OPEN' } }));
+      add('sellerCasesWaiting', () => this.prisma.supportTicket.count({ where: { category: { startsWith: 'seller' }, status: 'OPEN' } }));
       add('newMessages', () => this.prisma.contactMessage.count({ where: { status: 'NEW' } }));
     }
     // cash on delivery still with a driver/staff member a day after it was taken: chase it

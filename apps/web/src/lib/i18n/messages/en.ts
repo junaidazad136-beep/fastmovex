@@ -1,3 +1,4 @@
+import { scEn } from './sc.en';
 /**
  * English copy. `ar.ts` must have exactly the same keys (enforced by its type and by a unit test).
  * Placeholders: {name}. Plural entries use Intl plural categories (Arabic uses zero/one/two/few/many/other).
@@ -1922,6 +1923,7 @@ const en = {
       legal: 'Business name, CR number: contact support to change after approval.',
     },
   },
+  sc: scEn,
 };
 
 export default en;

@@ -11,6 +11,6 @@ import { SellerProductsService } from './seller-products.service';
   imports: [CatalogModule],
   controllers: [PublicProductsController, SellerProductsController, AdminProductsController],
   providers: [SellerProductsService, AdminProductsService, PublicProductsService, AdminCatalogService, CatalogCsvService],
-  exports: [PublicProductsService, AdminCatalogService],
+  exports: [PublicProductsService, AdminCatalogService, SellerProductsService],
 })
 export class ProductsModule {}

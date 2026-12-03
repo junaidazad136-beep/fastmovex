@@ -1,3 +1,4 @@
+import { scAr } from './sc.ar';
 import type { Localized } from '../translate';
 import type { Messages } from './en';
 
@@ -1925,6 +1926,7 @@ const ar: Localized<Messages> = {
       legal: 'الاسم التجاري ورقم السجل: تواصل مع الدعم لتغييرها بعد الموافقة.',
     },
   },
+  sc: scAr,
 };
 
 export default ar;

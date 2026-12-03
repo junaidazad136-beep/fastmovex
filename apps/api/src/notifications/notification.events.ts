@@ -17,6 +17,10 @@ export const EVENTS = {
   TICKET_REPLIED: 'ticket.replied',
   PRICE_CHANGED: 'product.price_changed',
   VARIANT_RESTOCKED: 'variant.restocked',
+  // seller alerts
+  QUESTION_ASKED: 'question.asked',
+  RETURN_REQUESTED: 'return.requested',
+  PRODUCT_MODERATED: 'product.moderated',
   // staff alerts
   DELIVERY_FAILED: 'delivery.failed',
   REFUND_REQUESTED: 'refund.requested',

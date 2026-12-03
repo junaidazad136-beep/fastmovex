@@ -31,6 +31,7 @@ const ATTENTION: { key: SummaryKey; label: (n: number) => string; href: string; 
   { key: 'payoutsToPay', label: (n) => `${n} approved ${n === 1 ? 'payout' : 'payouts'} to transfer`, href: '/payouts?status=APPROVED', icon: Landmark },
   { key: 'refundsToApprove', label: (n) => `${n} ${n === 1 ? 'refund' : 'refunds'} waiting for approval`, href: '/refunds?status=PENDING', icon: Receipt },
   { key: 'chatsWaiting', label: (n) => `${n} ${n === 1 ? 'customer is' : 'customers are'} waiting in support chat`, href: '/tickets?kind=chat', icon: MessagesSquare, tone: 'danger' },
+  { key: 'sellerCasesWaiting', label: (n) => `${n} seller ${n === 1 ? 'case is' : 'cases are'} waiting for an answer`, href: '/tickets?kind=seller', icon: MessagesSquare },
   { key: 'openTickets', label: (n) => `${n} open support ${n === 1 ? 'ticket' : 'tickets'}`, href: '/tickets', icon: LifeBuoy },
   { key: 'reviewsPending', label: (n) => `${n} ${n === 1 ? 'review' : 'reviews'} to moderate`, href: '/reviews', icon: MessageSquareText },
   { key: 'deliveriesToAssign', label: (n) => `${n} ${n === 1 ? 'delivery needs' : 'deliveries need'} a driver`, href: '/deliveries', icon: Truck },

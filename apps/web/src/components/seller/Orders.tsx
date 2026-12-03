@@ -52,7 +52,7 @@ export function SellerOrders() {
   const { summary } = useSeller();
   const [rows, setRows] = useState<SellerOrderRow[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(sp.get('q') ?? ''); // a notification opens the list on one order
   const [picked, setPicked] = useState<string[]>([]);
   const { print, busy: printing } = usePrint();
 

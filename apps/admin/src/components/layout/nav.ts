@@ -1,5 +1,5 @@
 import {
-  MessagesSquare, Landmark, Percent,
+  MessagesSquare, Landmark, Percent, Briefcase,
   CalendarClock, ClipboardCheck, PackageCheck, ClipboardList, CreditCard, Factory, TrendingDown,
   Banknote, BadgePercent, BarChart3, Boxes, Truck, MessageCircleQuestion, FileSpreadsheet, FileText, LayoutTemplate, Mail, FolderTree, Image as ImageIcon, LayoutDashboard, LifeBuoy, MessageSquareText,
   Languages, Package, Phone, PiggyBank, Receipt, Ruler, Search, Warehouse, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Store, Tag, Users, UserCog, Zap, type LucideIcon,
@@ -8,7 +8,7 @@ import {
 export type SummaryKey =
   | 'shipmentsToFulfil' | 'ordersAwaitingPayment' | 'lowStockVariants' | 'outOfStockVariants' | 'productsPendingReview'
   | 'openReturns' | 'refundsToApprove' | 'cashOverdue' | 'reviewsPending' | 'questionsPending' | 'deliveriesToAssign' | 'openTickets' | 'chatsWaiting' | 'sellersPending' | 'newMessages'
-  | 'lotsExpiringSoon' | 'purchaseOrdersToReceive' | 'stockCountsToApprove' | 'cardPaymentsStuck' | 'payoutsToApprove' | 'payoutsToPay';
+  | 'lotsExpiringSoon' | 'purchaseOrdersToReceive' | 'stockCountsToApprove' | 'cardPaymentsStuck' | 'payoutsToApprove' | 'payoutsToPay' | 'sellerCasesWaiting';
 
 export interface NavItem {
   href: string;
@@ -83,6 +83,7 @@ export const NAV: NavGroup[] = [
       { href: '/messages', label: 'Messages', icon: Mail, perms: ['tickets.read'], badge: 'newMessages' },
       { href: '/tickets?kind=chat', label: 'Support chat', icon: MessagesSquare, perms: ['tickets.read'], badge: 'chatsWaiting' },
       { href: '/tickets?kind=ticket', label: 'Support tickets', icon: LifeBuoy, perms: ['tickets.read'], badge: 'openTickets' },
+      { href: '/tickets?kind=seller', label: 'Seller cases', icon: Briefcase, perms: ['tickets.read'], badge: 'sellerCasesWaiting' },
       { href: '/reviews', label: 'Reviews', icon: MessageSquareText, perms: ['reviews.moderate'], badge: 'reviewsPending' },
       { href: '/questions', label: 'Product questions', icon: MessageCircleQuestion, perms: ['reviews.moderate'], badge: 'questionsPending' },
     ],

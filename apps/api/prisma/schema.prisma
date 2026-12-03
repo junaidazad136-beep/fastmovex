@@ -347,6 +347,7 @@ model User {
   roles          UserRole[]
   refreshTokens  RefreshToken[]
   seller         Seller?
+  sellerMemberships SellerMember[] @relation("SellerMemberUser")
   addresses      Address[]
   carts          Cart[]
   orders         Order[]
@@ -538,6 +539,7 @@ model Seller {
   reviews         Review[]
   ledgerAccounts  LedgerAccount[]
   tickets         SupportTicket[]
+  members         SellerMember[]
 
   @@index([status])
   @@index([countryCode])
@@ -2164,4 +2166,29 @@ model WarrantyClaim {
   @@index([userId])
   @@index([sellerId, status])
   @@index([status, dueAt])
+}
+
+/// A person who works in a seller's shop with their own FastMoveX login (Seller Central "User permissions").
+/// The owner invites by a one-time link; the person signs in or creates an account and accepts it.
+model SellerMember {
+  id              String    @id @default(uuid()) @db.Uuid
+  sellerId        String    @db.Uuid
+  seller          Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  userId          String?   @db.Uuid
+  user            User?     @relation("SellerMemberUser", fields: [userId], references: [id])
+  name            String    @db.VarChar(80)
+  /// what this person may open: orders, products, messages, marketing, finance
+  areas           String[]  @default([])
+  /// INVITED (link not used yet) | ACTIVE | REMOVED
+  status          String    @default("INVITED") @db.VarChar(12)
+  inviteHash      String?   @unique
+  inviteExpiresAt DateTime?
+  invitedById     String    @db.Uuid
+  acceptedAt      DateTime?
+  lastSeenAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([sellerId, userId])
+  @@index([userId, status])
 }

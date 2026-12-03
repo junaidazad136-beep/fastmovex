@@ -8,6 +8,7 @@ import { Logo } from '@/components/ui/Logo';
 import { useT } from '@/lib/i18n/client';
 import { useSession } from '@/lib/state/session';
 import { paths } from '@/lib/urls';
+import { SellerBell } from './Bell';
 
 /** Seller Central's own header (never the shop's): logo with "SELLER CENTRAL", and sign in / register or the account. */
 export function SellerTopBar({ storeName }: { storeName?: string | null }) {
@@ -45,6 +46,7 @@ export function SellerTopBar({ storeName }: { storeName?: string | null }) {
           {status === 'user' && user && (
             <>
               {storeName && <span className="hidden max-w-48 truncate text-sm font-medium text-ink-700 md:block">{storeName}</span>}
+              <SellerBell />
               <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white" aria-hidden>{user.fullName.trim().charAt(0).toUpperCase()}</span>
               <button type="button" onClick={() => void signOut()} className="flex size-9 items-center justify-center rounded-full text-ink-600 hover:bg-ink-100" aria-label={t('nav.signOut')} title={t('nav.signOut')} data-testid="seller-signout">
                 <LogOut className="size-5 rtl:rotate-180" aria-hidden />

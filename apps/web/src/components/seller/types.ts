@@ -31,7 +31,9 @@ export interface SellerSummary {
   newestNew: { id: string; at: string } | null;
   products: { live: number; inReview: number; draft: number; rejected: number; lowStock: number };
   /** waiting for the seller: questions to answer, returns to decide or receive */
-  todo?: { questions: number; returns: number };
+  todo?: { questions: number; returns: number; cases?: number; messages?: number };
+  /** unread in the Seller Central bell */
+  bell?: number;
 }
 
 export interface SellerOrderRow {

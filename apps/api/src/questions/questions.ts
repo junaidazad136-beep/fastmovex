@@ -1,3 +1,5 @@
+import { EVENTS } from '../notifications/notification.events';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, HttpException, HttpStatus, Injectable, Logger, Module, NotFoundException,
   Optional, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards,
@@ -58,6 +60,7 @@ export class QuestionsService {
     @Optional() private readonly notifications?: NotificationsService,
     @Optional() private readonly storefront?: StorefrontService,
     @Optional() private readonly config?: ConfigService<Env, true>,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   private async product(slug: string) {
@@ -102,6 +105,7 @@ export class QuestionsService {
     }
     const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { locale: true } });
     const q = await this.prisma.productQuestion.create({ data: { productId: p.id, userId: user.id, body: dto.body, locale: me?.locale === 'ar' ? 'ar' : 'en' } });
+    this.events?.emit(EVENTS.QUESTION_ASKED, { id: q.id });
     return { id: q.id, status: q.status, createdAt: q.createdAt };
   }
 

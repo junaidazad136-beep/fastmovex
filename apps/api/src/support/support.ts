@@ -43,7 +43,7 @@ class AdminTicketQuery {
   @ApiPropertyOptional({ enum: TicketStatus }) @IsOptional() @IsEnum(TicketStatus) status?: TicketStatus;
   @ApiPropertyOptional({ enum: TicketPriority }) @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
   @ApiPropertyOptional({ description: '"me" = assigned to me' }) @IsOptional() @IsString() assigned?: string;
-  @ApiPropertyOptional({ enum: ['chat', 'ticket'], description: 'chat = live support chats, ticket = everything else' }) @IsOptional() @IsIn(['chat', 'ticket']) kind?: 'chat' | 'ticket';
+  @ApiPropertyOptional({ enum: ['chat', 'ticket', 'seller'], description: 'chat = live support chats, seller = cases from sellers, ticket = customers\' tickets' }) @IsOptional() @IsIn(['chat', 'ticket', 'seller']) kind?: 'chat' | 'ticket' | 'seller';
   @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string;
 }
 class FaqDto {
@@ -133,7 +133,8 @@ export class SupportService {
 
   async listMine(userId: string) {
     return this.prisma.supportTicket.findMany({
-      where: { userId }, orderBy: { updatedAt: 'desc' }, take: 50,
+      // a seller's cases live in Seller Central, order messages on the order: not in the customer's ticket list
+      where: { userId, NOT: [{ category: { startsWith: 'seller:' } }, { category: 'order_message' }] }, orderBy: { updatedAt: 'desc' }, take: 50,
       select: { number: true, subject: true, category: true, status: true, updatedAt: true, order: { select: { orderNumber: true } } },
     });
   }
@@ -174,7 +175,7 @@ export class SupportService {
     const rows = await this.prisma.supportTicket.findMany({
       where: {
         status: q.status, priority: q.priority,
-        ...(q.kind === 'chat' ? { category: 'chat' } : q.kind === 'ticket' ? { category: { not: 'chat' } } : {}),
+        ...(q.kind === 'chat' ? { category: 'chat' } : q.kind === 'seller' ? { category: { startsWith: 'seller' } } : q.kind === 'ticket' ? { AND: [{ category: { not: 'chat' } }, { NOT: { category: { startsWith: 'seller' } } }, { category: { not: 'order_message' } }] } : {}),
         ...(q.assigned === 'me' ? { assignedToId: adminId } : q.assigned === 'none' ? { assignedToId: null } : {}),
         ...afterCursor(decodeCursor(q.cursor)),
       },
@@ -182,8 +183,8 @@ export class SupportService {
       take: 26,
       select: {
         id: true, number: true, subject: true, category: true, status: true, priority: true, assignedToId: true, createdAt: true, updatedAt: true, userId: true,
-        user: { select: { fullName: true } }, order: { select: { orderNumber: true } },
-        messages: { where: { isInternal: false }, orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, authorId: true, createdAt: true } },
+        user: { select: { fullName: true } }, order: { select: { orderNumber: true } }, seller: { select: { businessName: true } },
+        messages: { where: { isInternal: false }, orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, authorId: true, createdAt: true, author: { select: { roles: { select: { role: { select: { permissions: { take: 1, select: { permissionId: true } } } } } } } } } },
       },
     });
     const page = toPage(rows, 25);
@@ -191,7 +192,7 @@ export class SupportService {
       ...page,
       items: page.items.map(({ messages, userId, ...t }) => ({
         ...t,
-        last: messages[0] ? { text: messages[0].body.slice(0, 140), fromCustomer: messages[0].authorId === userId, at: messages[0].createdAt } : null,
+        last: messages[0] ? { text: messages[0].body.slice(0, 140), fromCustomer: messages[0].authorId === userId || !messages[0].author.roles.some((r) => r.role.permissions.length > 0), at: messages[0].createdAt } : null,
       })),
     };
   }
@@ -202,11 +203,16 @@ export class SupportService {
       include: {
         user: { select: { id: true, fullName: true, email: true, phone: true } },
         order: { select: { orderNumber: true, status: true, totalMinor: true, currencyCode: true } },
-        messages: { orderBy: { createdAt: 'asc' }, include: { author: { select: { fullName: true } } } },
+        seller: { select: { id: true, businessName: true, contactPhone: true, store: { select: { name: true } } } },
+        messages: { orderBy: { createdAt: 'asc' }, include: { author: { select: { fullName: true, roles: { select: { role: { select: { permissions: { take: 1, select: { permissionId: true } } } } } } } } } },
       },
     });
     if (!t) throw new NotFoundException('Ticket not found');
-    return { ...t, order: t.order && { ...t.order, totalMinor: t.order.totalMinor.toString() } };
+    return {
+      ...t, order: t.order && { ...t.order, totalMinor: t.order.totalMinor.toString() },
+      // staff hold permissions; customers, sellers and their team do not
+      messages: t.messages.map(({ author, ...m }) => ({ ...m, author: { fullName: author.fullName }, fromStaff: author.roles.some((r) => r.role.permissions.length > 0) })),
+    };
   }
 
   async adminReply(id: string, admin: AuthUser, dto: MessageDto) {

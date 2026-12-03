@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Bell, HeartPulse, BellOff, FileText, Home, MessageCircleQuestion, Package, RotateCcw, ShoppingBag, Star, Store, TicketPercent, Wallet, ShieldCheck } from 'lucide-react';
+import { BarChart3, Bell, Boxes, HeartPulse, BellOff, FileText, Home, LifeBuoy, MessageCircleQuestion, Package, RotateCcw, ShoppingBag, Star, Store, TicketPercent, Wallet, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -18,6 +18,7 @@ import type { SellerMe, SellerSummary } from './types';
 import { AwayBanner } from './Health';
 import { SellerLanding } from './SellerLanding';
 import { SellerTopBar } from './SellerTopBar';
+import { BELL_EVENT } from './Bell';
 
 interface SellerCtx {
   me: SellerMe;
@@ -132,6 +133,7 @@ function Approved({ me, reloadMe, children }: { me: SellerMe; reloadMe: () => Pr
     const s = await api<SellerSummary>('/seller/orders/summary').catch(() => null);
     if (!s) return;
     setSummary(s);
+    window.dispatchEvent(new CustomEvent(BELL_EVENT, { detail: s.bell ?? 0 }));
     const newest = s.newestNew?.id ?? null;
     const seen = read(SEEN_KEY);
     if (newest && seen && newest !== seen) {
@@ -172,7 +174,8 @@ function Approved({ me, reloadMe, children }: { me: SellerMe; reloadMe: () => Pr
     { items: [
       { href: paths.seller(l), label: t('seller.nav.home'), Icon: Home, exact: true },
       { href: paths.sellerOrders(l), label: t('seller.nav.orders'), Icon: ShoppingBag, badge: open },
-      { href: paths.sellerProducts(l), label: t('seller.nav.products'), Icon: Package, badge: summary?.products.lowStock },
+      { href: paths.sellerProducts(l), label: t('seller.nav.products'), Icon: Package },
+      { href: paths.sellerInventory(l), label: t('sc.nav.inventory'), Icon: Boxes, badge: summary?.products.lowStock },
       { href: paths.sellerReturns(l), label: t('seller.nav.returns'), Icon: RotateCcw, badge: summary?.todo?.returns },
       { href: paths.sellerWarranty(l), label: t('seller.nav.warranty'), Icon: ShieldCheck },
       { href: paths.sellerQuestions(l), label: t('seller.nav.questions'), Icon: MessageCircleQuestion, badge: summary?.todo?.questions },
@@ -186,6 +189,7 @@ function Approved({ me, reloadMe, children }: { me: SellerMe; reloadMe: () => Pr
       { href: paths.sellerHealth(l), label: t('seller.nav.health'), Icon: HeartPulse },
       { href: paths.sellerPayments(l), label: t('seller.nav.payments'), Icon: Wallet },
       { href: paths.sellerStore(l), label: t('seller.nav.store'), Icon: Store },
+      { href: paths.sellerHelp(l), label: t('sc.nav.help'), Icon: LifeBuoy, badge: summary?.todo?.cases },
     ] },
   ];
   const active = (href: string, exact?: boolean) => (exact ? pathname === href : pathname.startsWith(href));

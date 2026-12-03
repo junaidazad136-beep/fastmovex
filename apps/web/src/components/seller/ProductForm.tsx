@@ -15,6 +15,7 @@ import { useToast } from '@/lib/state/toast';
 import { paths, pick } from '@/lib/urls';
 import { Spinner } from '../ui/Spinner';
 import { Field } from './BecomeSeller';
+import { EarningsHint } from './Earnings';
 import { SizeChartPicker } from './SizeChartPicker';
 import { PRODUCT_TONE } from './Products';
 import type { SellerProductDetail } from './types';
@@ -186,6 +187,7 @@ export function NewProductForm() {
         <h2 className="font-semibold">{t('seller.form.priceStock')}</h2>
         <div className="grid grid-cols-2 gap-3">
           <Field id="pf-price" label={t('seller.form.price', { currency: market.currency.code })}><input id="pf-price" className="input" inputMode="decimal" required dir="ltr" value={v.price} onChange={(e) => setV({ ...v, price: e.target.value })} placeholder="49.00" /></Field>
+          <EarningsHint categoryId={f.categoryId} price={v.price} />
           <Field id="pf-old" label={t('seller.form.oldPrice')} hint={t('seller.form.oldPriceHint')}><input id="pf-old" className="input" inputMode="decimal" dir="ltr" value={v.oldPrice} onChange={(e) => setV({ ...v, oldPrice: e.target.value })} /></Field>
           <Field id="pf-stock" label={t('seller.form.stock')}><input id="pf-stock" className="input" inputMode="numeric" dir="ltr" value={v.stock} onChange={(e) => setV({ ...v, stock: e.target.value.replace(/[^\d]/g, '') })} /></Field>
           <Field id="pf-barcode" label={t('seller.form.barcode')}><input id="pf-barcode" className="input" inputMode="numeric" dir="ltr" value={v.barcode} onChange={(e) => setV({ ...v, barcode: e.target.value })} /></Field>
@@ -308,7 +310,7 @@ export function EditProduct({ id }: { id: string }) {
 
       <section className="card space-y-3 p-4 sm:p-5">
         <h2 className="font-semibold">{t('seller.form.priceStock')}</h2>
-        {p.variants.filter((v) => v.isActive).map((v) => <VariantRow key={v.id} v={v} mu={mu} currency={market.currency.code} onChanged={load} />)}
+        {p.variants.filter((v) => v.isActive).map((v) => <VariantRow key={v.id} v={v} mu={mu} currency={market.currency.code} onChanged={load} categoryId={p.categoryId} productId={p.id} />)}
       </section>
 
       <section className="card space-y-3 p-4 sm:p-5">
@@ -329,7 +331,7 @@ export function EditProduct({ id }: { id: string }) {
   );
 }
 
-function VariantRow({ v, mu, currency, onChanged }: { v: SellerProductDetail['variants'][number]; mu: number; currency: string; onChanged: () => Promise<void> }) {
+function VariantRow({ v, mu, currency, onChanged, categoryId, productId }: { v: SellerProductDetail['variants'][number]; mu: number; currency: string; onChanged: () => Promise<void>; categoryId: string; productId: string }) {
   const t = useT();
   const toast = useToast();
   const [price, setPrice] = useState(minorToDecimalString(v.priceMinor, mu));
@@ -369,6 +371,7 @@ function VariantRow({ v, mu, currency, onChanged }: { v: SellerProductDetail['va
         <Field id={`vp-${v.id}`} label={t('seller.form.price', { currency })}><input id={`vp-${v.id}`} className="input" inputMode="decimal" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         <Field id={`vo-${v.id}`} label={t('seller.form.oldPrice')}><input id={`vo-${v.id}`} className="input" inputMode="decimal" dir="ltr" value={old} onChange={(e) => setOld(e.target.value)} /></Field>
         <button type="submit" className="btn-secondary col-span-2 sm:col-span-1" disabled={busy === 'price'}>{busy === 'price' && <Spinner />}{t('seller.form.updatePrice')}</button>
+        <EarningsHint categoryId={categoryId} price={price} productId={productId} />
       </form>
       <div className="flex flex-wrap items-end gap-3">
         <p className={`tabular w-full text-sm font-semibold ${available <= 0 ? 'text-danger-600' : 'text-ink-800'}`} data-testid="stock-now">{t('seller.form.stockNow', { count: available })}</p>

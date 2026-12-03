@@ -208,12 +208,32 @@ export class StaffAlertsService {
       WHERE i."lowStockAlertedAt" IS NULL AND i."onHand" - i.reserved <= i."lowStockThreshold"
         AND v."isActive" AND p.status = 'ACTIVE' AND p."deletedAt" IS NULL AND s."sellerId" = ${house}::uuid
       ORDER BY available, p.title LIMIT 200`);
-    if (!low.length) return { alerted: 0 };
+    const sellers = await this.scanSellerLowStock(house);
+    if (!low.length) return { alerted: 0, sellers };
     await this.prisma.inventory.updateMany({ where: { id: { in: low.map((l) => l.id) } }, data: { lowStockAlertedAt: new Date() } });
     const shown = low.slice(0, 5).map((l) => `${l.title} (${l.sku}) — ${l.available <= 0 ? 'sold out' : `${l.available} left`}`);
     const list = shown.join('; ') + (low.length > 5 ? `; and ${low.length - 5} more` : '');
     await this.send('STAFF_LOW_STOCK', { count: low.length, list }, '/inventory?store=house&stock=low');
-    return { alerted: low.length };
+    return { alerted: low.length, sellers };
+  }
+
+  /** The same for every other shop: one alert per seller (to whoever looks after their products), once per fall. */
+  async scanSellerLowStock(house: string) {
+    const low = await this.prisma.$queryRaw<{ id: string; sellerId: string; title: string; available: number }[]>(Prisma.sql`
+      SELECT i.id, s."sellerId", p.title, (i."onHand" - i.reserved)::int AS available
+      FROM "Inventory" i JOIN "ProductVariant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" JOIN "Store" s ON s.id = p."storeId"
+      WHERE i."lowStockAlertedAt" IS NULL AND i."onHand" - i.reserved <= i."lowStockThreshold"
+        AND v."isActive" AND p.status = 'ACTIVE' AND p."deletedAt" IS NULL AND s."sellerId" <> ${house}::uuid
+      ORDER BY s."sellerId", available, p.title LIMIT 2000`);
+    if (!low.length) return 0;
+    await this.prisma.inventory.updateMany({ where: { id: { in: low.map((l) => l.id) } }, data: { lowStockAlertedAt: new Date() } });
+    const bySeller = new Map<string, typeof low>();
+    for (const l of low) bySeller.set(l.sellerId, [...(bySeller.get(l.sellerId) ?? []), l]);
+    for (const [sellerId, rows] of bySeller) {
+      const list = rows.slice(0, 5).map((l) => `${l.title} — ${l.available <= 0 ? 'sold out' : `${l.available} left`}`).join('; ') + (rows.length > 5 ? `; and ${rows.length - 5} more` : '');
+      await this.notifications.notifySeller({ sellerId }, 'SELLER_LOW_STOCK', { count: rows.length, list }, { link: 'inventory?filter=low' });
+    }
+    return bySeller.size;
   }
 
   // ------------------------------------------------------------------ preferences

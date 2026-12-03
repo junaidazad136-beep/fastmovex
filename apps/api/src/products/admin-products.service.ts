@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EVENTS } from '../notifications/notification.events';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -9,6 +11,7 @@ export class AdminProductsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   async approve(id: string, adminId: string) {
@@ -21,6 +24,7 @@ export class AdminProductsService {
     if (p.store.seller.status !== 'APPROVED') throw new BadRequestException('Seller is not approved');
     await this.prisma.product.update({ where: { id }, data: { status: 'ACTIVE', moderationNote: null } });
     await this.audit.log({ actorId: adminId, action: 'product.approve', entityType: 'Product', entityId: id });
+    this.events?.emit(EVENTS.PRODUCT_MODERATED, { id, status: 'ACTIVE' });
     return { id, status: 'ACTIVE' as const };
   }
 
@@ -31,6 +35,7 @@ export class AdminProductsService {
     if (!['PENDING_REVIEW', 'ACTIVE'].includes(p.status)) throw new BadRequestException(`Cannot reject a ${p.status} product`);
     await this.prisma.product.update({ where: { id }, data: { status: 'REJECTED', moderationNote: reason } });
     await this.audit.log({ actorId: adminId, action: 'product.reject', entityType: 'Product', entityId: id, before: { status: p.status }, after: { reason } });
+    this.events?.emit(EVENTS.PRODUCT_MODERATED, { id, status: 'REJECTED', reason });
     return { id, status: 'REJECTED' as const };
   }
 

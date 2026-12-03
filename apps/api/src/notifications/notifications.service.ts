@@ -13,6 +13,14 @@ const BATCH = 25;
  * Outbox pattern: notify() only writes rows (fast, inside the request). A background worker sends them,
  * retries with backoff, and gives up after 5 attempts. A slow SMS provider can never slow down checkout.
  */
+/** Which Seller Central area a seller alert belongs to; `undefined` = owner only, `null` = the whole team. */
+export const SELLER_ALERT_AREA: Partial<Record<NotificationType, string | null>> = {
+  SELLER_NEW_ORDER: 'orders', SELLER_LATE_PACKING: 'orders', SELLER_CANCEL_FEE: 'orders', SELLER_RETURN_NEW: 'orders', SELLER_WARRANTY_NEW: 'orders', SELLER_WARRANTY_OVERDUE: 'orders',
+  SELLER_LOW_STOCK: 'products', SELLER_PRODUCT_STATUS: 'products', SELLER_FBF_RECEIVED: 'products',
+  SELLER_QUESTION_NEW: 'messages', SELLER_MESSAGE_NEW: 'messages',
+  PAYOUT_PAID: 'finance', SELLER_ADS_BUDGET: 'marketing',
+};
+
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
@@ -90,6 +98,23 @@ export class NotificationsService {
     });
     setImmediate(() => void this.processQueue()); // low latency; the interval worker is the safety net
     return channels;
+  }
+
+  /**
+   * A seller alert goes to the shop owner and to every active team member allowed in that part of Seller Central
+   * (new orders to those who pack, low stock to those who list products, payouts to finance).
+   */
+  async notifySeller(
+    who: { sellerId: string } | { ownerUserId: string }, type: NotificationType, vars: Record<string, string | number | null | undefined>, data: Record<string, unknown> = {},
+  ) {
+    const area = SELLER_ALERT_AREA[type];
+    const s = await this.prisma.seller.findUnique({
+      where: 'sellerId' in who ? { id: who.sellerId } : { ownerUserId: who.ownerUserId },
+      select: { ownerUserId: true, members: area === undefined ? false : { where: { status: 'ACTIVE', userId: { not: null }, ...(area ? { areas: { has: area } } : {}) }, select: { userId: true } } },
+    });
+    if (!s) return;
+    const ids = new Set([s.ownerUserId, ...((s.members ?? []) as { userId: string | null }[]).map((m) => m.userId!)]);
+    for (const id of ids) await this.notify(id, type, vars, data);
   }
 
   @Interval(15_000)

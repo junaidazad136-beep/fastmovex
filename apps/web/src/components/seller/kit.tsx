@@ -48,3 +48,18 @@ export function MoreButton({ cursor, busy, onMore }: { cursor: string | null; bu
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return <div className="space-y-3" aria-busy="true">{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton h-24 rounded-2xl" />)}</div>;
 }
+
+/** "5 min ago", "yesterday", then a date: for notifications and messages. */
+export function useAgo() {
+  const t = useT();
+  const loc = t.locale === 'ar' ? 'ar-QA-u-nu-latn' : 'en-GB';
+  return (d: string) => {
+    const s = (Date.now() - new Date(d).getTime()) / 1000;
+    const rtf = new Intl.RelativeTimeFormat(loc, { numeric: 'auto' });
+    if (s < 60) return rtf.format(0, 'second');
+    if (s < 3600) return rtf.format(-Math.floor(s / 60), 'minute');
+    if (s < 86_400) return rtf.format(-Math.floor(s / 3600), 'hour');
+    if (s < 7 * 86_400) return rtf.format(-Math.floor(s / 86_400), 'day');
+    return new Date(d).toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+  };
+}

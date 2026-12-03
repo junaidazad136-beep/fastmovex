@@ -24,7 +24,8 @@ interface Ticket {
   userId: string;
   user: { id: string; fullName: string; email: string | null; phone: string | null };
   order: { orderNumber: string; status: string; totalMinor: string; currencyCode: string } | null;
-  messages: { id: string; authorId: string; body: string; isInternal: boolean; createdAt: string; author: { fullName: string } }[];
+  messages: { id: string; authorId: string; body: string; isInternal: boolean; createdAt: string; author: { fullName: string }; fromStaff?: boolean }[];
+  seller?: { id: string; businessName: string; contactPhone: string | null; store: { name: string } | null } | null;
 }
 
 export function TicketDetail({ id }: { id: string }) {
@@ -61,7 +62,7 @@ export function TicketDetail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        back={tk.category === 'chat' ? { href: '/tickets?kind=chat', label: 'Support chat' } : { href: '/tickets?kind=ticket', label: 'Support tickets' }}
+        back={tk.category === 'chat' ? { href: '/tickets?kind=chat', label: 'Support chat' } : tk.category.startsWith('seller') ? { href: '/tickets?kind=seller', label: 'Seller cases' } : { href: '/tickets?kind=ticket', label: 'Support tickets' }}
         title={tk.subject}
         description={<span className="flex flex-wrap items-center gap-2">{tk.number} <StatusBadge status={tk.status} /> <StatusBadge status={tk.priority} /> · {humanize(tk.category)} · opened {formatDateTime(tk.createdAt)}</span>}
       />
@@ -70,7 +71,7 @@ export function TicketDetail({ id }: { id: string }) {
           <Card title="Conversation" bodyClassName="p-0">
             <ol className="space-y-4 p-5">
               {tk.messages.map((m) => {
-                const fromCustomer = m.authorId === tk.userId;
+                const fromCustomer = m.fromStaff === undefined ? m.authorId === tk.userId : !m.fromStaff;
                 return (
                   <li key={m.id} className={clsx('flex', fromCustomer ? 'justify-start' : 'justify-end')}>
                     <div className={clsx('max-w-[85%] rounded-2xl px-4 py-2.5', m.isInternal ? 'border border-dashed border-sand-400 bg-sand-50' : fromCustomer ? 'bg-ink-100' : 'bg-brand-600 text-white')}>
@@ -123,7 +124,16 @@ export function TicketDetail({ id }: { id: string }) {
               </div>
             </Card>
           ) : null}
-          <Card title="Customer">
+          {tk.seller ? (
+            <Card title="Seller">
+              <div className="space-y-1 text-sm">
+                {can('sellers.read') ? <Link href={`/sellers/${tk.seller.id}`} className="link">{tk.seller.businessName}</Link> : <p className="font-medium">{tk.seller.businessName}</p>}
+                {tk.seller.store?.name && tk.seller.store.name !== tk.seller.businessName ? <p className="text-ink-600">Shop: {tk.seller.store.name}</p> : null}
+                {tk.seller.contactPhone ? <p><a href={`tel:${tk.seller.contactPhone}`} className="text-ink-600 hover:underline">{tk.seller.contactPhone}</a></p> : null}
+              </div>
+            </Card>
+          ) : null}
+          <Card title={tk.seller ? 'Opened by' : 'Customer'}>
             <div className="space-y-1 text-sm">
               {can('users.read') ? <Link href={`/customers/${tk.user.id}`} className="link">{tk.user.fullName}</Link> : <p className="font-medium">{tk.user.fullName}</p>}
               {tk.user.email ? <p><a href={`mailto:${tk.user.email}`} className="text-ink-600 hover:underline">{tk.user.email}</a></p> : null}

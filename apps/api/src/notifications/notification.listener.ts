@@ -53,7 +53,7 @@ export class NotificationListener {
         await this.notifications.notify(o.userId, 'ORDER_PLACED', { orderNumber: o.orderNumber, total, slotLine, delivery }, { orderNumber: o.orderNumber });
       }
       for (const so of o.sellerOrders) {
-        await this.notifications.notify(so.seller.ownerUserId, 'SELLER_NEW_ORDER', { orderNumber: o.orderNumber, items: so._count.items }, { orderNumber: o.orderNumber });
+        await this.notifications.notifySeller({ ownerUserId: so.seller.ownerUserId }, 'SELLER_NEW_ORDER', { orderNumber: o.orderNumber, items: so._count.items }, { orderNumber: o.orderNumber });
       }
     });
   }
@@ -162,7 +162,7 @@ export class NotificationListener {
   onSellerCancelFee(e: IdEvent) {
     return this.safe('seller.cancel_fee', async () => {
       const so = await this.prisma.sellerOrder.findUniqueOrThrow({ where: { id: e.id }, select: { seller: { select: { ownerUserId: true } }, order: { select: { orderNumber: true, currencyCode: true } } } });
-      await this.notifications.notify(so.seller.ownerUserId, 'SELLER_CANCEL_FEE', { orderNumber: so.order.orderNumber, fee: formatMoney(SELLER_CANCEL_FEE_QAR_MINOR, so.order.currencyCode) }, { orderNumber: so.order.orderNumber });
+      await this.notifications.notifySeller({ ownerUserId: so.seller.ownerUserId }, 'SELLER_CANCEL_FEE', { orderNumber: so.order.orderNumber, fee: formatMoney(SELLER_CANCEL_FEE_QAR_MINOR, so.order.currencyCode) }, { orderNumber: so.order.orderNumber });
     });
   }
 
@@ -170,7 +170,7 @@ export class NotificationListener {
   onSellerLatePacking(e: IdEvent & { hours?: number }) {
     return this.safe('seller.late_packing', async () => {
       const so = await this.prisma.sellerOrder.findUniqueOrThrow({ where: { id: e.id }, select: { seller: { select: { ownerUserId: true } }, order: { select: { orderNumber: true } } } });
-      await this.notifications.notify(so.seller.ownerUserId, 'SELLER_LATE_PACKING', { orderNumber: so.order.orderNumber, hours: e.hours ?? 24 }, { orderNumber: so.order.orderNumber });
+      await this.notifications.notifySeller({ ownerUserId: so.seller.ownerUserId }, 'SELLER_LATE_PACKING', { orderNumber: so.order.orderNumber, hours: e.hours ?? 24 }, { orderNumber: so.order.orderNumber });
     });
   }
 
@@ -183,7 +183,7 @@ export class NotificationListener {
       });
       const orderNumber = c.orderItem.order.orderNumber;
       if (c.status === 'REQUESTED') {
-        await this.notifications.notify(c.seller.ownerUserId, 'SELLER_WARRANTY_NEW', { product: c.orderItem.productTitle, orderNumber }, { orderNumber });
+        await this.notifications.notifySeller({ ownerUserId: c.seller.ownerUserId }, 'SELLER_WARRANTY_NEW', { product: c.orderItem.productTitle, orderNumber }, { orderNumber });
         return;
       }
       const ar = c.user.locale === 'ar';
@@ -205,7 +205,7 @@ export class NotificationListener {
   onWarrantyOverdue(e: IdEvent) {
     return this.safe('warranty.overdue', async () => {
       const c = await this.prisma.warrantyClaim.findUniqueOrThrow({ where: { id: e.id }, select: { seller: { select: { ownerUserId: true } }, orderItem: { select: { productTitle: true, order: { select: { orderNumber: true } } } } } });
-      await this.notifications.notify(c.seller.ownerUserId, 'SELLER_WARRANTY_OVERDUE', { product: c.orderItem.productTitle, orderNumber: c.orderItem.order.orderNumber }, { orderNumber: c.orderItem.order.orderNumber });
+      await this.notifications.notifySeller({ ownerUserId: c.seller.ownerUserId }, 'SELLER_WARRANTY_OVERDUE', { product: c.orderItem.productTitle, orderNumber: c.orderItem.order.orderNumber }, { orderNumber: c.orderItem.order.orderNumber });
     });
   }
 
@@ -221,16 +221,51 @@ export class NotificationListener {
   onPayout(e: IdEvent) {
     return this.safe('payout.paid', async () => {
       const p = await this.prisma.sellerPayout.findUniqueOrThrow({ where: { id: e.id }, select: { amountMinor: true, currencyCode: true, seller: { select: { ownerUserId: true, ibanLast4: true } } } });
-      await this.notifications.notify(p.seller.ownerUserId, 'PAYOUT_PAID', { amount: formatMoney(p.amountMinor, p.currencyCode), last4: p.seller.ibanLast4 ?? '' });
+      await this.notifications.notifySeller({ ownerUserId: p.seller.ownerUserId }, 'PAYOUT_PAID', { amount: formatMoney(p.amountMinor, p.currencyCode), last4: p.seller.ibanLast4 ?? '' });
     });
   }
 
   @OnEvent(EVENTS.TICKET_REPLIED, { async: true })
   onTicket(e: IdEvent) {
     return this.safe('ticket.replied', async () => {
-      const t = await this.prisma.supportTicket.findUniqueOrThrow({ where: { id: e.id }, select: { userId: true, number: true, category: true } });
+      const t = await this.prisma.supportTicket.findUniqueOrThrow({ where: { id: e.id }, select: { userId: true, number: true, category: true, subject: true } });
       if (t.category === 'chat') await this.notifications.notify(t.userId, 'CHAT_REPLY', {}, { ticket: t.number, chat: true });
+      else if (t.category.startsWith('seller:')) await this.notifications.notify(t.userId, 'SELLER_CASE_REPLY', { ticket: t.number, subject: t.subject }, { case: t.number });
       else await this.notifications.notify(t.userId, 'TICKET_REPLY', { ticket: t.number }, { ticket: t.number });
+    });
+  }
+
+  // ------------------------------------------------------------------ seller alerts
+
+  @OnEvent(EVENTS.QUESTION_ASKED, { async: true })
+  onQuestion(e: IdEvent) {
+    return this.safe('question.asked', async () => {
+      const q = await this.prisma.productQuestion.findUniqueOrThrow({ where: { id: e.id }, select: { body: true, product: { select: { title: true, store: { select: { sellerId: true } } } } } });
+      await this.notifications.notifySeller({ sellerId: q.product.store.sellerId }, 'SELLER_QUESTION_NEW', { product: q.product.title, question: q.body.slice(0, 140) }, { questionId: e.id });
+    });
+  }
+
+  @OnEvent(EVENTS.RETURN_REQUESTED, { async: true })
+  onReturnRequested(e: IdEvent) {
+    return this.safe('return.requested', async () => {
+      const r = await this.prisma.returnRequest.findUniqueOrThrow({
+        where: { id: e.id },
+        select: { reason: true, orderItem: { select: { productTitle: true, order: { select: { orderNumber: true } }, sellerOrder: { select: { sellerId: true } } } } },
+      });
+      await this.notifications.notifySeller({ sellerId: r.orderItem.sellerOrder.sellerId }, 'SELLER_RETURN_NEW', { product: r.orderItem.productTitle, orderNumber: r.orderItem.order.orderNumber, reason: (r.reason ?? '').slice(0, 140) }, { returnId: e.id });
+    });
+  }
+
+  @OnEvent(EVENTS.PRODUCT_MODERATED, { async: true })
+  onModerated(e: IdEvent) {
+    return this.safe('product.moderated', async () => {
+      const p = await this.prisma.product.findUniqueOrThrow({ where: { id: e.id }, select: { title: true, store: { select: { sellerId: true, seller: { select: { isHouse: true } } } } } });
+      if (p.store.seller.isHouse) return; // our own store: staff did it themselves
+      const live = e.status === 'ACTIVE';
+      await this.notifications.notifySeller({ sellerId: p.store.sellerId }, 'SELLER_PRODUCT_STATUS', {
+        product: p.title, status: live ? 'approved and live' : 'not approved', statusAr: live ? 'تمت الموافقة وهو معروض الآن' : 'لم تتم الموافقة',
+        reasonLine: !live && e.reason ? ` ${e.reason}` : '',
+      }, { productId: e.id });
     });
   }
 }
