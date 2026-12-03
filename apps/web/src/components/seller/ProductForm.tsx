@@ -15,6 +15,7 @@ import { useToast } from '@/lib/state/toast';
 import { paths, pick } from '@/lib/urls';
 import { Spinner } from '../ui/Spinner';
 import { Field } from './BecomeSeller';
+import { BarcodeLookup } from './BarcodeLookup';
 import { EarningsHint } from './Earnings';
 import { SizeChartPicker } from './SizeChartPicker';
 import { PRODUCT_TONE } from './Products';
@@ -191,6 +192,11 @@ export function NewProductForm() {
           <Field id="pf-old" label={t('seller.form.oldPrice')} hint={t('seller.form.oldPriceHint')}><input id="pf-old" className="input" inputMode="decimal" dir="ltr" value={v.oldPrice} onChange={(e) => setV({ ...v, oldPrice: e.target.value })} /></Field>
           <Field id="pf-stock" label={t('seller.form.stock')}><input id="pf-stock" className="input" inputMode="numeric" dir="ltr" value={v.stock} onChange={(e) => setV({ ...v, stock: e.target.value.replace(/[^\d]/g, '') })} /></Field>
           <Field id="pf-barcode" label={t('seller.form.barcode')}><input id="pf-barcode" className="input" inputMode="numeric" dir="ltr" value={v.barcode} onChange={(e) => setV({ ...v, barcode: e.target.value })} /></Field>
+          <BarcodeLookup code={v.barcode} onCode={(c) => setV((x) => ({ ...x, barcode: c }))} onUse={(m) => setF((x) => ({
+            ...x, title: x.title || m.title, titleAr: x.titleAr || (m.titleAr ?? ''), shortDescription: x.shortDescription || (m.shortDescription ?? ''), shortDescriptionAr: x.shortDescriptionAr || (m.shortDescriptionAr ?? ''),
+            description: x.description || (m.description ?? ''), descriptionAr: x.descriptionAr || (m.descriptionAr ?? ''), brandId: x.brandId || (m.brandId ?? ''), categoryId: x.categoryId || m.categoryId,
+            warrantyMonths: x.warrantyMonths || (m.warrantyMonths != null ? String(m.warrantyMonths) : ''),
+          }))} />
         </div>
         <Field id="pf-sku" label={t('seller.form.sku')} hint={t('seller.form.skuHint')}><input id="pf-sku" className="input font-mono" dir="ltr" maxLength={64} value={v.sku} onChange={(e) => { setSkuTouched(true); setV({ ...v, sku: e.target.value.toUpperCase().replace(/[^A-Z0-9._-]/g, '') }); }} /></Field>
       </section>

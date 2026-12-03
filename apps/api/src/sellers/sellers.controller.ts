@@ -5,7 +5,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { AllowPendingSeller, CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { AllowPendingSeller, CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { UPLOAD_LIMITS } from '../storage/file-validation';
 import { AdminSellersService } from './admin-sellers.service';
@@ -35,8 +35,13 @@ export class SellerApplyController {
 export class SellerAccountController {
   constructor(private readonly onboarding: SellerOnboardingService) {}
 
-  @Get() me(@CurrentSeller() s: SellerContext) {
-    return this.onboarding.getMine(s.id);
+  @SellerAccess('any') @Get() async me(@CurrentSeller() s: SellerContext) {
+    const me = await this.onboarding.getMine(s.id);
+    const access = { role: s.role ?? 'owner', areas: s.areas ?? [] };
+    if (access.role === 'owner') return { ...me, access };
+    // a team member sees the shop, not the owner's papers or bank
+    const { legalName: _l, commercialRegNo: _c, taxNumber: _t, bankName: _b, accountHolder: _a, ibanLast4: _i, documents: _d, checklist: _k, pickup: _p, ...shop } = me;
+    return { ...shop, access };
   }
 
   @Patch() update(@CurrentSeller() s: SellerContext, @Body() dto: UpdateSellerProfileDto, @CurrentUser() u: AuthUser) {

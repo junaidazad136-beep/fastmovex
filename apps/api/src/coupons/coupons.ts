@@ -7,7 +7,7 @@ import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsDate, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, Public, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { CountryService } from '../common/country/country.service';
 import { checkCouponFacts, type CouponRow } from '../pricing/coupon.service';
 import { SellerGuard } from '../common/guards/seller.guard';
@@ -125,6 +125,7 @@ export class AdminCouponsController {
 /** Sellers can only create coupons for their own store, funded by themselves. */
 @ApiTags('Seller / Coupons')
 @ApiBearerAuth()
+@SellerAccess('marketing')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller/coupons', version: '1' })
 export class SellerCouponsController {

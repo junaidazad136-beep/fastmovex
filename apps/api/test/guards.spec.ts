@@ -1,7 +1,7 @@
 import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
-  ALLOW_PENDING_SELLER_KEY, IS_PUBLIC_KEY, PERMISSIONS_KEY, ROLES_KEY,
+  ALLOW_PENDING_SELLER_KEY, SELLER_AREA_KEY, IS_PUBLIC_KEY, PERMISSIONS_KEY, ROLES_KEY,
 } from '../src/common/decorators/auth.decorators';
 import { AccessGuard } from '../src/common/guards/access.guard';
 import { JwtAuthGuard } from '../src/common/guards/jwt-auth.guard';
@@ -68,13 +68,13 @@ describe('AccessGuard (admin permissions)', () => {
 
 describe('SellerGuard + ownership (seller isolation)', () => {
   const sellerUser = { id: 'owner-A', roles: ['SELLER'], permissions: [] };
-  const prismaWith = (seller: unknown) => ({ seller: { findUnique: jest.fn().mockResolvedValue(seller) } }) as never;
+  const prismaWith = (seller: unknown, member: unknown = null) => ({ seller: { findUnique: jest.fn().mockResolvedValue(seller) }, sellerMember: { findFirst: jest.fn().mockResolvedValue(member), update: jest.fn().mockResolvedValue({}) } }) as never;
 
   it('attaches the seller that belongs to the logged-in user', async () => {
     const req: Record<string, unknown> = { user: sellerUser };
     const g = new SellerGuard(prismaWith({ id: 'seller-A', status: 'APPROVED', countryCode: 'QA' }), fakeReflector({}));
     await g.canActivate(fakeContext(req));
-    expect(req.seller).toEqual({ id: 'seller-A', status: 'APPROVED', countryCode: 'QA' });
+    expect(req.seller).toEqual({ id: 'seller-A', status: 'APPROVED', countryCode: 'QA', role: 'owner', areas: ['orders', 'products', 'messages', 'marketing', 'finance'] });
   });
 
   it('pending seller blocked from normal routes', async () => {
@@ -90,6 +90,28 @@ describe('SellerGuard + ownership (seller isolation)', () => {
   it('suspended seller blocked even on onboarding routes', async () => {
     const g = new SellerGuard(prismaWith({ id: 's', status: 'SUSPENDED', countryCode: 'QA' }), fakeReflector({ [ALLOW_PENDING_SELLER_KEY]: true }));
     await expect(g.canActivate(fakeContext({ user: sellerUser }))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  describe('team members (own login, limited areas)', () => {
+    const staff = { id: 'staff-1', roles: ['CUSTOMER'], permissions: [] };
+    const member = { id: 'm1', areas: ['orders'], lastSeenAt: new Date(), seller: { id: 'seller-A', status: 'APPROVED', countryCode: 'QA' } };
+    it('reaches a route of an area they were given, acting for the shop', async () => {
+      const req: Record<string, unknown> = { user: staff };
+      const g = new SellerGuard(prismaWith(null, member), fakeReflector({ [SELLER_AREA_KEY]: 'orders' }));
+      await expect(g.canActivate(fakeContext(req))).resolves.toBe(true);
+      expect(req.seller).toMatchObject({ id: 'seller-A', role: 'member', memberId: 'm1', areas: ['orders'] });
+    });
+    it('is stopped at an area they were not given', async () => {
+      const g = new SellerGuard(prismaWith(null, member), fakeReflector({ [SELLER_AREA_KEY]: 'finance' }));
+      await expect(g.canActivate(fakeContext({ user: staff }))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+    it('is stopped at owner-only routes and at routes without an area', async () => {
+      await expect(new SellerGuard(prismaWith(null, member), fakeReflector({ [SELLER_AREA_KEY]: 'owner' })).canActivate(fakeContext({ user: staff }))).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(new SellerGuard(prismaWith(null, member), fakeReflector({})).canActivate(fakeContext({ user: staff }))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+    it("reaches the shared parts ('any')", async () => {
+      await expect(new SellerGuard(prismaWith(null, member), fakeReflector({ [SELLER_AREA_KEY]: 'any' })).canActivate(fakeContext({ user: staff }))).resolves.toBe(true);
+    });
   });
 
   it('non-seller user -> 403', async () => {

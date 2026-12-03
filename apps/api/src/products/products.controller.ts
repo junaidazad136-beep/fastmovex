@@ -7,7 +7,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, Public, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { UPLOAD_LIMITS } from '../storage/file-validation';
 import { AdminProductsService } from './admin-products.service';
@@ -49,6 +49,7 @@ export class PublicProductsController {
 
 @ApiTags('Seller / Products')
 @ApiBearerAuth()
+@SellerAccess('products')
 @UseGuards(SellerGuard) // approved sellers only; seller comes from the token, never the URL
 @Controller({ path: 'seller', version: '1' })
 export class SellerProductsController {

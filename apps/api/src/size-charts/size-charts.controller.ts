@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSizeChartDto, UpdateSizeChartDto } from './size-charts.dto';
@@ -33,6 +33,7 @@ export class AdminSizeChartsController {
 
 @ApiTags('Seller / Size charts')
 @ApiBearerAuth()
+@SellerAccess('products')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller/size-charts', version: '1' })
 export class SellerSizeChartsController {

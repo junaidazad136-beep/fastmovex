@@ -239,7 +239,7 @@ export class OrdersService {
    * sound), products by status and how many are running low. Counts only; one round trip.
    */
   async sellerSummary(sellerId: string, userId?: string) {
-    const [byStatus, newest, products, low, questions, returns, cases, bell] = await Promise.all([
+    const [byStatus, newest, products, low, questions, returns, cases, bell, messages] = await Promise.all([
       this.prisma.sellerOrder.groupBy({ by: ['status'], where: { sellerId }, _count: { _all: true } }),
       this.prisma.sellerOrder.findFirst({ where: { sellerId, status: 'CONFIRMED' }, orderBy: { createdAt: 'desc' }, select: { id: true, createdAt: true } }),
       this.prisma.product.groupBy({ by: ['status'], where: { store: { sellerId }, deletedAt: null }, _count: { _all: true } }),
@@ -253,6 +253,7 @@ export class OrdersService {
       // support answered a case and waits for the seller
       this.prisma.supportTicket.count({ where: { sellerId, category: { startsWith: 'seller:' }, status: 'PENDING_CUSTOMER' } }),
       userId ? this.prisma.notification.count({ where: { userId, channel: 'IN_APP', readAt: null, type: { startsWith: 'SELLER_' } } }).then(async (n) => n + await this.prisma.notification.count({ where: { userId, channel: 'IN_APP', readAt: null, type: 'PAYOUT_PAID' } })) : Promise.resolve(0),
+      this.prisma.supportTicket.count({ where: { sellerId, category: 'order_message', status: 'PENDING_SELLER' } }),
     ]);
     const o = (st: OrderStatus[]) => byStatus.filter((r) => st.includes(r.status)).reduce((n, r) => n + r._count._all, 0);
     const p = (st: string) => products.find((r) => r.status === st)?._count._all ?? 0;
@@ -261,7 +262,7 @@ export class OrdersService {
       newestNew: newest ? { id: newest.id, at: newest.createdAt } : null,
       products: { live: p('ACTIVE'), inReview: p('PENDING_REVIEW'), draft: p('DRAFT'), rejected: p('REJECTED'), lowStock: Number(low[0]?.n ?? 0) },
       /** waiting for the seller: customers' questions to answer, returns to decide or receive */
-      todo: { questions, returns, cases },
+      todo: { questions, returns, cases, messages },
       /** unread in the Seller Central bell */
       bell,
     };

@@ -64,6 +64,8 @@ import { SizeChartsModule } from './size-charts/size-charts.module';
 import { TranslationModule } from './translation/translation.module';
 import { SellersModule } from './sellers/sellers.module';
 import { SellerCentralModule } from './sellers/central';
+import { SellerTeamModule } from './sellers/team';
+import { OrderMessagesModule } from './sellers/messages';
 import { StorageModule } from './storage/storage.service';
 
 import { SeoModule } from './seo/seo';
@@ -90,6 +92,8 @@ import { SeoModule } from './seo/seo';
     CategoriesModule,
     SellersModule,
     SellerCentralModule,
+    SellerTeamModule,
+    OrderMessagesModule,
     ProductsModule,
     SizeChartsModule,
     TranslationModule,

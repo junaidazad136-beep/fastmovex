@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { randomUUID } from 'crypto';
 import { AuthUser, SellerContext } from '../common/auth-user';
 import { CountryService } from '../common/country/country.service';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { CartService } from '../cart/cart.service';
 import { ProductCardService } from '../catalog/product-card.service';
@@ -68,6 +68,7 @@ export class OrdersController {
 
 @ApiTags('Seller / Orders')
 @ApiBearerAuth()
+@SellerAccess('orders')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller/orders', version: '1' })
 export class SellerOrdersController {
@@ -75,7 +76,7 @@ export class SellerOrdersController {
 
   @Get() list(@CurrentSeller() s: SellerContext, @Query() q: OrdersQuery) { return this.orders.listForSeller(s.id, q); }
   /** Seller Center home: orders by stage, newest new order, products by status (before :id so "summary" is not an id). */
-  @Get('summary') summary(@CurrentSeller() s: SellerContext, @CurrentUser() u: AuthUser) { return this.orders.sellerSummary(s.id, u.id); }
+  @SellerAccess('any') @Get('summary') summary(@CurrentSeller() s: SellerContext, @CurrentUser() u: AuthUser) { return this.orders.sellerSummary(s.id, u.id); }
   @Get(':id') detail(@CurrentSeller() s: SellerContext, @Param('id', ParseUUIDPipe) id: string) { return this.orders.detailForSeller(s.id, id); }
 
   @HttpCode(200) @Post(':id/status')

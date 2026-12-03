@@ -34,11 +34,12 @@ export function TicketsList() {
   const [f, setF, ready] = useUrlState({ kind: 'ticket', status: 'OPEN', priority: '', assigned: '' });
   const chat = f.kind === 'chat';
   const seller = f.kind === 'seller';
-  const convo = chat || seller;
+  const orderMsgs = f.kind === 'messages';
+  const convo = chat || seller || orderMsgs;
   const list = useCursorList<Ticket>(ready ? `/admin/tickets${qs({ kind: f.kind, status: f.status, priority: f.priority, assigned: f.assigned })}` : null);
   return (
     <>
-      <PageHeader title={chat ? 'Support chat' : seller ? 'Seller cases' : 'Support tickets'} description={chat ? 'Customers write from the website. Your reply appears in their chat and they get a notification. "Open" = the customer is waiting for you.' : seller ? 'Sellers open cases from Seller Central → Help. Your reply appears in their case and their bell. "Open" = the seller is waiting for you.' : undefined} />
+      <PageHeader title={chat ? 'Support chat' : seller ? 'Seller cases' : orderMsgs ? 'Order messages' : 'Support tickets'} description={chat ? 'Customers write from the website. Your reply appears in their chat and they get a notification. "Open" = the customer is waiting for you.' : seller ? 'Sellers open cases from Seller Central → Help. Your reply appears in their case and their bell. "Open" = the seller is waiting for you.' : orderMsgs ? 'Customers and shops writing about an order. Read along when there is a dispute; phone numbers, emails and links are hidden automatically.' : undefined} />
       <Card bodyClassName="p-0">
         <Tabs value={f.status} onChange={(status) => setF({ status })} tabs={TABS} />
         <div className="flex flex-wrap gap-2 border-b border-ink-100 p-3">
@@ -65,7 +66,7 @@ export function TicketsList() {
                     <Link href={`/tickets/${t.id}`} className="font-medium after:absolute after:inset-0 hover:text-brand-700">{t.subject}</Link>
                     <p className="text-xs text-ink-500">{t.number}{t.order ? ` · ${t.order.orderNumber}` : ''}</p>
                   </td>
-                  <td className="td">{seller && t.seller ? <>{t.seller.businessName}<p className="text-xs text-ink-500">{humanize(t.category.replace('seller:', ''))}</p></> : t.user.fullName}</td>
+                  <td className="td">{orderMsgs && t.seller ? <>{t.user.fullName}<p className="text-xs text-ink-500">with {t.seller.businessName}</p></> : seller && t.seller ? <>{t.seller.businessName}<p className="text-xs text-ink-500">{humanize(t.category.replace('seller:', ''))}</p></> : t.user.fullName}</td>
                   <td className="td max-w-xs text-ink-600">
                     {convo && t.last ? (
                       <span className={`line-clamp-2 ${t.last.fromCustomer && t.status === 'OPEN' ? 'font-semibold text-ink-900' : ''}`}>

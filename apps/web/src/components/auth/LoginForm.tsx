@@ -161,7 +161,7 @@ export function LoginForm({ nextParam, reset, expired, seller = false }: { nextP
         onChallenge={(c) => { setIdentityLabel(t('auth.social.twoStep')); setChallenge(c.challenge); setCode(''); setRecovery(false); setError(''); }}
       />
       <p className="mt-6 text-center text-sm text-ink-600">
-        {t('auth.noAccount')} <Link href={seller ? paths.sellerRegister(l) : paths.register(l, nextParam)} className="link">{seller ? t('sellerSite.register') : t('auth.createAccount')}</Link>
+        {t('auth.noAccount')} <Link href={seller ? paths.sellerRegister(l, nextParam) : paths.register(l, nextParam)} className="link">{seller ? t('sellerSite.register') : t('auth.createAccount')}</Link>
       </p>
     </AuthCard>
   );

@@ -10,7 +10,7 @@ import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, M
 import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, Public, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { afterCursor, decodeCursor, toPage } from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
@@ -277,6 +277,7 @@ export class ReviewsController {
   @ApiBearerAuth() @Get('me/reviewable') reviewable(@CurrentUser() u: AuthUser) { return this.svc.reviewable(u.id); }
 }
 
+@SellerAccess('messages')
 @ApiTags('Seller / Reviews') @ApiBearerAuth() @UseGuards(SellerGuard)
 @Controller({ path: 'seller/reviews', version: '1' })
 export class SellerReviewsController {

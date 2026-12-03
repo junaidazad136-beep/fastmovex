@@ -5,6 +5,8 @@ export type ProductStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' |
 
 export interface SellerMe {
   id: string;
+  /** who is signed in: the owner (everything) or a team member (only some areas) */
+  access?: { role: 'owner' | 'member'; areas: string[] };
   businessName: string;
   legalName: string | null;
   commercialRegNo: string | null;

@@ -26,6 +26,7 @@ import { MissedDelivery } from './MissedDelivery';
 import { OrderDocuments } from './OrderDocuments';
 import { CashRefunds } from './CashRefunds';
 import { WarrantyDialog } from './WarrantyDialog';
+import { MessageShop } from './OrderMessages';
 import { StatusBadge } from './StatusBadge';
 
 const STEP_OF: Partial<Record<OrderStatus, number>> = {
@@ -221,6 +222,11 @@ function Shipment({ so, order, index, total, onReturn, onWarranty, guest, guestT
           </li>
         ))}
       </ul>
+      {!guest && (
+        <footer className="flex justify-end border-t border-ink-100 px-3 py-2">
+          <MessageShop sellerOrderId={so.id} store={pick(l, so.seller.store.name, so.seller.store.nameAr)} />
+        </footer>
+      )}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { useToast } from '@/lib/state/toast';
 import { Spinner } from '../ui/Spinner';
 import { Field } from './BecomeSeller';
 import { useDate } from './kit';
+import { useSeller } from './SellerShell';
 
 type State = 'good' | 'warn' | 'bad' | 'none';
 type Key = 'cancellations' | 'lateDispatch' | 'returns' | 'rating' | 'questions';
@@ -93,6 +94,7 @@ export function HolidayCard() {
   const [until, setUntil] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const { me } = useSeller();
   const load = useCallback(() => api<{ awayUntil: string | null; awayMessage: string | null }>('/seller/away').then(setState).catch(() => setState({ awayUntil: null, awayMessage: null })), []);
   useEffect(() => { void load(); }, [load]);
 
@@ -110,6 +112,7 @@ export function HolidayCard() {
 
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const max = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+  if (me.access?.role === 'member') return null; // only the owner closes the shop
   return (
     <section className="card space-y-3 p-5" data-testid="holiday-card">
       <h2 className="flex items-center gap-2 font-semibold"><Palmtree className="size-5 text-brand-600" aria-hidden />{t('seller.holiday.title')}</h2>

@@ -10,7 +10,7 @@ import { tzFor } from '../analytics/range';
 import { AuditService } from '../audit/audit.service';
 import { sendPdf } from '../cash/cash';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, Public, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { OrderAccessService } from '../common/order-access.service';
 import { shipmentPaidTotal } from '../finance/finance-math';
@@ -450,6 +450,7 @@ class SellerLabelsQuery {
 
 /** A marketplace seller prints the label + packing list for their own shipments (never another seller's). */
 @ApiTags('Seller / Orders') @ApiBearerAuth()
+@SellerAccess('orders')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller', version: '1' })
 export class SellerDocumentsController {

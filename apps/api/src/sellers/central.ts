@@ -9,7 +9,7 @@ import { ArrayMaxSize, ArrayMinSize, IsIn, IsInt, IsOptional, IsString, IsUUID, 
 import { randomBytes } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { CommissionModule, CommissionService } from '../commission/commission.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,7 +29,7 @@ export const casePriority = (topic: CaseTopic) => (topic === 'payment' || topic 
 export const SELLER_NOTIFICATION_TYPES = [
   'SELLER_APPROVED', 'SELLER_REJECTED', 'SELLER_NEW_ORDER', 'PAYOUT_PAID', 'SELLER_BANK_CHANGED', 'SELLER_CANCEL_FEE', 'SELLER_WARRANTY_NEW',
   'SELLER_WARRANTY_OVERDUE', 'SELLER_LATE_PACKING', 'SELLER_CASE_REPLY', 'SELLER_LOW_STOCK', 'SELLER_QUESTION_NEW', 'SELLER_RETURN_NEW',
-  'SELLER_PRODUCT_STATUS', 'SELLER_MESSAGE_NEW', 'SELLER_ADS_BUDGET', 'SELLER_FBF_RECEIVED',
+  'SELLER_PRODUCT_STATUS', 'SELLER_MESSAGE_NEW', 'SELLER_ADS_BUDGET', 'SELLER_FBF_RECEIVED', 'SELLER_TEAM_JOINED',
 ] as const;
 
 class CreateCaseDto {
@@ -290,6 +290,34 @@ export class SellerCentralService {
     return { saved: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
   }
 
+  // ------------------------------------------------------------------ barcode
+
+  /**
+   * A scanned or typed barcode: is it already one of the seller's products, and does FastMoveX know the product from
+   * another listing (name, brand, category and details to start from: never another seller's photos or price)?
+   */
+  async barcode(sellerId: string, raw: string) {
+    const code = raw.replace(/\s+/g, '');
+    if (!/^[0-9A-Za-z-]{6,32}$/.test(code)) throw new BadRequestException('That does not look like a barcode');
+    const mine = await this.prisma.productVariant.findFirst({
+      where: { barcode: code, product: { deletedAt: null, store: { sellerId } } },
+      select: { id: true, sku: true, product: { select: { id: true, title: true } } },
+    });
+    const known = await this.prisma.product.findFirst({
+      where: { deletedAt: null, status: 'ACTIVE', variants: { some: { barcode: code } }, store: { sellerId: { not: sellerId } } },
+      orderBy: { soldCount: 'desc' },
+      select: {
+        title: true, titleAr: true, shortDescription: true, shortDescriptionAr: true, description: true, descriptionAr: true, specs: true,
+        brandId: true, brand: { select: { name: true } }, categoryId: true, category: { select: { name: true } }, warrantyMonths: true,
+      },
+    });
+    return {
+      code,
+      mine: mine ? { productId: mine.product.id, title: mine.product.title, sku: mine.sku, variantId: mine.id } : null,
+      match: known ? { ...known, brandName: known.brand?.name ?? null, categoryName: known.category.name, brand: undefined, category: undefined } : null,
+    };
+  }
+
   // ------------------------------------------------------------------ fees
 
   /** What FastMoveX keeps and what the seller gets for one unit at this price, by the rule that would apply today. */
@@ -311,7 +339,7 @@ export class SellerCentralService {
 }
 
 @ApiTags('Seller / Central') @ApiBearerAuth()
-@UseGuards(SellerGuard)
+@UseGuards(SellerGuard) @SellerAccess('any')
 @Controller({ path: 'seller', version: '1' })
 export class SellerCentralController {
   constructor(private readonly svc: SellerCentralService) {}
@@ -327,10 +355,11 @@ export class SellerCentralController {
   @Get('notifications') bell(@CurrentUser() u: AuthUser, @Query('cursor') cursor?: string) { return this.svc.bell(u.id, cursor); }
   @HttpCode(200) @Post('notifications/read') read(@CurrentUser() u: AuthUser, @Body() d: { id?: string }) { return this.svc.markRead(u.id, typeof d?.id === 'string' ? d.id : undefined); }
 
-  @Get('inventory') inventory(@CurrentSeller() s: SellerContext, @Query() q: InventoryQuery) { return this.svc.inventory(s.id, q); }
-  @HttpCode(200) @Post('inventory') save(@CurrentSeller() s: SellerContext, @CurrentUser() u: AuthUser, @Body() d: InventoryBulkDto) { return this.svc.saveInventory(s, u.id, d); }
+  @SellerAccess('products') @Get('inventory') inventory(@CurrentSeller() s: SellerContext, @Query() q: InventoryQuery) { return this.svc.inventory(s.id, q); }
+  @SellerAccess('products') @HttpCode(200) @Post('inventory') save(@CurrentSeller() s: SellerContext, @CurrentUser() u: AuthUser, @Body() d: InventoryBulkDto) { return this.svc.saveInventory(s, u.id, d); }
 
-  @Get('fees') fees(@CurrentSeller() s: SellerContext, @Query() q: FeesQuery) { return this.svc.fees(s, q); }
+  @SellerAccess('products') @Get('catalog/barcode/:code') barcode(@CurrentSeller() s: SellerContext, @Param('code') code: string) { return this.svc.barcode(s.id, code); }
+  @SellerAccess('products') @Get('fees') fees(@CurrentSeller() s: SellerContext, @Query() q: FeesQuery) { return this.svc.fees(s, q); }
 }
 
 @Module({ imports: [CommissionModule, ProductsModule], controllers: [SellerCentralController], providers: [SellerCentralService], exports: [SellerCentralService] })

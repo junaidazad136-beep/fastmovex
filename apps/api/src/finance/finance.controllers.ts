@@ -7,7 +7,7 @@ import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { MINOR_AMOUNT_REGEX } from '../common/utils/money';
 import { PaymentsModule } from '../payments/payments.controller';
@@ -94,6 +94,7 @@ export class CustomerReturnsController {
 
 @ApiTags('Seller / Finance')
 @ApiBearerAuth()
+@SellerAccess('finance')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller', version: '1' })
 export class SellerFinanceController {

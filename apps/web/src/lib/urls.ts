@@ -20,7 +20,7 @@ export const paths = {
   accountSettings: (l: Locale) => `/${l}/account/settings`,
   seller: (l: Locale) => `/${l}/seller`,
   sellerLogin: (l: Locale, next?: string) => `/${l}/seller/login${next ? `?next=${encodeURIComponent(next)}` : ''}`,
-  sellerRegister: (l: Locale) => `/${l}/seller/register`,
+  sellerRegister: (l: Locale, next?: string) => `/${l}/seller/register${next ? `?next=${encodeURIComponent(next)}` : ''}`,
   sellerOrders: (l: Locale) => `/${l}/seller/orders`,
   sellerOrder: (l: Locale, id: string) => `/${l}/seller/orders/${id}`,
   sellerProducts: (l: Locale) => `/${l}/seller/products`,

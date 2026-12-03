@@ -84,6 +84,7 @@ export const NAV: NavGroup[] = [
       { href: '/tickets?kind=chat', label: 'Support chat', icon: MessagesSquare, perms: ['tickets.read'], badge: 'chatsWaiting' },
       { href: '/tickets?kind=ticket', label: 'Support tickets', icon: LifeBuoy, perms: ['tickets.read'], badge: 'openTickets' },
       { href: '/tickets?kind=seller', label: 'Seller cases', icon: Briefcase, perms: ['tickets.read'], badge: 'sellerCasesWaiting' },
+      { href: '/tickets?kind=messages', label: 'Order messages', icon: MessageSquareText, perms: ['tickets.read'] },
       { href: '/reviews', label: 'Reviews', icon: MessageSquareText, perms: ['reviews.moderate'], badge: 'reviewsPending' },
       { href: '/questions', label: 'Product questions', icon: MessageCircleQuestion, perms: ['reviews.moderate'], badge: 'questionsPending' },
     ],

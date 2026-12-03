@@ -43,7 +43,7 @@ class AdminTicketQuery {
   @ApiPropertyOptional({ enum: TicketStatus }) @IsOptional() @IsEnum(TicketStatus) status?: TicketStatus;
   @ApiPropertyOptional({ enum: TicketPriority }) @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
   @ApiPropertyOptional({ description: '"me" = assigned to me' }) @IsOptional() @IsString() assigned?: string;
-  @ApiPropertyOptional({ enum: ['chat', 'ticket', 'seller'], description: 'chat = live support chats, seller = cases from sellers, ticket = customers\' tickets' }) @IsOptional() @IsIn(['chat', 'ticket', 'seller']) kind?: 'chat' | 'ticket' | 'seller';
+  @ApiPropertyOptional({ enum: ['chat', 'ticket', 'seller'], description: 'chat = live support chats, seller = cases from sellers, ticket = customers\' tickets' }) @IsOptional() @IsIn(['chat', 'ticket', 'seller', 'messages']) kind?: 'chat' | 'ticket' | 'seller' | 'messages';
   @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string;
 }
 class FaqDto {
@@ -175,7 +175,7 @@ export class SupportService {
     const rows = await this.prisma.supportTicket.findMany({
       where: {
         status: q.status, priority: q.priority,
-        ...(q.kind === 'chat' ? { category: 'chat' } : q.kind === 'seller' ? { category: { startsWith: 'seller' } } : q.kind === 'ticket' ? { AND: [{ category: { not: 'chat' } }, { NOT: { category: { startsWith: 'seller' } } }, { category: { not: 'order_message' } }] } : {}),
+        ...(q.kind === 'chat' ? { category: 'chat' } : q.kind === 'messages' ? { category: 'order_message' } : q.kind === 'seller' ? { category: { startsWith: 'seller' } } : q.kind === 'ticket' ? { AND: [{ category: { not: 'chat' } }, { NOT: { category: { startsWith: 'seller' } } }, { category: { not: 'order_message' } }] } : {}),
         ...(q.assigned === 'me' ? { assignedToId: adminId } : q.assigned === 'none' ? { assignedToId: null } : {}),
         ...afterCursor(decodeCursor(q.cursor)),
       },

@@ -21,6 +21,11 @@ export interface SellerContext {
   id: string;
   status: string;
   countryCode: string;
+  /** 'owner' or a team member's id */
+  role?: 'owner' | 'member';
+  memberId?: string;
+  /** what a team member may open (the owner: everything) */
+  areas?: string[];
 }
 
 export interface RequestMeta {

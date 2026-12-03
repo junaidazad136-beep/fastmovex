@@ -12,7 +12,7 @@ import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, Public, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, Public, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { StorefrontService } from '../common/storefront.service';
 import { afterCursor, decodeCursor, toPage } from '../common/utils/pagination';
@@ -196,6 +196,7 @@ export class AdminQuestionsController {
   @HttpCode(200) @Post(':id/reject') reject(@Param('id', ParseUUIDPipe) id: string, @Body() d: RejectDto, @CurrentUser() u: AuthUser) { return this.svc.reject(id, d, u); }
 }
 
+@SellerAccess('messages')
 @ApiTags('Seller / Questions') @ApiBearerAuth() @UseGuards(SellerGuard)
 @Controller({ path: 'seller/questions', version: '1' })
 export class SellerQuestionsController {

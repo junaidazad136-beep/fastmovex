@@ -20,6 +20,7 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
   const l = t.locale;
   const router = useRouter();
   const next = seller && !nextParam ? paths.seller(l) : safeNext(nextParam, l);
+  const invited = !!nextParam && nextParam.includes('/seller/join/');
   const { market } = useShop();
   const { register } = useSession();
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
@@ -69,8 +70,8 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
 
   return (
     <AuthCard
-      title={seller ? t('sellerSite.registerTitle') : t('auth.registerTitle')}
-      subtitle={seller ? t('sellerSite.registerSubtitle') : t('auth.registerSubtitle')}
+      title={seller && !invited ? t('sellerSite.registerTitle') : t('auth.registerTitle')}
+      subtitle={seller && !invited ? t('sellerSite.registerSubtitle') : t('auth.registerSubtitle')}
       top={!seller && (
         <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-medium leading-tight text-ink-600">
           {[[Package, t('auth.perk.track')], [Heart, t('auth.perk.wishlist')], [BadgeCheck, t('auth.perk.faster')]].map(([I, label]) => {
@@ -106,7 +107,7 @@ export function RegisterForm({ nextParam, seller = false }: { nextParam?: string
       </form>
       <SocialButtons onDone={() => router.replace(next)} />
       <p className="mt-6 text-center text-sm text-ink-600">
-        {t('auth.haveAccount')} <Link href={seller ? paths.sellerLogin(l) : paths.login(l, nextParam)} className="link">{t('auth.signIn')}</Link>
+        {t('auth.haveAccount')} <Link href={seller ? paths.sellerLogin(l, nextParam) : paths.login(l, nextParam)} className="link">{t('auth.signIn')}</Link>
       </p>
     </AuthCard>
   );

@@ -7,7 +7,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
 import { CountryService } from '../common/country/country.service';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { formatMoney } from '../notifications/templates';
 import { AnalyticsService, TopKind } from './analytics.service';
@@ -87,6 +87,7 @@ export class AdminAnalyticsController {
   }
 }
 
+@SellerAccess('finance')
 @ApiTags('Seller / Analytics') @ApiBearerAuth() @UseGuards(SellerGuard)
 @Controller({ path: 'seller/analytics', version: '1' })
 export class SellerAnalyticsController {

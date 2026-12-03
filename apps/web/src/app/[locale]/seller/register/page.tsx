@@ -10,6 +10,9 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/seller/r
 }
 
 /** Step 0 of selling: a FastMoveX account. Then Seller Central asks for the business details. */
-export default function Page() {
-  return <RegisterForm seller />;
+export default async function Page({ searchParams }: PageProps<'/[locale]/seller/register'>) {
+  const sp = await searchParams;
+  const next = Array.isArray(sp.next) ? sp.next[0] : sp.next;
+  // someone invited to a shop's team: an ordinary account, then the invitation (not a seller application)
+  return <RegisterForm seller nextParam={next} />;
 }

@@ -62,7 +62,7 @@ export function TicketDetail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        back={tk.category === 'chat' ? { href: '/tickets?kind=chat', label: 'Support chat' } : tk.category.startsWith('seller') ? { href: '/tickets?kind=seller', label: 'Seller cases' } : { href: '/tickets?kind=ticket', label: 'Support tickets' }}
+        back={tk.category === 'chat' ? { href: '/tickets?kind=chat', label: 'Support chat' } : tk.category === 'order_message' ? { href: '/tickets?kind=messages', label: 'Order messages' } : tk.category.startsWith('seller') ? { href: '/tickets?kind=seller', label: 'Seller cases' } : { href: '/tickets?kind=ticket', label: 'Support tickets' }}
         title={tk.subject}
         description={<span className="flex flex-wrap items-center gap-2">{tk.number} <StatusBadge status={tk.status} /> <StatusBadge status={tk.priority} /> · {humanize(tk.category)} · opened {formatDateTime(tk.createdAt)}</span>}
       />

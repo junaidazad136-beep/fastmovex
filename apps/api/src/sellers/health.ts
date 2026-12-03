@@ -5,7 +5,7 @@ import { IsDate, IsOptional, IsString, MaxLength } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { CacheService } from '../cache/cache.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { StorefrontService } from '../common/storefront.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -157,6 +157,7 @@ const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);
 
 @ApiTags('Seller / Account health')
 @ApiBearerAuth()
+@SellerAccess('any')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller', version: '1' })
 export class SellerHealthController {
@@ -167,7 +168,7 @@ export class SellerHealthController {
   @Get('away') away(@CurrentSeller() s: SellerContext) { return this.svc.awayState(s.id); }
 
   /** Vacation mode on (until a date) or off (`until: null`). */
-  @Put('away') setAway(@CurrentSeller() s: SellerContext, @Body() dto: AwayDto, @CurrentUser() u: AuthUser) { return this.svc.away(s, dto, u.id); }
+  @SellerAccess('owner') @Put('away') setAway(@CurrentSeller() s: SellerContext, @Body() dto: AwayDto, @CurrentUser() u: AuthUser) { return this.svc.away(s, dto, u.id); }
 }
 
 @ApiTags('Admin / Sellers')

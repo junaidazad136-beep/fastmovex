@@ -13,7 +13,7 @@ import { IsEnum, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'c
 import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, SellerContext } from '../common/auth-user';
-import { CurrentSeller, CurrentUser, RequirePermissions } from '../common/decorators/auth.decorators';
+import { CurrentSeller, CurrentUser, RequirePermissions, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
 import { afterCursor, decodeCursor, toPage } from '../common/utils/pagination';
 import { EVENTS } from '../notifications/notification.events';
@@ -209,6 +209,7 @@ export class CustomerWarrantyController {
 
 @ApiTags('Seller')
 @ApiBearerAuth()
+@SellerAccess('orders')
 @UseGuards(SellerGuard)
 @Controller({ path: 'seller', version: '1' })
 export class SellerWarrantyController {
