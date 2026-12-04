@@ -1,5 +1,5 @@
 import {
-  MessagesSquare, Landmark, Percent, Briefcase,
+  MessagesSquare, Landmark, Percent, Briefcase, Megaphone, Container,
   CalendarClock, ClipboardCheck, PackageCheck, ClipboardList, CreditCard, Factory, TrendingDown,
   Banknote, BadgePercent, BarChart3, Boxes, Truck, MessageCircleQuestion, FileSpreadsheet, FileText, LayoutTemplate, Mail, FolderTree, Image as ImageIcon, LayoutDashboard, LifeBuoy, MessageSquareText,
   Languages, Package, Phone, PiggyBank, Receipt, Ruler, Search, Warehouse, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, Store, Tag, Users, UserCog, Zap, type LucideIcon,
@@ -64,6 +64,7 @@ export const NAV: NavGroup[] = [
       { href: '/expiry', label: 'Expiry dates', icon: CalendarClock, perms: ['products.read'], badge: 'lotsExpiringSoon' },
       { href: '/shrinkage', label: 'Losses', icon: TrendingDown, perms: ['products.read'] },
       { href: '/warehouses', label: 'Warehouses', icon: Warehouse, perms: ['products.read'] },
+      { href: '/fbf', label: 'Fulfilled by FMX', icon: Container, perms: ['orders.read'] },
     ],
   },
   {
@@ -71,6 +72,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/coupons', label: 'Coupons', icon: BadgePercent, perms: ['coupons.manage'] },
       { href: '/campaigns', label: 'Flash sales', icon: Zap, perms: ['campaigns.manage'] },
+      { href: '/ads', label: 'Seller ads', icon: Megaphone, perms: ['campaigns.manage'] },
       { href: '/home-page', label: 'Home page', icon: LayoutTemplate, perms: ['banners.manage'] },
       { href: '/banners', label: 'Banners', icon: ImageIcon, perms: ['banners.manage'] },
       { href: '/traffic', label: 'Traffic & funnel', icon: BarChart3, perms: ['analytics.read'] },

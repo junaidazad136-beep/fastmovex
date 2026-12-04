@@ -12,6 +12,8 @@ import { Questions } from '@/components/product/Questions';
 import { Reviews } from '@/components/product/Reviews';
 import { ReadMore, ShowFirst } from '@/components/product/ReadMore';
 import { ViewTracker } from '@/components/product/ViewTracker';
+import { AdClick, SponsoredRail } from '@/components/product/Sponsored';
+import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { JsonLd } from '@/components/ui/JsonLd';
 import { Stars } from '@/components/ui/Stars';
@@ -136,6 +138,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
       <JsonLd data={productJsonLd(p, locale, title, clip(description, 500), market.currency.minorUnits, market)} />
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, ...(c.href ? { item: `${env.siteUrl}${c.href}` } : {}) })) }} />
       <ViewTracker slug={slug} />
+      <Suspense><AdClick /></Suspense>
       {/* phones skip the path: the store and the title come first, like the big shopping apps */}
       <div className="max-md:hidden"><Breadcrumbs items={crumbs} label={t('nav.breadcrumb')} /></div>
 
@@ -199,6 +202,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
           <ProductRail id="related" title={t('product.related', { store: storeName })} items={related} t={t} minorUnits={market.currency.minorUnits} href={paths.store(locale, p.store.slug)} />
         </div>
       )}
+      <SponsoredRail slug={slug} />
       <MoreLikeThis slug={slug} exclude={[p.id, ...alsoViewed.map((x) => x.id), ...related.map((x) => x.id), ...together.boughtTogether.map((x) => x.id)]} minorUnits={market.currency.minorUnits} />
     </div>
   );

@@ -219,14 +219,14 @@ export class OrdersService {
       select: {
         id: true, status: true, subtotalMinor: true, discountMinor: true, deliveryFeeMinor: true, commissionMinor: true, sellerNetMinor: true,
         createdAt: true, order: { select: { orderNumber: true, currencyCode: true, placedAt: true, shippingAddress: true } },
-        _count: { select: { items: true } },
+        _count: { select: { items: true } }, warehouse: { select: { fmxRun: true } },
       },
     });
     const page = toPage(rows, PAGE);
     return {
       nextCursor: page.nextCursor,
       items: page.items.map((so) => ({
-        id: so.id, status: so.status, orderNumber: so.order.orderNumber, currencyCode: so.order.currencyCode, placedAt: so.order.placedAt,
+        id: so.id, status: so.status, orderNumber: so.order.orderNumber, currencyCode: so.order.currencyCode, placedAt: so.order.placedAt, fmx: !!so.warehouse?.fmxRun,
         itemCount: so._count.items, city: (so.order.shippingAddress as { city?: string } | null)?.city ?? null,
         subtotalMinor: so.subtotalMinor.toString(), discountMinor: so.discountMinor.toString(), deliveryFeeMinor: so.deliveryFeeMinor.toString(),
         commissionMinor: so.commissionMinor.toString(), sellerNetMinor: so.sellerNetMinor.toString(),
@@ -274,6 +274,7 @@ export class OrdersService {
       include: {
         items: true,
         delivery: true,
+        warehouse: { select: { fmxRun: true } },
         order: {
           select: {
             orderNumber: true, currencyCode: true, placedAt: true, customerNote: true, shippingAddress: true, deliverySlotStart: true, deliverySlotEnd: true,
@@ -289,6 +290,8 @@ export class OrdersService {
     const addr = so.order.shippingAddress as Record<string, unknown>;
     return {
       ...this.money(so),
+      /** Fulfilled by FastMoveX: FastMoveX packs and ships it */
+      fmx: !!so.warehouse?.fmxRun,
       order: {
         orderNumber: so.order.orderNumber, currencyCode: so.order.currencyCode, placedAt: so.order.placedAt, customerNote: so.order.customerNote,
         deliverySlotStart: so.order.deliverySlotStart, deliverySlotEnd: so.order.deliverySlotEnd, shipments: so.order._count.sellerOrders,
@@ -305,8 +308,10 @@ export class OrdersService {
   }
 
   async updateSellerOrderStatus(sellerId: string, sellerOrderId: string, to: OrderStatus, actorId: string, note?: string) {
-    const so = await this.prisma.sellerOrder.findFirst({ where: { id: sellerOrderId, sellerId }, select: { id: true, delivery: { select: { method: true } } } });
+    const so = await this.prisma.sellerOrder.findFirst({ where: { id: sellerOrderId, sellerId }, select: { id: true, delivery: { select: { method: true } }, warehouse: { select: { fmxRun: true } } } });
     if (!so) throw new NotFoundException('Order not found');
+    // Fulfilled by FastMoveX: the goods are in FastMoveX's warehouse and FastMoveX packs and ships them
+    if (so.warehouse?.fmxRun) throw new ForbiddenException({ message: 'FastMoveX packs and ships this order from its warehouse. Nothing to do here.', reason: 'FMX_FULFILLED' });
     // A FastMoveX driver delivers it: only the driver (with the customer's code) or FastMoveX staff can close it
     if (to === 'DELIVERED' && so.delivery?.method === 'FASTMOVEX') throw new ForbiddenException('A FastMoveX driver is delivering this order. It is marked delivered when the customer gives the driver their code.');
     await this.setSellerOrderStatus(sellerOrderId, to, 'SELLER', actorId, note);
@@ -314,8 +319,9 @@ export class OrdersService {
   }
 
   async cancelBySeller(sellerId: string, sellerOrderId: string, actorId: string, reason: string) {
-    const so = await this.prisma.sellerOrder.findFirst({ where: { id: sellerOrderId, sellerId }, select: { id: true } });
+    const so = await this.prisma.sellerOrder.findFirst({ where: { id: sellerOrderId, sellerId }, select: { id: true, warehouse: { select: { fmxRun: true } } } });
     if (!so) throw new NotFoundException('Order not found');
+    if (so.warehouse?.fmxRun) throw new ForbiddenException({ message: 'FastMoveX ships this order. To stop it, open a case in Help.', reason: 'FMX_FULFILLED' });
     await this.setSellerOrderStatus(sellerOrderId, 'CANCELLED', 'SELLER', actorId, reason);
     // seller policy §10: a cancelled order costs the seller a fixed fee (shown before they confirm)
     const fee = await this.orderLedger.postSellerCancelFee(sellerOrderId, actorId);

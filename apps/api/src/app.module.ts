@@ -66,6 +66,9 @@ import { SellersModule } from './sellers/sellers.module';
 import { SellerCentralModule } from './sellers/central';
 import { SellerTeamModule } from './sellers/team';
 import { OrderMessagesModule } from './sellers/messages';
+import { AdsModule } from './sellers/ads';
+import { FbfModule } from './sellers/fbf';
+import { GrowModule } from './sellers/grow';
 import { StorageModule } from './storage/storage.service';
 
 import { SeoModule } from './seo/seo';
@@ -94,6 +97,9 @@ import { SeoModule } from './seo/seo';
     SellerCentralModule,
     SellerTeamModule,
     OrderMessagesModule,
+    AdsModule,
+    FbfModule,
+    GrowModule,
     ProductsModule,
     SizeChartsModule,
     TranslationModule,

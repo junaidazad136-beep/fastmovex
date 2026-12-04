@@ -540,6 +540,8 @@ model Seller {
   ledgerAccounts  LedgerAccount[]
   tickets         SupportTicket[]
   members         SellerMember[]
+  adCampaigns     AdCampaign[]
+  fbfShipments    FbfShipment[]
 
   @@index([status])
   @@index([countryCode])
@@ -841,6 +843,8 @@ model Warehouse {
   priority    Int      @default(100)
   isDefault   Boolean  @default(false)
   isActive    Boolean  @default(true)
+  /// Fulfilled by FastMoveX: the seller's stock kept in FastMoveX's warehouse, packed and shipped by FastMoveX
+  fmxRun      Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -2191,4 +2195,110 @@ model SellerMember {
 
   @@unique([sellerId, userId])
   @@index([userId, status])
+}
+
+/// Sponsored products: a seller pays per click to show products at the top of matching searches and on product pages.
+model AdCampaign {
+  id               String    @id @default(uuid()) @db.Uuid
+  sellerId         String    @db.Uuid
+  seller           Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  name             String    @db.VarChar(80)
+  /// ACTIVE | PAUSED | ENDED | STOPPED (stopped by FastMoveX)
+  status           String    @default("ACTIVE") @db.VarChar(10)
+  dailyBudgetMinor BigInt
+  bidMinor         BigInt
+  currencyCode     String    @db.Char(3)
+  /// extra search words, besides the product names (lower case)
+  keywords         String[]  @default([])
+  startsAt         DateTime  @default(now())
+  endsAt           DateTime?
+  stopReason       String?
+  budgetHitAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  products AdProduct[]
+  days     AdDay[]
+  clicks   AdClick[]
+
+  @@index([status])
+  @@index([sellerId])
+}
+
+model AdProduct {
+  campaignId String     @db.Uuid
+  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  productId  String     @db.Uuid
+
+  @@id([campaignId, productId])
+  @@index([productId])
+}
+
+/// One row per campaign and day (Qatar time): what was shown, clicked, spent and sold.
+model AdDay {
+  campaignId  String     @db.Uuid
+  campaign    AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  day         DateTime   @db.Date
+  impressions Int        @default(0)
+  clicks      Int        @default(0)
+  spendMinor  BigInt     @default(0)
+  orders      Int        @default(0)
+  salesMinor  BigInt     @default(0)
+  /// the day's spend taken from the seller's balance
+  chargedAt   DateTime?
+
+  @@id([campaignId, day])
+}
+
+/// A paid click: at most one per shopper, product and day.
+model AdClick {
+  id         String     @id @default(uuid()) @db.Uuid
+  campaignId String     @db.Uuid
+  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  productId  String     @db.Uuid
+  visitor    String     @db.VarChar(64)
+  userId     String?    @db.Uuid
+  day        DateTime   @db.Date
+  costMinor  BigInt
+  orderId    String?    @db.Uuid
+  createdAt  DateTime   @default(now())
+
+  @@unique([campaignId, productId, visitor, day])
+  @@index([userId, createdAt])
+}
+
+/// Fulfilled by FastMoveX: stock a seller sends to FastMoveX's warehouse (Amazon's "send to FBA" shipment).
+model FbfShipment {
+  id           String    @id @default(uuid()) @db.Uuid
+  number       String    @unique
+  sellerId     String    @db.Uuid
+  seller       Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  /// DRAFT | SENT | RECEIVED | CANCELLED
+  status       String    @default("DRAFT") @db.VarChar(10)
+  note         String?   @db.VarChar(500)
+  sentAt       DateTime?
+  receivedAt   DateTime?
+  receivedById String?   @db.Uuid
+  staffNote    String?   @db.VarChar(500)
+  feeMinor     BigInt    @default(0)
+  createdById  String    @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  lines FbfLine[]
+
+  @@index([sellerId, status])
+  @@index([status])
+}
+
+model FbfLine {
+  id         String      @id @default(uuid()) @db.Uuid
+  shipmentId String      @db.Uuid
+  shipment   FbfShipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  variantId  String      @db.Uuid
+  quantity   Int
+  received   Int?
+  damaged    Int?
+
+  @@unique([shipmentId, variantId])
 }

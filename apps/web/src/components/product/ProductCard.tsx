@@ -18,7 +18,7 @@ export function compactCount(n: number, locale: string): string {
  * The product card: photo with the discount and a heart, name, rating, old and new price, when it can arrive, and a
  * purple "Add" button. `badge` is a small label on the photo ("Best seller", "Trending"…).
  */
-export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, badge, compact = false, note }: { p: Card; t: T; minorUnits?: number; priority?: boolean; sizes?: string; badge?: string | null; compact?: boolean; note?: string | null }) {
+export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, badge, compact = false, note, href }: { p: Card; t: T; minorUnits?: number; priority?: boolean; sizes?: string; badge?: string | null; compact?: boolean; note?: string | null; href?: string }) {
   const locale = t.locale;
   const title = pick(locale, p.title, p.titleAr);
   const { now, was, percent } = effectivePrice(p);
@@ -56,7 +56,7 @@ export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, bad
       </div>
       <div className="flex flex-1 flex-col p-2 pb-2.5 pt-1 @min-[150px]:p-2.5 @min-[150px]:pb-3 @min-[150px]:pt-1.5">
         <h3 className="pcard-title">
-          <Link href={paths.product(locale, p.slug)} className="after:absolute after:inset-0 after:content-['']">
+          <Link href={href ?? paths.product(locale, p.slug)} className="after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
         </h3>

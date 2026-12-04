@@ -29,11 +29,14 @@ describe('Warehouses — real database', () => {
   const sumOfShelves = async () => (await prisma.warehouseStock.aggregate({ where: { variantId: s.variant }, _sum: { onHand: true } }))._sum.onHand ?? 0;
 
   async function order(zone: string, quantity: number) {
+    // a fresh guest each time: an unverified guest may have only 2 open cash orders
+    const phone = `+9745${String(Math.floor(1_000_000 + Math.random() * 8_999_999))}`;
     const cart = await api().post('/api/v1/cart/items').send({ variantId: s.variant, quantity }).expect(201);
     const res = await api().post('/api/v1/checkout/guest').set('x-cart-token', cart.body.cartToken).set('Idempotency-Key', `wh-${run}-${randomBytes(4).toString('hex')}`).send({
-      contact: { fullName: 'Warehouse Guest', email: `wh.${run.toLowerCase()}@example.com`, phone: '+97455512311' },
-      address: { recipientName: 'Warehouse Guest', phone: '+97455512311', city: 'Doha', zone, street: '901', building: '12' }, paymentMethod: 'COD',
-    }).expect(201);
+      contact: { fullName: 'Warehouse Guest', email: `wh.${run.toLowerCase()}.${phone.slice(-7)}@example.com`, phone },
+      address: { recipientName: 'Warehouse Guest', phone, city: 'Doha', zone, street: '901', building: '12' }, paymentMethod: 'COD',
+    });
+    expect(res.status).toBe(201);
     const o = await prisma.order.findUniqueOrThrow({ where: { orderNumber: res.body.orderNumber }, include: { sellerOrders: true } });
     return o.sellerOrders[0];
   }

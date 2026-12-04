@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Bell, Boxes, HeartPulse, BellOff, FileText, Home, LifeBuoy, Lock, MessageCircleQuestion, MessagesSquare, Package, RotateCcw, ShoppingBag, Star, Store, TicketPercent, Users, Wallet, ShieldCheck } from 'lucide-react';
+import { BarChart3, Bell, Boxes, HeartPulse, BellOff, FileText, Home, LifeBuoy, Lock, Megaphone, TrendingUp, Warehouse, MessageCircleQuestion, MessagesSquare, Package, RotateCcw, ShoppingBag, Star, Store, TicketPercent, Users, Wallet, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -178,6 +178,7 @@ function Approved({ me, reloadMe, children }: { me: SellerMe; reloadMe: () => Pr
       { href: paths.sellerOrders(l), label: t('seller.nav.orders'), Icon: ShoppingBag, badge: open, area: 'orders' },
       { href: paths.sellerProducts(l), label: t('seller.nav.products'), Icon: Package, area: 'products' },
       { href: paths.sellerInventory(l), label: t('sc.nav.inventory'), Icon: Boxes, badge: summary?.products.lowStock, area: 'products' },
+      { href: paths.sellerFbf(l), label: t('sc.nav.fbf'), Icon: Warehouse, area: 'products' },
       { href: paths.sellerReturns(l), label: t('seller.nav.returns'), Icon: RotateCcw, badge: summary?.todo?.returns, area: 'orders' },
       { href: paths.sellerWarranty(l), label: t('seller.nav.warranty'), Icon: ShieldCheck, area: 'orders' },
       { href: paths.sellerMessages(l), label: t('sc.nav.messages'), Icon: MessagesSquare, badge: summary?.todo?.messages, area: 'messages' },
@@ -185,6 +186,8 @@ function Approved({ me, reloadMe, children }: { me: SellerMe; reloadMe: () => Pr
       { href: paths.sellerReviews(l), label: t('seller.nav.reviews'), Icon: Star, area: 'messages' },
     ] },
     { title: t('sellerSite.groupGrow'), items: [
+      { href: paths.sellerGrow(l), label: t('sc.nav.grow'), Icon: TrendingUp, area: 'products' },
+      { href: paths.sellerAds(l), label: t('sc.nav.ads'), Icon: Megaphone, area: 'marketing' },
       { href: paths.sellerCoupons(l), label: t('seller.nav.coupons'), Icon: TicketPercent, area: 'marketing' },
       { href: paths.sellerReports(l), label: t('seller.nav.reports'), Icon: BarChart3, area: 'finance' },
     ] },

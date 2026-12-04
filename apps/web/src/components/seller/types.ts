@@ -40,6 +40,8 @@ export interface SellerSummary {
 
 export interface SellerOrderRow {
   id: string;
+  /** Fulfilled by FastMoveX */
+  fmx?: boolean;
   status: OrderStatus;
   orderNumber: string;
   currencyCode: string;
@@ -55,6 +57,8 @@ export interface SellerOrderRow {
 
 export interface SellerOrderDetail {
   id: string;
+  /** Fulfilled by FastMoveX: FastMoveX packs and ships it */
+  fmx?: boolean;
   status: OrderStatus;
   deliveryMethod: string;
   subtotalMinor: string;

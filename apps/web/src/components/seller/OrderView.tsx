@@ -76,9 +76,11 @@ export function SellerOrderView({ id }: { id: string }) {
 
   const a = o.shippingAddress;
   const address = [[a.zone && `Zone ${a.zone}`, a.street && `Street ${a.street}`, a.building && `Building ${a.building}`, a.unit && `Unit ${a.unit}`].filter(Boolean).join(', '), a.line1, a.city].filter(Boolean);
-  const steps = nextSteps(o);
-  const printable = !['CANCELLED', 'PENDING'].includes(o.status);
-  const cancellable = ['CONFIRMED', 'PREPARING'].includes(o.status);
+  // Fulfilled by FastMoveX: FastMoveX packs and ships it, the seller only follows along
+  const fmx = !!o.fmx;
+  const steps = fmx ? [] : nextSteps(o);
+  const printable = !fmx && !['CANCELLED', 'PENDING'].includes(o.status);
+  const cancellable = !fmx && ['CONFIRMED', 'PREPARING'].includes(o.status);
   const cur = o.order.currencyCode;
   const fmt = (d: string) => new Date(d).toLocaleString(l === 'ar' ? 'ar-QA-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const icon = { start: PackageOpen, ready: PackageCheck, shipped: Truck, out: Truck, delivered: CheckCircle2 } as const;
@@ -93,8 +95,9 @@ export function SellerOrderView({ id }: { id: string }) {
         <span className="text-sm text-ink-500">{fmt(o.order.placedAt)}</span>
       </div>
 
+      {fmx && <p className="flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700" data-testid="fmx-ships"><Truck className="size-4" aria-hidden />{t('sc.fbf.orderNote')}</p>}
       {/* the actions, at the top where the packer's thumb is */}
-      <section className="card space-y-3 p-4">
+      <section className={`card space-y-3 p-4 ${fmx ? 'hidden' : ''}`}>
         {printable && (
           <>
             <button type="button" className="btn-secondary btn-lg w-full" disabled={printing} onClick={() => print(`/seller/orders/${o.id}/label.pdf`, `label-${o.order.orderNumber}.pdf`)} data-testid="print-label">

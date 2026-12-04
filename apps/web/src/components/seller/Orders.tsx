@@ -117,6 +117,7 @@ export function SellerOrders() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-semibold text-ink-900" dir="ltr">{o.orderNumber}</span>
                     <StatusBadge status={o.status} label={t(`order.status.${o.status}`)} />
+                    {o.fmx && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{t('sc.fbf.badge')}</span>}
                   </div>
                   <p className="mt-1 truncate text-sm text-ink-500">
                     {new Date(o.placedAt).toLocaleString(l === 'ar' ? 'ar-QA-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}

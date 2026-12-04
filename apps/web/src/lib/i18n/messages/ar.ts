@@ -282,6 +282,7 @@ const ar: Localized<Messages> = {
     dealEndsIn: 'ينتهي العرض خلال',
     dealLeft: { zero: 'نفدت كمية العرض', one: 'بقيت قطعة واحدة بهذا السعر', two: 'بقيت قطعتان بهذا السعر', few: 'بقيت {count} قطع بهذا السعر', many: 'بقيت {count} قطعة بهذا السعر', other: 'بقيت {count} قطعة بهذا السعر' },
     sponsored: 'إعلان',
+    sponsoredRelated: 'منتجات معلن عنها مشابهة لهذا المنتج',
     storeAway: 'هذا المتجر في عطلة حتى {date}',
     storeAwayHint: 'يمكنك حفظ المنتج في قائمة الأمنيات وشراؤه عند عودة المتجر.',
     onHoliday: 'في عطلة',

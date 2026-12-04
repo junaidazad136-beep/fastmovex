@@ -282,6 +282,7 @@ const en = {
     dealEndsIn: 'Deal ends in',
     dealLeft: { one: '{count} left at this price', other: '{count} left at this price' },
     sponsored: 'Sponsored',
+    sponsoredRelated: 'Sponsored products related to this item',
     storeAway: 'This store is on holiday until {date}',
     storeAwayHint: 'You can save it to your wishlist and buy it when the store is back.',
     onHoliday: 'On holiday',
