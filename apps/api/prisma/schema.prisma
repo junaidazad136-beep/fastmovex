@@ -1010,6 +1010,8 @@ model Order {
   trafficSource   String?  @db.VarChar(60)
   trafficMedium   String?  @db.VarChar(30)
   trafficCampaign String?  @db.VarChar(100)
+  /// hash of the browser's random id at checkout (ads attribution, guests included); never shown
+  adDevice        String?  @db.VarChar(48)
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
@@ -2244,6 +2246,9 @@ model AdDay {
   spendMinor  BigInt     @default(0)
   orders      Int        @default(0)
   salesMinor  BigInt     @default(0)
+  /// orders of the shop's other products within 7 days of a click on this campaign (Amazon's "halo" sales)
+  haloOrders     Int    @default(0)
+  haloSalesMinor BigInt @default(0)
   /// the day's spend taken from the seller's balance
   chargedAt   DateTime?
 
@@ -2258,6 +2263,8 @@ model AdClick {
   productId  String     @db.Uuid
   visitor    String     @db.VarChar(64)
   userId     String?    @db.Uuid
+  /// hash of the browser's random id (also for guests): an order from the same browser within 7 days counts
+  device     String?    @db.VarChar(48)
   day        DateTime   @db.Date
   costMinor  BigInt
   orderId    String?    @db.Uuid
@@ -2265,6 +2272,7 @@ model AdClick {
 
   @@unique([campaignId, productId, visitor, day])
   @@index([userId, createdAt])
+  @@index([device, createdAt])
 }
 
 /// Fulfilled by FastMoveX: stock a seller sends to FastMoveX's warehouse (Amazon's "send to FBA" shipment).

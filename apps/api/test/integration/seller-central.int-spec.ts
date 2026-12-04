@@ -8,6 +8,7 @@ import { randomBytes } from 'crypto';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
+import { CodGuardService } from '../../src/cash/cod-rules';
 import { LedgerService } from '../../src/ledger/ledger.service';
 import { NotificationsService } from '../../src/notifications/notifications.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
@@ -149,6 +150,53 @@ describe('Seller Central — real database', () => {
     await app.get((await import('../../src/sellers/ads')).AdsService).settle();
     const tx = await prisma.ledgerTransaction.findMany({ where: { type: 'ADS_FEE', refId: c.id } });
     expect(tx).toHaveLength(1);
+    await api().patch(`/api/v1/seller/ads/${c.id}`).set(bearer(t.seller)).send({ status: 'PAUSED' }).expect(200);
+  });
+
+  it('ads count guest orders from the same browser, other shop products as extra sales, and join the account at sign-in', async () => {
+    const inv = await api().get('/api/v1/seller/inventory?filter=all&sort=sold').set(bearer(t.seller)).expect(200);
+    const live = inv.body.items.filter((r: { status: string; active: boolean; available: number }) => r.status === 'ACTIVE' && r.active && r.available > 2);
+    const [adItem, other] = [live[0], live.find((r: { productId: string }) => r.productId !== live[0].productId)];
+    const word = `gx${run}`;
+    const created = await api().post('/api/v1/seller/ads').set(bearer(t.seller)).send({ name: `Guest ${run}`, productIds: [adItem.productId], dailyBudgetMinor: '2000', bidMinor: '100', keywords: [word] }).expect(201);
+    const c = created.body.items.find((x: { name: string }) => x.name === `Guest ${run}`);
+    const tokenFor = async () => (await api().get(`/api/v1/ads/search?q=${word}`).expect(200)).body.items.find((x: { id: string }) => x.id === adItem.productId).adToken as string;
+
+    // a guest clicks, then buys the ad product and another product of the shop from the same browser
+    const browser = `00000000-0000-4000-8000-${randomBytes(6).toString('hex')}`;
+    const token1 = await tokenFor();
+    expect((await api().post('/api/v1/ads/click').send({ token: token1, visitor: browser }).expect(200)).body).toEqual({ ok: true });
+    let cart = await api().post('/api/v1/cart/items').send({ variantId: adItem.variantId, quantity: 1 }).expect(201);
+    cart = await api().post('/api/v1/cart/items').set('x-cart-token', cart.body.cartToken).send({ variantId: other.variantId, quantity: 1 }).expect(201);
+    const phone = `+9745${String(Math.floor(1_000_000 + Math.random() * 8_999_999))}`;
+    const sms = jest.spyOn(app.get(CodGuardService), 'smsAvailable').mockReturnValue(false); // no text code in this test
+    const placed = await api().post('/api/v1/checkout/guest').set('x-cart-token', cart.body.cartToken).set('Idempotency-Key', `adg-${run}`).send({
+      contact: { fullName: 'Ads Guest', email: `adg.${run}@example.com`, phone },
+      address: { recipientName: 'Ads Guest', phone, city: 'Doha', zone: '60', street: '800', building: '3' }, paymentMethod: 'COD',
+      traffic: { device: browser },
+    });
+    sms.mockRestore();
+    expect(placed.status).toBe(201);
+    const order = await prisma.order.findUniqueOrThrow({ where: { orderNumber: placed.body.orderNumber }, select: { id: true, adDevice: true, userId: true } });
+    expect(order.adDevice).toMatch(/^[0-9a-f]{48}$/);
+    expect(order.adDevice).not.toContain(browser.slice(-12)); // stored hashed, never raw
+    await wait(800);
+    const stats = (await api().get('/api/v1/seller/ads').set(bearer(t.seller)).expect(200)).body.items.find((x: { id: string }) => x.id === c.id).last30;
+    expect(stats).toMatchObject({ clicks: 1, orders: 1, haloOrders: 1 });
+    expect(BigInt(stats.salesMinor)).toBeGreaterThan(0n);
+    expect(BigInt(stats.haloSalesMinor)).toBeGreaterThan(0n);
+    const click = await prisma.adClick.findFirstOrThrow({ where: { campaignId: c.id } });
+    expect(click).toMatchObject({ orderId: order.id, userId: order.userId });
+
+    // a click made as a guest joins the account when that browser signs in
+    const second = `00000000-0000-4000-8000-${randomBytes(6).toString('hex')}`;
+    const token2 = await tokenFor();
+    await api().post('/api/v1/ads/click').send({ token: token2, visitor: second }).expect(200);
+    await api().post('/api/v1/ads/claim').send({ visitor: second }).expect(401);
+    expect((await api().post('/api/v1/ads/claim').set(bearer(t.customer)).send({ visitor: second }).expect(200)).body).toEqual({ linked: 1 });
+    const customerId = (await prisma.user.findUniqueOrThrow({ where: { email: 'customer@demo.fastmovex.test' }, select: { id: true } })).id;
+    expect(await prisma.adClick.count({ where: { campaignId: c.id, userId: customerId } })).toBe(1);
+    expect((await api().post('/api/v1/ads/claim').set(bearer(t.customer)).send({ visitor: second }).expect(200)).body).toEqual({ linked: 0 });
     await api().patch(`/api/v1/seller/ads/${c.id}`).set(bearer(t.seller)).send({ status: 'PAUSED' }).expect(200);
   });
 

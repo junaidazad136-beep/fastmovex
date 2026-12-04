@@ -12,13 +12,13 @@ function origin(url: string | undefined): string {
 /** Sign in with Google / Apple: their scripts, Google's button frame and stylesheet, Apple's sign-in window. */
 const SOCIAL = { script: 'https://accounts.google.com/gsi/client https://appleid.cdn-apple.com', style: 'https://accounts.google.com/gsi/style', frame: 'https://accounts.google.com/gsi/ https://appleid.apple.com', connect: 'https://accounts.google.com/gsi/' };
 
-export function buildCsp(nonce: string, opts: { dev: boolean; apiOrigin: string; mediaOrigin: string; social?: boolean }): string {
+export function buildCsp(nonce: string, opts: { dev: boolean; apiOrigin: string; mediaOrigin: string; social?: boolean; wasm?: boolean }): string {
   const { dev, apiOrigin, mediaOrigin } = opts;
   const social = opts.social !== false;
   return [
     "default-src 'self'",
     // with 'strict-dynamic' modern browsers ignore host lists; they are the fallback for older ones
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${social ? ` ${SOCIAL.script}` : ''}${dev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${social ? ` ${SOCIAL.script}` : ''}${dev ? " 'unsafe-eval'" : ''}${opts.wasm ? " 'wasm-unsafe-eval'" : ''}`,
     `style-src 'self' 'unsafe-inline'${social ? ` ${SOCIAL.style}` : ''}`,
     `img-src 'self' data: blob: ${mediaOrigin}`.trim(),
     "font-src 'self' data:",
@@ -65,6 +65,8 @@ export function proxy(request: NextRequest) {
     apiOrigin: origin(process.env.PUBLIC_API_URL || 'http://localhost:4000'),
     mediaOrigin: origin(process.env.MEDIA_URL || process.env.NEXT_PUBLIC_MEDIA_URL),
     social: process.env.SOCIAL_SIGN_IN !== 'off',
+    // Seller Central's barcode reader (zxing, WebAssembly) where the browser has none of its own (iPhone Safari)
+    wasm: SELLER_PATH.test(pathname),
   });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);

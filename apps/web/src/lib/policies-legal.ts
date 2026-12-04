@@ -6,6 +6,7 @@ import type { Policy } from './policies';
  * Text may use **bold** and [links](/path) — rendered by `inline()` from RichText.
  */
 const UPDATED = '2026-11-25';
+const PRIVACY_UPDATED = '2026-12-04'; // sponsored products: browser id (section 7)
 
 export const termsEn: Policy = {
   title: 'Terms of use',
@@ -254,7 +255,7 @@ export const termsAr: Policy = {
 export const privacyEn: Policy = {
   title: 'Privacy policy',
   intro: 'What personal data FastMoveX collects, why, who sees it, and the choices you have. We handle personal data in line with Qatar’s Personal Data Privacy Protection Law (Law No. 13 of 2016).',
-  updated: UPDATED,
+  updated: PRIVACY_UPDATED,
   sections: [
     {
       id: 'collect',
@@ -335,6 +336,7 @@ export const privacyEn: Policy = {
       h: '7. Cookies and similar storage',
       p: [
         'We use only what the website needs to work: keeping you signed in, your cart, your language and security. Visit statistics are first-party and anonymous.',
+        'Your browser also keeps a random id from us (no name, phone or email in it). We use it only for sponsored products on FastMoveX: to charge a shop once per shopper, product and day, and to count an order placed from the same browser within 7 days of a click as that ad’s sale. We store it only in hashed form, shops see totals only, and it is never shared with other sites. Clearing your browser data removes it.',
         'We do not use third-party advertising cookies. If that ever changes, we will ask for your consent first.',
       ],
     },
@@ -354,7 +356,7 @@ export const privacyEn: Policy = {
 export const privacyAr: Policy = {
   title: 'سياسة الخصوصية',
   intro: 'البيانات الشخصية التي تجمعها فاست موف إكس، ولماذا، ومن يطّلع عليها، والخيارات المتاحة لك. نتعامل مع البيانات الشخصية وفقاً لقانون حماية خصوصية البيانات الشخصية في قطر (القانون رقم 13 لسنة 2016).',
-  updated: UPDATED,
+  updated: PRIVACY_UPDATED,
   sections: [
     {
       id: 'collect',
@@ -435,6 +437,7 @@ export const privacyAr: Policy = {
       h: '7. ملفات تعريف الارتباط والتخزين المشابه',
       p: [
         'نستخدم فقط ما يحتاجه الموقع ليعمل: إبقاؤك مسجلاً للدخول، وسلة التسوق، واللغة، والأمان. إحصاءات الزيارات خاصة بنا ومجهولة.',
+        'يحتفظ متصفحك أيضاً بمعرّف عشوائي منّا (لا يحتوي على اسم أو هاتف أو بريد). نستخدمه فقط للمنتجات المموّلة على FastMoveX: لاحتساب نقرة واحدة على المتجر لكل متسوّق ومنتج ويوم، ولاحتساب الطلب من نفس المتصفح خلال 7 أيام من النقر كمبيعة لذلك الإعلان. نحفظه مشفّراً فقط، ولا ترى المتاجر إلا المجاميع، ولا نشاركه مع أي موقع آخر. مسح بيانات المتصفح يحذفه.',
         'لا نستخدم ملفات تعريف ارتباط إعلانية من جهات خارجية، وإذا تغيّر ذلك سنطلب موافقتك أولاً.',
       ],
     },

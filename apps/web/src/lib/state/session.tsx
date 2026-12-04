@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { disablePush } from '../push';
 import { api, authRequest, clearLocalSession, hasSessionHint, logoutRequest, onAuthChange, refreshSession } from '../api/client';
 import type { Me, TwoFactorChallenge } from '../api/types';
+import { claimAdClicks } from '../visitor';
 
 type Status = 'loading' | 'guest' | 'user';
 
@@ -40,6 +41,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const me = await api<Me>('/auth/me');
     setUser(me);
     setStatus('user');
+    claimAdClicks(me.id);
     return me;
   }, []);
 

@@ -12,7 +12,7 @@ import { OrderLedgerService } from '../ledger/order-ledger.service';
 import { PaymentsService } from '../payments/payments.service';
 import { UnpaidOrdersService } from './unpaid-orders.service';
 import { DeliverySlotsService } from '../delivery/slots.module';
-import { classify, OrderTrafficDto, TrafficService } from '../analytics/traffic';
+import { classify, deviceKey, OrderTrafficDto, TrafficService } from '../analytics/traffic';
 import { WarehousesService } from '../warehouses/warehouses';
 import { CodGuardService } from '../cash/cod-rules';
 import { ATTRIBUTION_DAYS } from '../marketing/cart-reminders';
@@ -146,6 +146,7 @@ export class CheckoutService {
           idempotencyKey, customerNote: dto.note,
           deliverySlotStart: slot?.start ?? null, deliverySlotEnd: slot?.end ?? null, cartReminderAt,
           trafficSource: traffic?.source ?? null, trafficMedium: traffic?.medium ?? null, trafficCampaign: traffic?.campaign ?? null,
+          adDevice: deviceKey(dto.traffic?.device),
         },
         select: { id: true },
       });

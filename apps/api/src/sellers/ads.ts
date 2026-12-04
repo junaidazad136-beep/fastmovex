@@ -12,6 +12,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsOptional, Is
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
 import { tzFor } from '../analytics/range';
+import { deviceKey } from '../analytics/traffic';
 import { AuditService } from '../audit/audit.service';
 import { CatalogModule } from '../catalog/catalog.module';
 import { ProductCardService } from '../catalog/product-card.service';
@@ -50,6 +51,7 @@ class ClickDto {
   @ApiProperty() @IsString() @MaxLength(400) token: string;
   @ApiPropertyOptional({ description: 'Random id the browser keeps (one paid click per shopper, product and day)' }) @IsOptional() @IsString() @MaxLength(64) visitor?: string;
 }
+class ClaimDto { @ApiProperty({ description: 'The random id this browser keeps' }) @IsString() @MaxLength(64) visitor: string }
 class StopDto { @ApiProperty() @Transform(trim) @IsString() @Length(3, 300) reason: string }
 class SearchAdsQuery { @ApiProperty() @Transform(trim) @IsString() @Length(2, 100) q: string }
 
@@ -186,7 +188,7 @@ export class AdsService {
         await tx.$executeRaw`INSERT INTO "AdDay" ("campaignId", day) VALUES (${t.campaignId}::uuid, ${today}::date) ON CONFLICT DO NOTHING`;
         const [d] = await tx.$queryRaw<{ spendMinor: bigint }[]>`SELECT "spendMinor" FROM "AdDay" WHERE "campaignId" = ${t.campaignId}::uuid AND day = ${today}::date FOR UPDATE`;
         if (d.spendMinor + t.price > c.dailyBudgetMinor) return { ok: false };
-        await tx.adClick.create({ data: { campaignId: t.campaignId, productId: t.productId, visitor, userId: user?.id, day: new Date(`${today}T00:00:00Z`), costMinor: t.price } });
+        await tx.adClick.create({ data: { campaignId: t.campaignId, productId: t.productId, visitor, userId: user?.id, device: deviceKey(dto.visitor), day: new Date(`${today}T00:00:00Z`), costMinor: t.price } });
         const after = d.spendMinor + t.price;
         await tx.$executeRaw`UPDATE "AdDay" SET clicks = clicks + 1, "spendMinor" = ${after} WHERE "campaignId" = ${t.campaignId}::uuid AND day = ${today}::date`;
         // the budget is (nearly) used up: tell the seller once a day
@@ -202,18 +204,57 @@ export class AdsService {
     }
   }
 
-  /** Orders after a click (by the same signed-in shopper, within 7 days) count as that ad's sales. */
+  /**
+   * After sign-in: this browser's clicks of the last 7 days (made as a guest) join the account, so an order placed later
+   * on another device still counts. Only clicks with no account yet are touched.
+   */
+  async claim(userId: string, visitor: string) {
+    const device = deviceKey(visitor);
+    if (!device) return { linked: 0 };
+    const since = new Date(Date.now() - ADS.attributionDays * 86_400_000);
+    const r = await this.prisma.adClick.updateMany({ where: { device, userId: null, orderId: null, createdAt: { gte: since } }, data: { userId } });
+    return { linked: r.count };
+  }
+
+  /**
+   * An order within 7 days of a click counts for the ad (Amazon's 7-day click attribution): matched by the shopper's
+   * account or by the browser it came from, so guests count too. The clicked product itself is a sale of the ad; other
+   * products of the same shop in that order are "other sales from your shop" (halo), at most once per campaign.
+   * Seller charges do not change: clicks are paid either way; this only makes the report complete.
+   */
   @OnEvent(EVENTS.ORDER_PLACED, { async: true })
   async attribute(e: OrderEvent) {
     try {
-      const o = await this.prisma.order.findUnique({ where: { id: e.orderId }, select: { userId: true, items: { select: { lineTotalMinor: true, variant: { select: { productId: true } } } } } });
+      const o = await this.prisma.order.findUnique({
+        where: { id: e.orderId },
+        select: { userId: true, adDevice: true, items: { select: { lineTotalMinor: true, sellerOrder: { select: { sellerId: true } }, variant: { select: { productId: true } } } } },
+      });
       if (!o) return;
       const since = new Date(Date.now() - ADS.attributionDays * 86_400_000);
-      for (const it of o.items) {
-        const click = await this.prisma.adClick.findFirst({ where: { userId: o.userId, productId: it.variant.productId, orderId: null, createdAt: { gte: since } }, orderBy: { createdAt: 'desc' }, select: { id: true, campaignId: true, day: true } });
+      const who: Prisma.AdClickWhereInput[] = [{ userId: o.userId }, ...(o.adDevice ? [{ device: o.adDevice }] : [])];
+      // the guest's clicks from this browser now belong to the account the order was placed with
+      if (o.adDevice) await this.prisma.adClick.updateMany({ where: { device: o.adDevice, userId: null, createdAt: { gte: since } }, data: { userId: o.userId } });
+
+      const direct = new Set<number>();
+      for (const [i, it] of o.items.entries()) {
+        const click = await this.prisma.adClick.findFirst({ where: { OR: who, productId: it.variant.productId, orderId: null, createdAt: { gte: since } }, orderBy: { createdAt: 'desc' }, select: { id: true, campaignId: true, day: true } });
         if (!click) continue;
+        direct.add(i);
         await this.prisma.adClick.update({ where: { id: click.id }, data: { orderId: e.orderId } });
         await this.prisma.adDay.update({ where: { campaignId_day: { campaignId: click.campaignId, day: click.day } }, data: { orders: { increment: 1 }, salesMinor: { increment: it.lineTotalMinor } } });
+      }
+
+      // halo: the rest of the order, per shop, credited to that shop's latest clicked campaign
+      const bySeller = new Map<string, bigint>();
+      for (const [i, it] of o.items.entries()) {
+        if (direct.has(i)) continue;
+        const sid = it.sellerOrder.sellerId;
+        bySeller.set(sid, (bySeller.get(sid) ?? 0n) + it.lineTotalMinor);
+      }
+      for (const [sellerId, amount] of bySeller) {
+        const click = await this.prisma.adClick.findFirst({ where: { OR: who, campaign: { sellerId }, createdAt: { gte: since } }, orderBy: { createdAt: 'desc' }, select: { campaignId: true, day: true } });
+        if (!click) continue;
+        await this.prisma.adDay.update({ where: { campaignId_day: { campaignId: click.campaignId, day: click.day } }, data: { haloOrders: { increment: 1 }, haloSalesMinor: { increment: amount } } });
       }
     } catch (err) { this.logger.warn(`attribution failed: ${(err as Error).message}`); }
   }
@@ -266,8 +307,12 @@ export class AdsService {
     const titles = new Map((await this.prisma.product.findMany({ where: { id: { in: rows.flatMap((r) => r.products.map((p) => p.productId)) } }, select: { id: true, title: true } })).map((p) => [p.id, p.title]));
     const sum = (days: typeof rows[number]['days']) => days.reduce((a, d) => ({
       impressions: a.impressions + d.impressions, clicks: a.clicks + d.clicks, spend: a.spend + d.spendMinor, orders: a.orders + d.orders, sales: a.sales + d.salesMinor,
-    }), { impressions: 0, clicks: 0, spend: 0n, orders: 0, sales: 0n });
-    const out = (s: ReturnType<typeof sum>) => ({ impressions: s.impressions, clicks: s.clicks, spendMinor: s.spend.toString(), orders: s.orders, salesMinor: s.sales.toString() });
+      haloOrders: a.haloOrders + d.haloOrders, halo: a.halo + d.haloSalesMinor,
+    }), { impressions: 0, clicks: 0, spend: 0n, orders: 0, sales: 0n, haloOrders: 0, halo: 0n });
+    const out = (s: ReturnType<typeof sum>) => ({
+      impressions: s.impressions, clicks: s.clicks, spendMinor: s.spend.toString(), orders: s.orders, salesMinor: s.sales.toString(),
+      haloOrders: s.haloOrders, haloSalesMinor: s.halo.toString(),
+    });
     return {
       balanceMinor: (await this.available(seller.id, currency)).toString(), currencyCode: currency,
       rules: { minBidMinor: ADS.minBid.toString(), maxBidMinor: ADS.maxBid.toString(), minBudgetMinor: ADS.minBudget.toString(), suggestedBidMinor: ADS.suggestedBid.map(String) },
@@ -369,6 +414,9 @@ export class AdsController {
   @Public() @Get('product/:slug') product(@Param('slug') slug: string) { return this.svc.forProduct(slug); }
   @Public() @Throttle({ default: { limit: 120, ttl: 3_600_000 } })
   @HttpCode(200) @Post('click') click(@Body() d: ClickDto, @Req() req: Request, @CurrentUser() u?: AuthUser) { return this.svc.click(d, req, u); }
+  /** Signed in: link this browser's recent ad clicks to the account. */
+  @Throttle({ default: { limit: 30, ttl: 3_600_000 } })
+  @HttpCode(200) @Post('claim') claim(@Body() d: ClaimDto, @CurrentUser() u: AuthUser) { return this.svc.claim(u.id, d.visitor); }
 }
 
 @ApiTags('Seller / Ads') @ApiBearerAuth()

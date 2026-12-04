@@ -7,18 +7,10 @@ import type { ProductCard as Card } from '@/lib/api/types';
 import { useT } from '@/lib/i18n/client';
 import { useShop } from '@/lib/state/shop';
 import { paths } from '@/lib/urls';
+import { visitorId } from '@/lib/visitor';
 import { ProductCard } from './ProductCard';
 
 type Ad = Card & { adToken: string };
-
-/** A random id this browser keeps, so one shopper is charged as one click per product and day. */
-function visitorId() {
-  try {
-    let v = localStorage.getItem('fmx_vid');
-    if (!v) { v = crypto.randomUUID(); localStorage.setItem('fmx_vid', v); }
-    return v;
-  } catch { return undefined; }
-}
 
 function useAds(path: string | null) {
   const [items, setItems] = useState<Ad[]>([]);

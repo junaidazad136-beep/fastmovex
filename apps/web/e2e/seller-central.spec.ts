@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from './fixtures';
 import { signIn } from './helpers';
 
@@ -18,6 +19,16 @@ test.describe('Seller Central tools', () => {
     await page.getByTestId('case-reply').fill('Adding one more detail.');
     await page.getByTestId('case-reply-send').click();
     await expect(page.getByTestId('case-message')).toHaveCount(2);
+  });
+
+  test('barcode: a photo of the barcode is read (works without a built-in barcode reader, e.g. iPhone Safari)', async ({ page }) => {
+    await signIn(page, SELLER);
+    await page.goto('/en/seller/inventory?filter=all');
+    await page.getByTestId('scan-open').click();
+    await expect(page.getByTestId('scan-dialog')).toBeVisible();
+    await page.getByTestId('scan-photo').setInputFiles(fileURLToPath(new URL('./assets/ean13-6291041500213.png', import.meta.url)));
+    await expect(page.getByTestId('scan-dialog')).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId('inv-search')).toHaveValue('6291041500213');
   });
 
   test('inventory: change a price, save once, and it stays', async ({ page }) => {

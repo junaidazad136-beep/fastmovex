@@ -12,7 +12,7 @@ import { Spinner } from '../ui/Spinner';
 import { Empty, ListSkeleton } from './kit';
 
 type Status = 'ACTIVE' | 'PAUSED' | 'ENDED' | 'STOPPED';
-interface Stats { impressions: number; clicks: number; spendMinor: string; orders: number; salesMinor: string }
+interface Stats { impressions: number; clicks: number; spendMinor: string; orders: number; salesMinor: string; haloOrders?: number; haloSalesMinor?: string }
 interface Campaign {
   id: string; name: string; status: Status; stopReason: string | null; dailyBudgetMinor: string; bidMinor: string; currencyCode: string; keywords: string[];
   endsAt: string | null; products: { id: string; title: string }[]; today: Stats; last30: Stats; budgetUsedToday: boolean;
@@ -83,6 +83,7 @@ export function SellerAds() {
                     <div key={k}><dt className="text-[11px] font-medium text-ink-500">{t(`sc.ads.stats.${k}`)}</dt><dd className="tabular text-sm font-bold text-ink-900">{v}</dd></div>
                   ))}
                 </dl>
+                {BigInt(s.haloSalesMinor ?? '0') > 0n && <p className="text-xs font-medium text-success-700" data-testid="ads-halo">{t.plural('sc.ads.halo', s.haloOrders ?? 0, { amount: money(s.haloSalesMinor!) })}</p>}
                 <p className="text-[11px] text-ink-400">{t('sc.ads.last30')} · {t('sc.ads.today')}: {c.today.clicks} {t('sc.ads.stats.clicks').toLowerCase()}, {money(c.today.spendMinor)}</p>
               </li>
             );

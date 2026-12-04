@@ -1,6 +1,7 @@
 'use client';
 
 import { apiCountry, apiUrl } from './api/client';
+import { visitorId } from './visitor';
 
 /**
  * First-party, anonymous visit analytics. A random id per browser tab session (sessionStorage, no cookie), where the
@@ -99,5 +100,6 @@ if (typeof window !== 'undefined') {
 /** Sent with an order so sales can be reported by source. */
 export function trafficForCheckout() {
   if (typeof window === 'undefined') return undefined;
-  return { sessionId: sessionId(), ...currentTouch() };
+  // device: this browser's id, so an order (a guest's too) counts for an ad clicked here in the last 7 days
+  return { sessionId: sessionId(), ...currentTouch(), device: visitorId(false) };
 }

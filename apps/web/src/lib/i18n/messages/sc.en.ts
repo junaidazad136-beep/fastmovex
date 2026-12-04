@@ -90,7 +90,8 @@ export const scEn = {
     stats: { impressions: 'Shown', clicks: 'Clicks', ctr: 'Click rate', spend: 'Spent', orders: 'Orders', sales: 'Sales', acos: 'Ad cost / sales' },
     today: 'Today', last30: 'Last 30 days', perClick: 'Up to {amount} per click', perDay: '{amount} a day',
     how: 'How it works', how1: 'Your product appears with a small “Sponsored” label above search results and on similar products.', how2: 'Each click costs at most your bid: you pay one fils more than the next shop, from {min}.', how3: 'Each day’s spend is taken from your balance the next day and listed in Payments.',
-    salesNote: 'Orders: shoppers who clicked your ad while signed in and bought the product within 7 days.',
+    salesNote: 'Orders and sales: shoppers who clicked your ad and bought that product within 7 days, on the same phone or computer or in their account (guests too). Other sales: other products of your shop in those orders or bought after the click. Charges are per click only.',
+    halo: { one: 'Plus {amount} other sales from your shop (1 order)', other: 'Plus {amount} other sales from your shop ({count} orders)' },
   },
   fbf: {
     title: 'Fulfilled by FastMoveX', lead: 'Send your stock to FastMoveX. We check it in, keep it, and pack and ship every order: same-day delivery, fewer late orders, less work for you.',
@@ -117,7 +118,7 @@ export const scEn = {
     nothing: 'Nothing here right now',
   },
   noAccess: { title: 'Not part of your access', text: 'Your shop owner has not given you this part of Seller Central. Ask them to change your access in Team.' },
-  scan: { button: 'Scan', title: 'Scan a barcode', hint: 'Hold the barcode inside the box. It reads by itself.', noCamera: 'The camera could not be opened. Allow camera access, or type the barcode.' },
+  scan: { button: 'Scan', title: 'Scan a barcode', hint: 'Hold the barcode inside the box. It reads by itself.', noCamera: 'The camera could not be opened. Allow camera access, take a photo of the barcode, or type it.', usePhoto: 'Live camera is not available here. Take a photo of the barcode instead.', starting: 'Starting camera…', photo: 'Take or choose a photo', reading: 'Reading…', notFound: 'No barcode found in that photo. Get closer, keep it sharp and well lit, and try again.' },
   fees: {
     youGet: 'You get {amount}', perSale: 'per sale', detail: 'FastMoveX commission: {fee}', rate: '{rate}%', fixed: '{amount} per item',
     none: 'No commission on this product', note: 'Before any refunds.', loading: 'Working out your earnings…',

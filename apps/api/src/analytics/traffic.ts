@@ -5,6 +5,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
 import { plainToInstance, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, validate, ValidateNested, ValidationError } from 'class-validator';
+import { createHash } from 'crypto';
 import type { Request } from 'express';
 import { CacheService } from '../cache/cache.service';
 import { CountryInfo, CountryModule, CountryService } from '../common/country/country.service';
@@ -102,6 +103,14 @@ export class EventsDto {
 /** Sent with checkout so the order knows its source. */
 export class OrderTrafficDto extends TouchDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID(4) sessionId?: string;
+  @ApiPropertyOptional({ description: 'The random id this browser keeps (ads: an order counts for a click from the same browser)' })
+  @IsOptional() @IsString() @MaxLength(64) device?: string;
+}
+
+/** A browser's random id as stored on ad clicks and orders: hashed, so the raw id is never kept. */
+export function deviceKey(raw?: string | null): string | null {
+  const v = raw?.trim();
+  return v ? createHash('sha256').update(`device|${v}`).digest('hex').slice(0, 48) : null;
 }
 
 /** The body may come as JSON or as text (beacons); it is checked exactly like any other request body. */

@@ -30,6 +30,10 @@ describe('content security policy', () => {
     const off = buildCsp('abc', { dev: false, apiOrigin: 'https://api.fastmovex.qa', mediaOrigin: '', social: false });
     expect(off).toContain("frame-src 'none'");
     expect(off).not.toContain('google');
+    // WebAssembly (barcode reader) only where asked for: Seller Central pages
+    const seller = buildCsp('abc', { dev: false, apiOrigin: '', mediaOrigin: '', wasm: true });
+    expect(seller).toContain("'wasm-unsafe-eval'");
+    expect(seller).not.toMatch(/'unsafe-eval'/);
   });
 });
 
