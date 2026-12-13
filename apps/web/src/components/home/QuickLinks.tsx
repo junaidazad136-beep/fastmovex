@@ -13,7 +13,7 @@ export function QuickLinks({ t }: { t: T }) {
     { href: paths.contact(l), label: t('nav.contact'), Icon: Headset },
   ];
   return (
-    <nav aria-label={t('home.quick')} className="container-page mt-4 md:hidden">
+    <nav aria-label={t('home.quick')} className="container-page mt-2.5 md:hidden">
       <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {items.map(({ href, label, Icon }) => (
           <li key={href} className="shrink-0">

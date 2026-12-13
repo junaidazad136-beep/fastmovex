@@ -97,7 +97,7 @@ export function ValueProps({ t }: { t: T }) {
 /** Category tiles with a photo (the category's best seller) — a swipeable row, like the app. */
 export function CategoryTiles({ items, t, title }: { items: { slug: string; name: string; nameAr: string; iconUrl: string | null; imageUrl?: string | null }[]; t: T; title: string }) {
   return (
-    <section className="container-page mt-4 sm:mt-7" aria-labelledby="home-cats">
+    <section className="container-page mt-2.5 sm:mt-7" aria-labelledby="home-cats">
       <SectionHead id="home-cats" title={title} href={`/${t.locale}/categories`} linkLabel={t('home.viewAll')} phoneHidden />
       <ScrollTrack>
       <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:-mx-6 sm:gap-4 sm:px-6 lg:mx-0 lg:px-0">
@@ -106,7 +106,7 @@ export function CategoryTiles({ items, t, title }: { items: { slug: string; name
             <Link href={paths.category(t.locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center" data-testid="category-tile">
               <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-full bg-white text-brand-700 ring-1 ring-brand-100 transition group-hover:ring-brand-300 group-active:scale-95 sm:size-[84px]">
                 {c.imageUrl ? (
-                  <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 84px, 64px" className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-105" quality={70} />
+                  <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 84px, 64px" className="object-contain p-1 transition-transform duration-300 group-hover:scale-105" quality={70} />
                 ) : (
                   <CategoryIcon slug={c.slug} iconUrl={c.iconUrl} />
                 )}
