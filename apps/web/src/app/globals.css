@@ -350,3 +350,10 @@ html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; overscroll-be
 /* the "added" sheet */
 @keyframes fmx-rise { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
 .fmx-rise { animation: fmx-rise 280ms cubic-bezier(.2, .8, .2, 1) both; }
+/* "All categories" picture tiles: a light grey tile in light mode, a raised dark tile in dark mode (the names are ink-900,
+   which turns light in dark mode, so the tile must turn dark with them). */
+html[data-theme='dark'] .cat-tile {
+  background-image: linear-gradient(to bottom, #2a2732, #201e27);
+  --tw-ring-color: rgb(255 255 255 / 0.06);
+}
+html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }

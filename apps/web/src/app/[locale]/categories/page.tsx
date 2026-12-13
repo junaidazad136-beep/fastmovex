@@ -32,7 +32,7 @@ export default async function CategoriesPage({ params }: PageProps<'/[locale]/ca
           <li key={c.slug}>
             <Link
               href={paths.category(locale, c.slug)}
-              className="group relative flex aspect-[2/1] overflow-hidden rounded-2xl bg-gradient-to-b from-[#F4F2F7] to-[#E6E3EC] p-3 ring-1 ring-black/[0.03] transition hover:ring-brand-200 sm:p-4"
+              className="cat-tile group relative flex aspect-[2/1] overflow-hidden rounded-2xl bg-gradient-to-b from-[#F4F2F7] to-[#E6E3EC] p-3 ring-1 ring-black/[0.03] transition hover:ring-brand-200 sm:p-4"
               data-testid="category-card"
             >
               <span className="relative z-10 line-clamp-2 max-w-[60%] text-sm font-medium leading-[18px] sm:text-[15px] sm:leading-[19px] text-ink-900 sm:text-base sm:leading-5">{pick(locale, c.name, c.nameAr)}</span>
