@@ -9,11 +9,11 @@ import { useConfig } from '@/components/layout/Providers';
 import { EMPTY_SEO, type FaqRow, SeoEditor, seoBody, seoOf, type SeoValue } from '@/components/seo/SeoEditor';
 
 interface Cat {
-  id: string; parentId: string | null; slug: string; name: string; nameAr: string; imageUrl?: string | null; depth: number; sortOrder: number; isActive: boolean; _count: { products: number; children: number };
+  id: string; parentId: string | null; slug: string; name: string; nameAr: string; shortName?: string | null; shortNameAr?: string | null; imageUrl?: string | null; depth: number; sortOrder: number; isActive: boolean; _count: { products: number; children: number };
   sizeChartId?: string | null;
   description?: string | null; descriptionAr?: string | null; seoTitle?: string | null; seoTitleAr?: string | null; seoDescription?: string | null; seoDescriptionAr?: string | null; faq?: FaqRow[];
 }
-interface Form { id?: string; imageUrl?: string | null; name: string; nameAr: string; slug: string; parentId: string; isActive: boolean; sizeChartId: string; seo: SeoValue; faq: FaqRow[] }
+interface Form { id?: string; imageUrl?: string | null; name: string; nameAr: string; shortName: string; shortNameAr: string; slug: string; parentId: string; isActive: boolean; sizeChartId: string; seo: SeoValue; faq: FaqRow[] }
 
 export function CategoriesPage() {
   const cats = useApi<Cat[]>('/admin/categories');
@@ -51,7 +51,7 @@ export function CategoriesPage() {
   async function save() {
     if (!form) return;
     const faq = form.faq.filter((f) => f.q.trim() && f.a.trim() && f.qAr.trim() && f.aAr.trim()).map((f) => ({ q: f.q.trim(), qAr: f.qAr.trim(), a: f.a.trim(), aAr: f.aAr.trim() }));
-    const body = { name: form.name.trim(), nameAr: form.nameAr.trim(), slug: form.slug.trim() || undefined, parentId: form.parentId || (form.id ? null : undefined), isActive: form.isActive, sizeChartId: form.sizeChartId || null, ...seoBody(form.seo), faq };
+    const body = { name: form.name.trim(), nameAr: form.nameAr.trim(), shortName: form.shortName.trim() || null, shortNameAr: form.shortNameAr.trim() || null, slug: form.slug.trim() || undefined, parentId: form.parentId || (form.id ? null : undefined), isActive: form.isActive, sizeChartId: form.sizeChartId || null, ...seoBody(form.seo), faq };
     const r = await run('save', () => api(form.id ? `/admin/categories/${form.id}` : '/admin/categories', { method: form.id ? 'PATCH' : 'POST', body }), form.id ? 'Category saved' : 'Category added');
     if (r !== undefined) {
       setForm(null);
@@ -82,7 +82,7 @@ export function CategoriesPage() {
       <PageHeader
         title="Categories"
         description="The shop menu and filters. Order here is the order customers see. Hidden categories keep their products but disappear from the menu."
-        actions={<button type="button" className="btn-primary" onClick={() => { setTab('basics'); setForm({ name: '', nameAr: '', slug: '', parentId: '', isActive: true, sizeChartId: '', seo: EMPTY_SEO, faq: [] }); }}><Plus className="size-4" aria-hidden /> Add category</button>}
+        actions={<button type="button" className="btn-primary" onClick={() => { setTab('basics'); setForm({ name: '', nameAr: '', shortName: '', shortNameAr: '', slug: '', parentId: '', isActive: true, sizeChartId: '', seo: EMPTY_SEO, faq: [] }); }}><Plus className="size-4" aria-hidden /> Add category</button>}
       />
       {cats.error ? <ErrorState error={cats.error} onRetry={cats.reload} /> : !cats.data ? <Loading /> : (
         <Card bodyClassName="p-0">
@@ -111,7 +111,7 @@ export function CategoriesPage() {
                   <div className="flex items-center gap-1">
                     <button type="button" className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100 disabled:opacity-30" disabled={!!busy || idx === 0} onClick={() => move(c, -1)} aria-label={`Move ${c.name} up`}><ArrowUp className="size-4" aria-hidden /></button>
                     <button type="button" className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100 disabled:opacity-30" disabled={!!busy || idx === siblings.length - 1} onClick={() => move(c, 1)} aria-label={`Move ${c.name} down`}><ArrowDown className="size-4" aria-hidden /></button>
-                    <button type="button" className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100" onClick={() => { setTab('basics'); setForm({ id: c.id, imageUrl: c.imageUrl ?? null, name: c.name, nameAr: c.nameAr, slug: c.slug, parentId: c.parentId ?? '', isActive: c.isActive, sizeChartId: c.sizeChartId ?? '', seo: seoOf(c), faq: c.faq ?? [] }); }} aria-label={`Edit ${c.name}`}><Pencil className="size-4" aria-hidden /></button>
+                    <button type="button" className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100" onClick={() => { setTab('basics'); setForm({ id: c.id, imageUrl: c.imageUrl ?? null, name: c.name, nameAr: c.nameAr, shortName: c.shortName ?? '', shortNameAr: c.shortNameAr ?? '', slug: c.slug, parentId: c.parentId ?? '', isActive: c.isActive, sizeChartId: c.sizeChartId ?? '', seo: seoOf(c), faq: c.faq ?? [] }); }} aria-label={`Edit ${c.name}`}><Pencil className="size-4" aria-hidden /></button>
                     <button type="button" className="rounded-md p-1.5 text-danger-600 hover:bg-danger-50 disabled:opacity-30" disabled={c._count.products > 0 || c._count.children > 0} title={c._count.products || c._count.children ? 'Move its products and subcategories first, or hide it' : 'Delete'} onClick={() => setDel(c)} aria-label={`Delete ${c.name}`}><Trash2 className="size-4" aria-hidden /></button>
                   </div>
                 </li>
@@ -143,6 +143,10 @@ export function CategoriesPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Name (English)" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} autoFocus />
               <TextField label="Name (Arabic)" required dir="rtl" lang="ar" value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} maxLength={80} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField label="Short name (tabs)" hint="Shown inside the parent: “Men” for “Men's shoes”. Empty = the name." value={form.shortName} onChange={(e) => setForm({ ...form, shortName: e.target.value })} maxLength={40} />
+              <TextField label="Short name (Arabic)" dir="rtl" lang="ar" value={form.shortNameAr} onChange={(e) => setForm({ ...form, shortNameAr: e.target.value })} maxLength={40} />
             </div>
             <TextField label="Web address" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} placeholder="made from the name" hint="Changing it breaks old links to this category." />
             <SelectField label="Parent" value={form.parentId} onChange={(e) => setForm({ ...form, parentId: e.target.value })}>

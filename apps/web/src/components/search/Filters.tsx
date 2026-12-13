@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from 'react';
 import type { SearchResult } from '@/lib/api/types';
 import { useT } from '@/lib/i18n/client';
 import { toUrlParams, type ListingQuery } from '@/lib/listing';
+import { swatchFor } from '@/lib/colors';
 import { decimalToMinor } from '@/lib/money';
 import { useShop } from '@/lib/state/shop';
 import { pick } from '@/lib/urls';
@@ -35,12 +36,12 @@ function Panel({ query, facets, basePath, fixed = [], categoryBase, onNavigate, 
   const [max, setMax] = useState(query.max ?? '');
   const [priceError, setPriceError] = useState('');
   // Checkboxes react at once; the URL (and the results) follow when navigation completes.
-  const [local, setLocal] = useState({ brands: query.brands, rating: query.rating, inStock: query.inStock });
+  const [local, setLocal] = useState({ brands: query.brands, rating: query.rating, inStock: query.inStock, sizes: query.sizes ?? [], colors: query.colors ?? [] });
   useEffect(() => { setMin(query.min ?? ''); setMax(query.max ?? ''); }, [query.min, query.max]);
-  useEffect(() => { setLocal({ brands: query.brands, rating: query.rating, inStock: query.inStock }); }, [query.brands, query.rating, query.inStock]);
+  useEffect(() => { setLocal({ brands: query.brands, rating: query.rating, inStock: query.inStock, sizes: query.sizes ?? [], colors: query.colors ?? [] }); }, [query.brands, query.rating, query.inStock, query.sizes, query.colors]);
 
   const go = (patch: Partial<ListingQuery>) => {
-    setLocal((x) => ({ ...x, ...(patch.brands ? { brands: patch.brands } : {}), ...('rating' in patch ? { rating: patch.rating } : {}), ...('inStock' in patch ? { inStock: !!patch.inStock } : {}) }));
+    setLocal((x) => ({ ...x, ...(patch.brands ? { brands: patch.brands } : {}), ...('rating' in patch ? { rating: patch.rating } : {}), ...('inStock' in patch ? { inStock: !!patch.inStock } : {}), ...(patch.sizes ? { sizes: patch.sizes } : {}), ...(patch.colors ? { colors: patch.colors } : {}) }));
     onNavigate(href(basePath, { ...query, ...patch, page: 1 }, fixed));
   };
 
@@ -79,6 +80,46 @@ function Panel({ query, facets, basePath, fixed = [], categoryBase, onNavigate, 
           </ul>
         </fieldset>
       )}
+
+      {(facets.sizes?.length ?? 0) > 1 || local.sizes.length ? (
+        <fieldset data-testid="filter-sizes">
+          <legend className={`mb-2 font-bold text-ink-900 ${sheet ? 'text-[15px]' : ''}`}>{t('search.filterSize')}</legend>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-2">
+            {(facets.sizes ?? []).map((o) => {
+              const on = local.sizes.some((v) => v.toLowerCase() === o.value.toLowerCase());
+              return (
+                <li key={o.value}>
+                  <label className={`flex h-11 cursor-pointer items-center justify-center rounded-xl border px-1 text-[13px] font-semibold tabular has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-400'}`}>
+                    <input type="checkbox" className="sr-only" checked={on} onChange={() => go({ sizes: on ? local.sizes.filter((v) => v.toLowerCase() !== o.value.toLowerCase()) : [...local.sizes, o.value] })} />
+                    <bdi className="truncate">{o.value}</bdi>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      ) : null}
+
+      {(facets.colors?.length ?? 0) > 1 || local.colors.length ? (
+        <fieldset data-testid="filter-colors">
+          <legend className={`mb-2 font-bold text-ink-900 ${sheet ? 'text-[15px]' : ''}`}>{t('search.filterColor')}</legend>
+          <ul className="flex flex-wrap gap-2">
+            {(facets.colors ?? []).map((o) => {
+              const on = local.colors.some((v) => v.toLowerCase() === o.value.toLowerCase());
+              const sw = swatchFor(o.value);
+              return (
+                <li key={o.value}>
+                  <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border ps-1.5 pe-3 text-[13px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${on ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}`}>
+                    <input type="checkbox" className="sr-only" checked={on} onChange={() => go({ colors: on ? local.colors.filter((v) => v.toLowerCase() !== o.value.toLowerCase()) : [...local.colors, o.value] })} />
+                    <span className={`size-6 shrink-0 rounded-full ring-1 ring-inset ring-black/15 ${sw ? '' : 'grid place-items-center bg-ink-100 text-[10px] font-bold text-ink-500'}`} style={sw ? { background: sw } : undefined} aria-hidden>{sw ? null : o.value.slice(0, 1).toUpperCase()}</span>
+                    {t.locale === 'ar' && o.valueAr ? o.valueAr : o.value}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      ) : null}
 
       {facets.brands.length > 0 && (
         <fieldset>
@@ -163,7 +204,7 @@ export function Filters({ variant, className = '', ...props }: Props & { total: 
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const navigate = (url: string) => { setOpen(false); startNav(); start(() => router.push(url, { scroll: false })); };
-  const activeCount = props.query.brands.length + (props.query.min || props.query.max ? 1 : 0) + (props.query.rating ? 1 : 0) + (props.query.inStock ? 1 : 0);
+  const activeCount = props.query.brands.length + (props.query.min || props.query.max ? 1 : 0) + (props.query.rating ? 1 : 0) + (props.query.inStock ? 1 : 0) + (props.query.sizes?.length ?? 0) + (props.query.colors?.length ?? 0);
   if (variant === 'sidebar') {
     return (
       <aside className={`hidden w-60 shrink-0 lg:block ${pending ? 'opacity-60' : ''} ${className}`} aria-label={t('search.filters')}>
@@ -190,7 +231,7 @@ export function Filters({ variant, className = '', ...props }: Props & { total: 
         footer={(
           <div className="flex gap-2">
             {activeCount > 0 && (
-              <button type="button" onClick={() => navigate(href(props.basePath, { ...props.query, brands: [], rating: undefined, inStock: false, min: undefined, max: undefined, page: 1 }, props.fixed ?? []))} className="btn-secondary shrink-0 px-4" data-testid="filters-clear">{t('common.clear')}</button>
+              <button type="button" onClick={() => navigate(href(props.basePath, { ...props.query, brands: [], rating: undefined, inStock: false, min: undefined, max: undefined, sizes: [], colors: [], page: 1 }, props.fixed ?? []))} className="btn-secondary shrink-0 px-4" data-testid="filters-clear">{t('common.clear')}</button>
             )}
             <button type="button" onClick={() => setOpen(false)} className="btn-primary w-full">{t('search.showResults')} · {t.plural('search.count', props.total)}</button>
           </div>

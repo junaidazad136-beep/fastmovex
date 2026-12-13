@@ -31,6 +31,22 @@ test.describe('Seller Central tools', () => {
     await expect(page.getByTestId('inv-search')).toHaveValue('6291041500213');
   });
 
+  test('category picker: go down Shoes › Men › Sneakers, or search by name', async ({ page }) => {
+    await signIn(page, SELLER);
+    await page.goto('/en/seller/products/new');
+    await page.locator('#pf-cat').click();
+    const list = page.getByTestId('category-picker-list');
+    await list.getByRole('button', { name: 'Shoes', exact: true }).click();
+    await list.getByRole('button', { name: 'Men', exact: true }).click();
+    await list.getByRole('button', { name: 'Sneakers', exact: true }).click();
+    await expect(page.locator('#pf-cat')).toHaveText(/Shoes › Men's shoes › Men's sneakers/);
+    await expect(page.getByTestId('category-picker-deeper')).toHaveCount(0);
+    await page.locator('#pf-cat').click();
+    await page.getByTestId('category-picker-search').fill('abaya');
+    await page.getByRole('button', { name: /^Abayas/ }).click();
+    await expect(page.locator('#pf-cat')).toHaveText(/Fashion › Women's fashion › Abayas/);
+  });
+
   test('inventory: change a price, save once, and it stays', async ({ page }) => {
     await signIn(page, SELLER);
     await page.goto('/en/seller/inventory?filter=all');
@@ -53,7 +69,9 @@ test.describe('Seller Central tools', () => {
   test('listing a product shows what the shop earns at that price', async ({ page }) => {
     await signIn(page, SELLER);
     await page.goto('/en/seller/products/new');
-    await page.locator('#pf-cat').selectOption({ index: 1 });
+    await page.locator('#pf-cat').click();
+    await page.getByTestId('category-picker-list').getByRole('button', { name: 'Electronics', exact: true }).click();
+    await expect(page.locator('#pf-cat')).toContainText('Electronics');
     await page.locator('#pf-price').fill('100');
     await expect(page.getByTestId('earnings-hint')).toContainText('You get QAR');
   });

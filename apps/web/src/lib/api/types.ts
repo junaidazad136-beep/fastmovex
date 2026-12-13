@@ -87,6 +87,9 @@ export interface CategoryNode {
   slug: string;
   name: string;
   nameAr: string;
+  /** short label inside the parent ("Men" for "Men's shoes") */
+  shortName?: string | null;
+  shortNameAr?: string | null;
   iconUrl: string | null;
   /** tile picture (admin upload, or the drawn default) */
   imageUrl?: string | null;
@@ -104,8 +107,16 @@ export interface CategoryDetail extends SeoText {
   nameAr: string;
   imageUrl: string | null;
   breadcrumbs: Crumb[];
-  children: { slug: string; name: string; nameAr: string; iconUrl?: string | null; imageUrl?: string | null }[];
+  depth?: number;
+  shortName?: string | null;
+  shortNameAr?: string | null;
+  children: CategoryLink[];
+  /** the parent with all its children (this page and its siblings), for tabs */
+  parent?: (CategoryLink & { children: CategoryLink[] }) | null;
+  grandparent?: CategoryLink | null;
 }
+
+export interface CategoryLink { slug: string; name: string; nameAr: string; shortName?: string | null; shortNameAr?: string | null; iconUrl?: string | null; imageUrl?: string | null }
 
 export interface Banner {
   id: string; imageUrl: string | null; linkUrl: string | null; placement: string;
@@ -141,6 +152,9 @@ export interface SearchResult {
     categories: { slug: string; name: string; nameAr: string; count: number }[];
     brands: { slug: string; name: string; count: number }[];
     price: { minMinor: Minor | null; maxMinor: Minor | null };
+    /** in-stock option values (sizes in reading order: S M L…, 36 37…) */
+    sizes?: { value: string; count: number }[];
+    colors?: { value: string; valueAr: string | null; count: number }[];
   };
   query: { q?: string; sort: SearchSort; matchMode?: 'all' | 'any'; exactTotal?: number };
   /** auto: these are results for `corrected` (nothing matched what was typed); otherwise a "Did you mean" suggestion */

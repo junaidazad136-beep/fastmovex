@@ -608,6 +608,9 @@ model Category {
   slug      String     @unique
   name      String
   nameAr    String
+  /// short label for tabs and circles inside the parent ("Men" for "Men's shoes"); the full name is used for titles
+  shortName   String? @db.VarChar(40)
+  shortNameAr String? @db.VarChar(40)
   iconKey   String?
   imageKey  String?
   path      String // materialized path "electronics/phones" for fast subtree queries

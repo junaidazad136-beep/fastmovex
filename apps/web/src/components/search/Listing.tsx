@@ -5,7 +5,7 @@ import type { T } from '@/lib/i18n';
 import { toApiParams, toUrlParams, type ListingQuery } from '@/lib/listing';
 import { QuickChips } from './QuickChips';
 import { InfiniteResults } from './InfiniteResults';
-import { NoResults, SpellingNote } from './SearchHelp';
+import { NoResults, SpellingNote, type EmptyNote } from './SearchHelp';
 import { SearchLogger } from './SearchLogger';
 import { Filters } from './Filters';
 import { SortSelect } from './SortSelect';
@@ -16,8 +16,10 @@ function url(basePath: string, q: Partial<ListingQuery>, fixed: (keyof ListingQu
 }
 
 export function Listing({
-  t, result, query, basePath, fixed = [], minorUnits, heading, categoryBase,
+  t, result, query, basePath, fixed = [], minorUnits, heading, categoryBase, empty,
 }: {
+  /** what to say when nothing is listed (a category page says it differently from a search) */
+  empty?: EmptyNote;
   t: T;
   result: SearchResult;
   query: ListingQuery;
@@ -31,6 +33,8 @@ export function Listing({
     ...query.brands.map((b) => ({ label: result.facets.brands.find((x) => x.slug === b)?.name ?? b, href: url(basePath, { ...query, brands: query.brands.filter((x) => x !== b), page: 1 }, fixed) })),
     ...(query.min || query.max ? [{ label: `${query.min ?? '0'} – ${query.max ?? '∞'}`, href: url(basePath, { ...query, min: undefined, max: undefined, page: 1 }, fixed) }] : []),
     ...(query.rating ? [{ label: t('search.ratingAndUp', { n: query.rating }), href: url(basePath, { ...query, rating: undefined, page: 1 }, fixed) }] : []),
+    ...(query.sizes ?? []).map((v) => ({ label: `${t('search.filterSize')} ${v}`, href: url(basePath, { ...query, sizes: query.sizes!.filter((x) => x !== v), page: 1 }, fixed) })),
+    ...(query.colors ?? []).map((v) => ({ label: (t.locale === 'ar' ? result.facets.colors?.find((c) => c.value.toLowerCase() === v.toLowerCase())?.valueAr : null) ?? v, href: url(basePath, { ...query, colors: query.colors!.filter((x) => x !== v), page: 1 }, fixed) })),
     ...(query.inStock ? [{ label: t('search.inStockOnly'), href: url(basePath, { ...query, inStock: false, page: 1 }, fixed) }] : []),
   ];
 
@@ -81,7 +85,7 @@ export function Listing({
             also={query.category || fixed.includes('category') ? undefined : result.facets.categories.slice(0, 3).map((c) => ({ label: t.locale === 'ar' ? c.nameAr : c.name, href: url(basePath, { ...query, category: c.slug, page: 1 }, fixed) }))}
           />
         ) : (
-          <NoResults t={t} help={result.noResults} minorUnits={minorUnits} />
+          <NoResults t={t} help={result.noResults} minorUnits={minorUnits} empty={empty} />
         )}
         {/* the numbered pages stay for search engines and keyboards; shoppers just keep scrolling */}
         {result.pageCount > 1 && (

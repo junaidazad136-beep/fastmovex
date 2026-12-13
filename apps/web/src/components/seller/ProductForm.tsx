@@ -16,6 +16,7 @@ import { paths, pick } from '@/lib/urls';
 import { Spinner } from '../ui/Spinner';
 import { Field } from './BecomeSeller';
 import { BarcodeLookup } from './BarcodeLookup';
+import { CategoryPicker } from './CategoryPicker';
 import { EarningsHint } from './Earnings';
 import { SizeChartPicker } from './SizeChartPicker';
 import { PRODUCT_TONE } from './Products';
@@ -26,24 +27,6 @@ export function suggestSku(title: string, rand = Math.random): string {
   const words = title.toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2);
   const tail = Array.from({ length: 4 }, () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(rand() * 32)]).join('');
   return [...words.map((w) => w.slice(0, 10)), tail].join('-').slice(0, 64);
-}
-
-function useCategories() {
-  const t = useT();
-  const [list, setList] = useState<{ id: string; label: string }[]>([]);
-  useEffect(() => {
-    api<CategoryNode[]>('/categories', { auth: 'none' }).then((tree) => {
-      const out: { id: string; label: string }[] = [];
-      const walk = (nodes: CategoryNode[], prefix: string) => nodes.forEach((n) => {
-        const name = pick(t.locale, n.name, n.nameAr);
-        out.push({ id: n.id, label: prefix ? `${prefix} › ${name}` : name });
-        walk(n.children ?? [], prefix ? `${prefix} › ${name}` : name);
-      });
-      walk(tree, '');
-      setList(out);
-    }).catch(() => setList([]));
-  }, [t.locale]);
-  return list;
 }
 
 interface Basics { title: string; titleAr: string; shortDescription: string; shortDescriptionAr: string; brandId: string; categoryId: string; description: string; descriptionAr: string; warrantyMonths: string; returnPolicyDays: string; sizeChartId: string; multiBuyMinQty: string; multiBuyPercent: string }
@@ -77,7 +60,6 @@ function AutoBadge() {
  */
 function BasicsFields({ f, setF, auto = [] }: { f: Basics; setF: (f: Basics) => void; auto?: string[] }) {
   const t = useT();
-  const cats = useCategories();
   const brands = useBrands();
   const set = (k: keyof Basics) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const label = (k: keyof Basics, text: string) => <>{text}{auto.includes(k) && <AutoBadge />}</>;
@@ -97,10 +79,7 @@ function BasicsFields({ f, setF, auto = [] }: { f: Basics; setF: (f: Basics) => 
         </select>
       </Field>
       <Field id="pf-cat" label={t('seller.form.category')}>
-        <select id="pf-cat" className="input" required value={f.categoryId} onChange={set('categoryId')}>
-          <option value="">{t('seller.form.choose')}</option>
-          {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
+        <CategoryPicker id="pf-cat" value={f.categoryId} onChange={(categoryId) => setF({ ...f, categoryId })} />
       </Field>
       <Field id="pf-desc" label={label('description', t('seller.form.description'))} hint={enHint('description')}><textarea id="pf-desc" className="input min-h-28" maxLength={10000} value={f.description} onChange={set('description')} /></Field>
       <Field id="pf-desc-ar" label={label('descriptionAr', t('seller.form.descriptionAr'))} hint={arHint('descriptionAr')}><textarea id="pf-desc-ar" className="input min-h-28" dir="rtl" maxLength={10000} value={f.descriptionAr} onChange={set('descriptionAr')} /></Field>

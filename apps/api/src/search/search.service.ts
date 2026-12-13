@@ -69,6 +69,8 @@ export class SearchService {
       maxPrice,
       minRating: dto.minRating,
       inStock: dto.inStock,
+      sizes: optionList(dto.sizes),
+      colors: optionList(dto.colors),
       sort: dto.sort ?? 'relevance',
       limit,
       offset,
@@ -168,4 +170,10 @@ export class SearchService {
       return { ...found, products, queries };
     });
   }
+}
+
+/** "42, 43,,42" -> ["42", "43"]: trimmed, unique, at most 20 of 30 characters. Exported for tests. */
+export function optionList(raw?: string): string[] | undefined {
+  const out = [...new Set((raw ?? '').split(',').map((v) => v.trim()).filter((v) => v && v.length <= 30))].slice(0, 20);
+  return out.length ? out : undefined;
 }

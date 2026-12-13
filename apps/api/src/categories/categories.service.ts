@@ -19,6 +19,9 @@ export interface CategoryNode {
   slug: string;
   name: string;
   nameAr: string;
+  /** short label inside the parent ("Men" for "Men's shoes"); null = use the name */
+  shortName: string | null;
+  shortNameAr: string | null;
   iconUrl: string | null;
   /** the tile picture on the categories page and home row (admin upload; drawn defaults until then) */
   imageUrl: string | null;
@@ -26,13 +29,13 @@ export interface CategoryNode {
   children: CategoryNode[];
 }
 
-type Row = { id: string; parentId: string | null; slug: string; name: string; nameAr: string; iconKey: string | null; imageKey?: string | null; sortOrder: number };
+type Row = { id: string; parentId: string | null; slug: string; name: string; nameAr: string; shortName?: string | null; shortNameAr?: string | null; iconKey: string | null; imageKey?: string | null; sortOrder: number };
 
 /** Pure: flat rows -> nested tree, sorted by sortOrder. Exported for tests. */
 export function buildTree(rows: Row[], toUrl: (k: string | null) => string | null): CategoryNode[] {
   const nodes = new Map<string, CategoryNode & { parentId: string | null }>();
   for (const r of rows) {
-    nodes.set(r.id, { id: r.id, slug: r.slug, name: r.name, nameAr: r.nameAr, iconUrl: toUrl(r.iconKey), imageUrl: toUrl(r.imageKey ?? null), sortOrder: r.sortOrder, parentId: r.parentId, children: [] });
+    nodes.set(r.id, { id: r.id, slug: r.slug, name: r.name, nameAr: r.nameAr, shortName: r.shortName ?? null, shortNameAr: r.shortNameAr ?? null, iconUrl: toUrl(r.iconKey), imageUrl: toUrl(r.imageKey ?? null), sortOrder: r.sortOrder, parentId: r.parentId, children: [] });
   }
   const roots: CategoryNode[] = [];
   for (const n of nodes.values()) {
@@ -82,7 +85,7 @@ export class CategoriesService {
     if (this.cache && Date.now() - this.cache.at < CategoriesService.TTL_MS) return this.cache.tree;
     const rows = await this.prisma.category.findMany({
       where: { isActive: true },
-      select: { id: true, parentId: true, slug: true, name: true, nameAr: true, iconKey: true, imageKey: true, sortOrder: true },
+      select: { id: true, parentId: true, slug: true, name: true, nameAr: true, shortName: true, shortNameAr: true, iconKey: true, imageKey: true, sortOrder: true },
     });
     const tree = buildTree(rows, (k) => this.storage.publicUrl(k));
     this.cache = { at: Date.now(), tree };
@@ -93,7 +96,7 @@ export class CategoriesService {
     const cat = await this.prisma.category.findFirst({
       where: { slug, isActive: true },
       select: {
-        id: true, slug: true, name: true, nameAr: true, path: true, imageKey: true,
+        id: true, slug: true, name: true, nameAr: true, shortName: true, shortNameAr: true, path: true, depth: true, imageKey: true,
         description: true, descriptionAr: true, seoTitle: true, seoTitleAr: true, seoDescription: true, seoDescriptionAr: true, faq: true,
       },
     });
@@ -105,12 +108,22 @@ export class CategoriesService {
     });
     const breadcrumbs = slugs.map((s) => crumbs.find((c) => c.slug === s)).filter(Boolean);
     const tree = await this.publicTree();
-    const findNode = (list: CategoryNode[]): CategoryNode | undefined => {
-      for (const n of list) { if (n.id === cat.id) return n; const f = findNode(n.children); if (f) return f; }
+    // the node, its parent and grandparent in the live tree (for tabs: the parent's children are this page's siblings)
+    const trail = (list: CategoryNode[], up: CategoryNode[]): CategoryNode[] | undefined => {
+      for (const n of list) { if (n.id === cat.id) return [...up, n]; const f = trail(n.children, [...up, n]); if (f) return f; }
       return undefined;
     };
+    const line = trail(tree, []) ?? [];
+    const node = line.at(-1);
+    const parent = line.at(-2);
+    const strip = ({ children: _c, ...n }: CategoryNode) => n;
     const { path: _path, imageKey, faq, ...rest } = cat;
-    return { ...rest, faq: cleanFaq(faq), imageUrl: this.storage.publicUrl(imageKey), breadcrumbs, children: findNode(tree)?.children ?? [] };
+    return {
+      ...rest, faq: cleanFaq(faq), imageUrl: this.storage.publicUrl(imageKey), breadcrumbs,
+      children: node?.children.map(strip) ?? [],
+      parent: parent ? { ...strip(parent), children: parent.children.map(strip) } : null,
+      grandparent: line.length > 2 ? strip(line.at(-3)!) : null,
+    };
   }
 
   async adminList() {
@@ -131,7 +144,7 @@ export class CategoriesService {
     const created = await this.uniqueGuard(() =>
       this.prisma.category.create({
         data: {
-          name: dto.name, nameAr: dto.nameAr, slug, parentId: parent?.id ?? null,
+          name: dto.name, nameAr: dto.nameAr, shortName: dto.shortName || null, shortNameAr: dto.shortNameAr || null, slug, parentId: parent?.id ?? null,
           path: parent ? `${parent.path}/${slug}` : slug, depth,
           sortOrder: dto.sortOrder ?? 0, isActive: dto.isActive ?? true,
           sizeChartId: dto.sizeChartId ?? null,
@@ -175,6 +188,8 @@ export class CategoriesService {
           where: { id },
           data: {
             name: dto.name, nameAr: dto.nameAr, slug, sortOrder: dto.sortOrder, isActive: dto.isActive,
+            shortName: dto.shortName === undefined ? undefined : dto.shortName || null,
+            shortNameAr: dto.shortNameAr === undefined ? undefined : dto.shortNameAr || null,
             sizeChartId: dto.sizeChartId,
             parentId: movingParent ? dto.parentId ?? null : undefined,
             ...seoData(dto),

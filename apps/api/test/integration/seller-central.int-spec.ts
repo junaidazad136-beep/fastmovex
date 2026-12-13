@@ -48,6 +48,9 @@ describe('Seller Central — real database', () => {
 
   afterAll(async () => {
     await wait(300);
+    // leave the demo shop under its limits (20 open cases, 20 campaigns) for the next run
+    await prisma?.supportTicket.updateMany({ where: { subject: { contains: run }, status: { not: 'CLOSED' } }, data: { status: 'CLOSED' } }).catch(() => undefined);
+    await prisma?.adCampaign.updateMany({ where: { name: { contains: run } }, data: { status: 'ENDED' } }).catch(() => undefined);
     await app?.close();
   });
 

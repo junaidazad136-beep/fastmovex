@@ -31,14 +31,17 @@ export function SpellingNote({ t, spelling, exactHref, correctedHref }: { t: T; 
 }
 
 /** Nothing found: say so, then offer searches that work and best sellers, so the page is never a dead end. */
-export function NoResults({ t, help, minorUnits }: { t: T; help?: SearchResult['noResults']; minorUnits: number }) {
+export interface EmptyNote { title: string; hint: string; action?: { label: string; href: string } }
+
+export function NoResults({ t, help, minorUnits, empty }: { t: T; help?: SearchResult['noResults']; minorUnits: number; empty?: EmptyNote }) {
   return (
     <div data-testid="no-results">
       <div className="card flex flex-col items-center px-6 py-10 text-center">
         <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-ink-50 text-ink-400"><PackageSearch className="size-7" aria-hidden /></span>
-        <h2 className="text-lg font-bold">{t('search.noResults')}</h2>
-        <p className="mt-1 max-w-md text-sm text-ink-500">{t('search.noResultsHint')}</p>
-        {!!help?.popular.length && (
+        <h2 className="text-lg font-bold">{empty?.title ?? t('search.noResults')}</h2>
+        <p className="mt-1 max-w-md text-sm text-ink-500">{empty?.hint ?? t('search.noResultsHint')}</p>
+        {empty?.action && <Link href={empty.action.href} scroll={false} className="btn-primary mt-5" data-testid="empty-action">{empty.action.label}</Link>}
+        {!empty && !!help?.popular.length && (
           <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label={t('search.popular')}>
             {help.popular.map((q) => (
               <li key={q}><Link href={paths.search(t.locale, { q })} className="chip" data-testid="no-results-popular"><Search className="size-3.5 text-ink-400" aria-hidden />{q}</Link></li>

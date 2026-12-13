@@ -12,6 +12,9 @@ export interface SearchParams {
   maxPrice?: bigint;
   minRating?: number;
   inStock?: boolean;
+  /** option values (case-insensitive): a product matches when a variant in one of them is in stock */
+  sizes?: string[];
+  colors?: string[];
   sort: SearchSort;
   limit: number;
   offset: number;
@@ -35,6 +38,9 @@ export interface Facets {
   categories: { slug: string; name: string; nameAr: string; count: number }[];
   brands: { slug: string; name: string; count: number }[];
   price: { minMinor: string | null; maxMinor: string | null };
+  /** from the variants' options ("Size", "Shoe size", "Colour"…), in stock only; each counted while ignoring its own filter */
+  sizes?: { value: string; count: number }[];
+  colors?: { value: string; valueAr: string | null; count: number }[];
 }
 
 export interface Suggestions {

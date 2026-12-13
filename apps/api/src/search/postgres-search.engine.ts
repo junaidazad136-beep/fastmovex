@@ -11,6 +11,37 @@ const { sql, join } = Prisma;
 /** Escapes LIKE wildcards so "%" typed by a user is a literal. */
 export const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/** Option names that mean size or colour on a variant ("Size", "Shoe size", "Colour", "Color", Arabic too). */
+export const SIZE_KEY = sql`(lower(o."key") LIKE '%size%' OR o."key" LIKE '%مقاس%')`;
+export const COLOR_KEY = sql`(lower(o."key") IN ('color', 'colour') OR o."key" LIKE '%لون%')`;
+
+/**
+ * One variant of p that is on sale, in stock and matches every option asked for (size 42 AND black is one shoe, not a
+ * black 41 and a white 42). Values compared case-insensitively.
+ */
+function variantWith(options: [Prisma.Sql, string[]][]) {
+  const each = options.map(([key, values]) => sql`EXISTS (SELECT 1 FROM jsonb_each_text(v."optionValues") o WHERE ${key} AND lower(trim(o."value")) = ANY(${values.map((v) => v.toLowerCase())}))`);
+  return sql`EXISTS (SELECT 1 FROM "ProductVariant" v JOIN "Inventory" i ON i."variantId" = v."id"
+    WHERE v."productId" = p."id" AND v."isActive" = true AND i."onHand" - i."reserved" > 0 AND ${join(each, ' AND ')})`;
+}
+
+/** Sizes in the order people read them: XS S M L XL…, then numbers (36, 36.5, 37…), then the rest A–Z. Exported for tests. */
+const LETTERS = ['xxxs', '3xs', 'xxs', '2xs', 'xs', 's', 'm', 'l', 'xl', 'xxl', '2xl', 'xxxl', '3xl', '4xl', '5xl'];
+export function sizeRank(v: string): [number, number, string] {
+  const k = v.trim().toLowerCase();
+  const letter = LETTERS.indexOf(k);
+  if (letter >= 0) return [0, letter, k];
+  const n = parseFloat(k.replace(',', '.'));
+  if (!Number.isNaN(n)) return [1, n, k];
+  return [2, 0, k];
+}
+export function sortSizes<T extends { value: string }>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const [x, y] = [sizeRank(a.value), sizeRank(b.value)];
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]);
+  });
+}
+
 /** When the precise "all words" search finds fewer than this, widen to "any word". */
 export const ANY_WORD_FALLBACK_BELOW = 10;
 
@@ -87,6 +118,10 @@ export function buildBaseQuery(p: SearchParams): Prisma.Sql {
   if (p.minPrice !== undefined) where.push(sql`p."minPriceMinor" >= ${p.minPrice}`);
   if (p.maxPrice !== undefined) where.push(sql`p."minPriceMinor" <= ${p.maxPrice}`);
   if (p.minRating !== undefined) where.push(sql`p."ratingAvg" >= ${p.minRating}`);
+  const options: [Prisma.Sql, string[]][] = [];
+  if (p.sizes?.length) options.push([SIZE_KEY, p.sizes]);
+  if (p.colors?.length) options.push([COLOR_KEY, p.colors]);
+  if (options.length) where.push(variantWith(options));
   if (p.inStock) {
     where.push(sql`EXISTS (SELECT 1 FROM "ProductVariant" v JOIN "Inventory" i ON i."variantId" = v."id"
       WHERE v."productId" = p."id" AND v."isActive" = true AND i."onHand" - i."reserved" > 0)`);
@@ -186,11 +221,33 @@ export class PostgresSearchEngine extends SearchEngine {
            GROUP BY br."id" ORDER BY "count" DESC LIMIT 20) y) AS "brands",
         (SELECT min(b."minPriceMinor")::text FROM b) AS "minMinor",
         (SELECT max(b."minPriceMinor")::text FROM b) AS "maxMinor"`);
+    const [sizes, colors] = await Promise.all([this.optionFacet({ ...p, sizes: undefined }, SIZE_KEY, 40), this.optionFacet({ ...p, colors: undefined }, COLOR_KEY, 24)]);
     return {
       categories: row?.categories ?? [],
       brands: row?.brands ?? [],
       price: { minMinor: row?.minMinor ?? null, maxMinor: row?.maxMinor ?? null },
+      sizes: sortSizes(sizes.map(({ valueAr: _a, ...x }) => x)),
+      colors,
     };
+  }
+
+  /**
+   * Values of one option among the matching products, counted per product, in stock only. Each facet ignores its own
+   * filter (sizes are counted without the size filter) so the shopper can switch sizes without starting again.
+   */
+  private async optionFacet(p: SearchParams, key: Prisma.Sql, limit: number) {
+    return this.prisma.$queryRaw<{ value: string; valueAr: string | null; count: number }[]>(sql`
+      WITH b AS (${buildBaseQuery(p)})
+      SELECT min(trim(o."value")) AS "value", max(pr."optionsAr" ->> trim(o."value")) AS "valueAr", count(DISTINCT b."id")::int AS "count"
+      FROM b
+      JOIN "Product" pr ON pr."id" = b."id"
+      JOIN "ProductVariant" v ON v."productId" = b."id" AND v."isActive" = true
+      JOIN LATERAL jsonb_each_text(v."optionValues") o ON true
+      WHERE ${key} AND trim(o."value") <> ''
+        AND EXISTS (SELECT 1 FROM "Inventory" i WHERE i."variantId" = v."id" AND i."onHand" - i."reserved" > 0)
+      GROUP BY lower(trim(o."value"))
+      ORDER BY "count" DESC
+      LIMIT ${limit}`);
   }
 
   async suggest(q: string, countryCode: string): Promise<Suggestions> {

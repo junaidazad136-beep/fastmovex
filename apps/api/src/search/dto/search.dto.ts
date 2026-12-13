@@ -18,6 +18,10 @@ export class SearchQueryDto {
   @ApiPropertyOptional({ example: '500000' }) @IsOptional() @Matches(MINOR_AMOUNT_REGEX) maxPrice?: string;
   @ApiPropertyOptional({ minimum: 1, maximum: 5 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(5) minRating?: number;
   @ApiPropertyOptional() @IsOptional() @Transform(({ value }) => value === true || value === 'true' || value === '1') @IsBoolean() inStock?: boolean;
+  @ApiPropertyOptional({ description: 'Sizes, comma-separated (only products in stock in one of them)', example: '42,43' })
+  @IsOptional() @IsString() @MaxLength(200) sizes?: string;
+  @ApiPropertyOptional({ description: 'Colours, comma-separated', example: 'Black,White' })
+  @IsOptional() @IsString() @MaxLength(200) colors?: string;
   @ApiPropertyOptional({ enum: SORTS, default: 'relevance' }) @IsOptional() @IsIn(SORTS) sort?: SearchSort;
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) page?: number;
   @ApiPropertyOptional({ default: 24, maximum: 48 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(48) limit?: number;
