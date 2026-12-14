@@ -365,3 +365,8 @@ html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }
 
 /* Flash Deals panel: grey panel, white cards, no lines (Binance-style fills instead of outlines) */
 .fmx-panel .pcard { background-color: var(--color-ink-0); }
+
+/* phones: the header is the same colour as the page (one flat background, like Binance), so no band edge shows under the search bar */
+@media (max-width: 639px) {
+  .fmx-header { background-color: var(--color-ink-25) !important; }
+}
