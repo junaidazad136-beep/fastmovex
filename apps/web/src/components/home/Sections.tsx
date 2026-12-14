@@ -56,7 +56,7 @@ export function PopularSearches({ queries, t }: { queries: string[]; t: T }) {
         <ul className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {queries.slice(0, 10).map((q) => (
             <li key={q} className="shrink-0">
-              <Link href={paths.search(t.locale, { q })} className="inline-flex h-7 items-center rounded-lg border border-ink-100 bg-ink-50 px-3 text-[12px] text-ink-800 sm:h-8 sm:px-3.5 sm:text-[13px] hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700" data-testid="popular-chip">
+              <Link href={paths.search(t.locale, { q })} className="inline-flex h-7 items-center rounded-lg bg-ink-100 px-3 text-[12px] text-ink-800 sm:h-8 sm:px-3.5 sm:text-[13px] hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700" data-testid="popular-chip">
                 {q}
               </Link>
             </li>
@@ -104,7 +104,7 @@ export function CategoryTiles({ items, t, title }: { items: { slug: string; name
         {items.slice(0, 24).map((c) => (
           <li key={c.slug} className="w-[68px] shrink-0 snap-start sm:w-[92px]">
             <Link href={paths.category(t.locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center" data-testid="category-tile">
-              <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-2xl bg-white text-brand-700 ring-1 ring-brand-100 transition group-hover:ring-brand-300 group-active:scale-95 sm:size-[84px]">
+              <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-2xl bg-ink-100 text-brand-700 transition group-active:scale-95 sm:size-[84px]">
                 {c.imageUrl ? (
                   <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 84px, 64px" className="object-contain p-1 transition-transform duration-300 group-hover:scale-105" quality={70} />
                 ) : (
@@ -147,7 +147,7 @@ export function ProductRail({ id, title, items, t, minorUnits, endsAt, href, dea
     // flash deals: a white panel with the live timer, so the deal row reads as one event
     return (
       <section className="container-page mt-6" aria-labelledby={`rail-${id}`} data-testid={`rail-${id}`}>
-        <div className="rounded-2xl bg-white p-3 shadow-[var(--shadow-soft)] ring-1 ring-ink-100 sm:p-4">
+        <div className="fmx-panel rounded-2xl bg-ink-50 p-3 sm:p-4">
           <SectionHead
             id={`rail-${id}`}
             title={title}

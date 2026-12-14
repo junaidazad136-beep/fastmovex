@@ -57,7 +57,7 @@ export function CategoryNav({ t, cat }: { t: T; cat: CategoryDetail }) {
             {cat.children.map((c) => (
               <li key={c.slug} className="w-[72px] shrink-0">
                 <Link href={paths.category(locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center">
-                  <span className="grid size-16 place-items-center overflow-hidden rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-ink-100 transition group-active:scale-95 group-hover:ring-brand-400">
+                  <span className="grid size-16 place-items-center overflow-hidden rounded-2xl bg-brand-50 text-brand-700 transition group-active:scale-95 group-hover:ring-brand-400">
                     {c.imageUrl ? (
                       <Image src={c.imageUrl} alt="" width={64} height={64} className="size-16 object-cover" />
                     ) : (
@@ -89,7 +89,7 @@ export function CategoryNav({ t, cat }: { t: T; cat: CategoryDetail }) {
                   <Link
                     href={paths.category(locale, c.slug)}
                     aria-current={on ? 'page' : undefined}
-                    className={`inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-3.5 text-[13px] font-semibold active:scale-[.97] ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-ink-200 bg-white text-ink-800'}`}
+                    className={`inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-3.5 text-[13px] font-semibold active:scale-[.97] ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-transparent bg-ink-100 text-ink-800'}`}
                   >
                     {short(locale, c)}
                   </Link>

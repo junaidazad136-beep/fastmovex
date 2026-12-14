@@ -149,7 +149,7 @@
 /* Product card pieces: short class names keep big product grids small in the HTML. */
 /* The card is a size container: four-across rails on phones get smaller type than two-across grids. */
 @utility pcard {
-  @apply @container relative flex h-full flex-col overflow-hidden rounded-xl border border-ink-100 bg-ink-0 transition-[box-shadow,scale] duration-150 hover:shadow-[var(--shadow-card)];
+  @apply @container relative flex h-full flex-col overflow-hidden rounded-xl bg-ink-50 transition-[box-shadow,scale] duration-150 hover:shadow-[var(--shadow-card)];
   /* the whole card sinks when its link is pressed (the link covers the card) */
   &:has(a[href]:active) {
     scale: 0.97;
@@ -362,3 +362,6 @@ html[data-theme='dark'] .cat-tile {
   --tw-ring-color: rgb(255 255 255 / 0.06);
 }
 html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }
+
+/* Flash Deals panel: grey panel, white cards, no lines (Binance-style fills instead of outlines) */
+.fmx-panel .pcard { background-color: var(--color-ink-0); }
