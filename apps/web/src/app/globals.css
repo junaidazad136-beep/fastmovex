@@ -283,18 +283,18 @@ html[lang='ar'] .tracking-wide {
  */
 html[data-theme='dark'] {
   color-scheme: dark;
-  --color-ink-0: #1a1820;
-  --color-ink-25: #0f0e13;
-  --color-ink-50: #1e1c25;
-  --color-ink-100: #2b2833;
-  --color-ink-200: #3a3744;
-  --color-ink-300: #565262;
-  --color-ink-400: #a29cae;
-  --color-ink-500: #b0aabb;
-  --color-ink-600: #c3bece;
-  --color-ink-700: #d6d2de;
-  --color-ink-800: #e8e5ee;
-  --color-ink-900: #f6f4fa;
+  --color-ink-0: #272d37;
+  --color-ink-25: #22262f;
+  --color-ink-50: #2b323d;
+  --color-ink-100: #343c49;
+  --color-ink-200: #434c5b;
+  --color-ink-300: #5f6878;
+  --color-ink-400: #a3abb8;
+  --color-ink-500: #b2b9c5;
+  --color-ink-600: #c4cad4;
+  --color-ink-700: #d5d9e0;
+  --color-ink-800: #e6e9ee;
+  --color-ink-900: #f5f7fa;
   --color-brand-50: #241437;
   --color-brand-100: #321b52;
   --color-brand-200: #4a2a7a;
@@ -317,14 +317,14 @@ html[data-theme='dark'] {
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -6px rgb(0 0 0 / 0.5);
 }
 html[data-theme='dark'] .bg-white,
-html[data-theme='dark'] .max-lg\:bg-white { background-color: #1a1820; }
+html[data-theme='dark'] .max-lg\:bg-white { background-color: #272d37; }
 html[data-theme='dark'] .bg-white\/95,
 html[data-theme='dark'] .bg-white\/90,
 html[data-theme='dark'] .supports-\[backdrop-filter\]\:bg-white\/90,
-html[data-theme='dark'] .bg-white\/80 { background-color: rgb(26 24 32 / 0.92); }
-html[data-theme='dark'] .ring-white { --tw-ring-color: #1a1820; }
+html[data-theme='dark'] .bg-white\/80 { background-color: rgb(34 38 47 / 0.92); }
+html[data-theme='dark'] .ring-white { --tw-ring-color: #272d37; }
 html[data-theme='dark'] .bg-ink-900,
-html[data-theme='dark'] .bg-ink-800 { background-color: #0a090d; }
+html[data-theme='dark'] .bg-ink-800 { background-color: #14171d; }
 html[data-theme='dark'] .bg-brand-700 { background-color: #5f19c0; }
 html[data-theme='dark'] .bg-brand-800 { background-color: #4c169a; }
 @media print {
@@ -358,10 +358,10 @@ html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; overscroll-be
 /* "All categories" picture tiles: a light grey tile in light mode, a raised dark tile in dark mode (the names are ink-900,
    which turns light in dark mode, so the tile must turn dark with them). */
 html[data-theme='dark'] .cat-tile {
-  background-image: linear-gradient(to bottom, #2a2732, #201e27);
+  background-image: linear-gradient(to bottom, #2d343f, #272d37);
   --tw-ring-color: rgb(255 255 255 / 0.06);
 }
-html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }
+html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #22262f; }
 
 /* Flash Deals panel: grey panel, white cards, no lines (Binance-style fills instead of outlines) */
 .fmx-panel .pcard { background-color: var(--color-ink-0); }
