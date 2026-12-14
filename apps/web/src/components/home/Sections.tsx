@@ -56,7 +56,7 @@ export function PopularSearches({ queries, t }: { queries: string[]; t: T }) {
         <ul className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto">
           {queries.slice(0, 10).map((q) => (
             <li key={q} className="shrink-0">
-              <Link href={paths.search(t.locale, { q })} className="inline-flex h-7 items-center rounded-full border border-ink-100 bg-ink-50 px-3 text-[12px] text-ink-800 sm:h-8 sm:px-3.5 sm:text-[13px] hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700" data-testid="popular-chip">
+              <Link href={paths.search(t.locale, { q })} className="inline-flex h-7 items-center rounded-lg border border-ink-100 bg-ink-50 px-3 text-[12px] text-ink-800 sm:h-8 sm:px-3.5 sm:text-[13px] hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700" data-testid="popular-chip">
                 {q}
               </Link>
             </li>
@@ -104,7 +104,7 @@ export function CategoryTiles({ items, t, title }: { items: { slug: string; name
         {items.slice(0, 24).map((c) => (
           <li key={c.slug} className="w-[68px] shrink-0 snap-start sm:w-[92px]">
             <Link href={paths.category(t.locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center" data-testid="category-tile">
-              <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-full bg-white text-brand-700 ring-1 ring-brand-100 transition group-hover:ring-brand-300 group-active:scale-95 sm:size-[84px]">
+              <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-2xl bg-white text-brand-700 ring-1 ring-brand-100 transition group-hover:ring-brand-300 group-active:scale-95 sm:size-[84px]">
                 {c.imageUrl ? (
                   <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 84px, 64px" className="object-contain p-1 transition-transform duration-300 group-hover:scale-105" quality={70} />
                 ) : (

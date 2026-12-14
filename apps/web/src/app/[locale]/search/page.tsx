@@ -47,7 +47,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<'/[
           <div className="mb-2">
             <h1 className="text-xl font-bold tracking-tight max-lg:sr-only sm:text-2xl">{query.q ? t('search.resultsFor', { q: result.spelling?.auto ? result.spelling.corrected : query.q }) : t('search.allProducts')}</h1>
             {brand ? (
-              <Link href={paths.brand(locale, brand.slug)} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-[12.5px] font-semibold text-brand-800 hover:bg-brand-100 lg:mt-3 lg:gap-2 lg:rounded-xl lg:border lg:border-brand-100 lg:px-3.5 lg:py-2 lg:text-sm lg:font-medium" data-testid="search-brand-link">
+              <Link href={paths.brand(locale, brand.slug)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-3 py-1.5 text-[12.5px] font-semibold text-brand-800 hover:bg-brand-100 lg:mt-3 lg:gap-2 lg:rounded-xl lg:border lg:border-brand-100 lg:px-3.5 lg:py-2 lg:text-sm lg:font-medium" data-testid="search-brand-link">
                 <Tag className="size-4" aria-hidden />{t('search.brandPage', { name: brand.name })}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
               </Link>
             ) : null}

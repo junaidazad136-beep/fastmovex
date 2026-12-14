@@ -205,7 +205,7 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
             const on = c.slug === chip;
             return (
               <button key={c.slug || 'all'} type="button" onClick={(e) => pickChip(c.slug, e.currentTarget)} aria-pressed={on}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${on ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'}`}
+                className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold transition ${on ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'}`}
                 data-testid={`fy-chip-${c.slug || 'all'}`}>
                 {c.slug ? pick(l, c.name, c.nameAr) : c.name}
               </button>

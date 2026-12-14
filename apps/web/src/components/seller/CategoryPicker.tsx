@@ -78,7 +78,7 @@ export function CategoryPicker({ id, value, onChange }: { id: string; value: str
             <>
               {here && (
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setAt(at.slice(0, -1))} className="inline-flex h-9 items-center gap-1 rounded-full bg-ink-100 ps-2 pe-3 text-[13px] font-semibold text-ink-800">
+                  <button type="button" onClick={() => setAt(at.slice(0, -1))} className="inline-flex h-9 items-center gap-1 rounded-lg bg-ink-100 ps-2 pe-3 text-[13px] font-semibold text-ink-800">
                     <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />{at.length > 1 ? name(at.at(-2)!) : t('category.all')}
                   </button>
                   <span className="min-w-0 truncate text-sm font-bold text-ink-900">{name(here)}</span>

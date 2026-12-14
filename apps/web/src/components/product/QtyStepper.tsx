@@ -26,7 +26,7 @@ export function QtyStepper({ productId, slug, title, variantId, inStock }: { pro
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(false);
   const closeSheet = useCallback(() => setSheet(false), []);
-  const round = 'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-brand-600 text-[13px] font-bold text-white transition-colors hover:bg-brand-700 active:scale-[0.98]';
+  const round = 'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 text-[13px] font-bold text-white transition-colors hover:bg-brand-700 active:scale-[0.98]';
   if (!inStock) return null;
   if (!variantId) {
     // colour / size to pick: a sheet opens here (no page change); shows how many of this product are already in the cart

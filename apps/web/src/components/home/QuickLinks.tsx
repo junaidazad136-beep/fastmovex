@@ -17,7 +17,7 @@ export function QuickLinks({ t }: { t: T }) {
       <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {items.map(({ href, label, Icon }) => (
           <li key={href} className="shrink-0">
-            <Link href={href} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-ink-800 ring-1 ring-ink-200 hover:ring-brand-300">
+            <Link href={href} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3.5 text-[12.5px] font-semibold text-ink-800 ring-1 ring-ink-200 hover:ring-brand-300">
               <Icon className="size-4 text-brand-600" strokeWidth={2} aria-hidden />{label}
             </Link>
           </li>

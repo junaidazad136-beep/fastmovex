@@ -6,6 +6,11 @@
  * Cool, clean neutrals (a faint lavender-grey) so product photos stay the hero; warm sand only for rating stars.
  */
 @theme {
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+
   --font-sans: 'Inter Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-arabic: 'IBM Plex Sans Arabic', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
@@ -201,7 +206,7 @@
   @apply mt-1.5 text-xs font-medium text-danger-600;
 }
 @utility chip {
-  @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-ink-0 px-3 py-1.5 text-sm text-ink-700 transition-colors hover:border-ink-300;
+  @apply inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-ink-0 px-3 py-1.5 text-sm text-ink-700 transition-colors hover:border-ink-300;
 }
 @utility chip-active {
   @apply border-brand-600 bg-brand-50 text-brand-700;

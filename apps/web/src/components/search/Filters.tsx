@@ -69,7 +69,7 @@ function Panel({ query, facets, basePath, fixed = [], categoryBase, onNavigate, 
                 <Link
                   href={categoryBase ? `${categoryBase}${c.slug}` : href(basePath, { ...query, category: c.slug, page: 1 }, fixed)}
                   className={sheet
-                    ? `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 ${query.category === c.slug ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}`
+                    ? `inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 ${query.category === c.slug ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}`
                     : `flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-ink-100 ${query.category === c.slug ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-700'}`}
                 >
                   <span>{pick(t.locale, c.name, c.nameAr)}</span>
@@ -109,7 +109,7 @@ function Panel({ query, facets, basePath, fixed = [], categoryBase, onNavigate, 
               const sw = swatchFor(o.value);
               return (
                 <li key={o.value}>
-                  <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border ps-1.5 pe-3 text-[13px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${on ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}`}>
+                  <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border ps-1.5 pe-3 text-[13px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${on ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}`}>
                     <input type="checkbox" className="sr-only" checked={on} onChange={() => go({ colors: on ? local.colors.filter((v) => v.toLowerCase() !== o.value.toLowerCase()) : [...local.colors, o.value] })} />
                     <span className={`size-6 shrink-0 rounded-full ring-1 ring-inset ring-black/15 ${sw ? '' : 'grid place-items-center bg-ink-100 text-[10px] font-bold text-ink-500'}`} style={sw ? { background: sw } : undefined} aria-hidden>{sw ? null : o.value.slice(0, 1).toUpperCase()}</span>
                     {t.locale === 'ar' && o.valueAr ? o.valueAr : o.value}
@@ -129,7 +129,7 @@ function Panel({ query, facets, basePath, fixed = [], categoryBase, onNavigate, 
               const checked = local.brands.includes(b.slug);
               return (
                 <li key={b.slug}>
-                  <label className={sheet ? `inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${checked ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}` : 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-ink-100'}>
+                  <label className={sheet ? `inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${checked ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white text-ink-800'}` : 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-ink-100'}>
                     <input
                       type="checkbox"
                       checked={checked}
@@ -170,7 +170,7 @@ function Panel({ query, facets, basePath, fixed = [], categoryBase, onNavigate, 
         <ul className={sheet ? 'flex flex-wrap items-center gap-2' : 'space-y-1'}>
           {[4, 3, 2].map((r) => (
             <li key={r}>
-              <label className={sheet ? `inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${local.rating === r ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white'}` : 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-ink-100'}>
+              <label className={sheet ? `inline-flex cursor-pointer items-center rounded-lg border px-3 py-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400 ${local.rating === r ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-ink-200 bg-white'}` : 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-ink-100'}>
                 <input type="radio" name="rating" checked={local.rating === r} onChange={() => go({ rating: r })} className={sheet ? 'sr-only' : 'size-4 accent-brand-600'} />
                 <span className={`inline-flex items-center gap-1 ${sheet ? '' : 'text-ink-700'}`}>
                   <Star className="size-3.5 fill-sand-500 text-sand-500" aria-hidden />
@@ -218,7 +218,7 @@ export function Filters({ variant, className = '', ...props }: Props & { total: 
         type="button"
         onClick={() => setOpen(true)}
         className={variant === 'chip'
-          ? `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold ${activeCount ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-ink-200 bg-white text-ink-900'} ${pending ? 'opacity-60' : ''} ${className}`
+          ? `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-semibold ${activeCount ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-ink-200 bg-white text-ink-900'} ${pending ? 'opacity-60' : ''} ${className}`
           : `inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-3 text-sm font-semibold text-ink-900 hover:bg-ink-50 lg:hidden ${pending ? 'opacity-60' : ''} ${className}`}
         data-testid="open-filters"
       >
