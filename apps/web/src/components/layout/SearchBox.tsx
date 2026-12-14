@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Camera, Clock, LayoutGrid, Mic, Package, Search, Tag, TrendingUp } from 'lucide-react';
+import { ArrowRight, Clock, LayoutGrid, Mic, Package, ScanLine, Search, Tag, TrendingUp } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -240,7 +240,7 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
         ) : null}
         {voiceOk ? <span className="mx-1 h-6 w-px bg-ink-200" aria-hidden /> : null}
         <button type="button" onClick={() => setScanning(true)} aria-label={t('search.scan')} className="flex size-9 items-center justify-center rounded-xl text-ink-800 hover:bg-ink-100" data-testid="barcode-search">
-          <Camera className="size-5 sm:size-[21px]" strokeWidth={2} aria-hidden />
+          <ScanLine className="size-5 sm:size-[21px]" strokeWidth={2} aria-hidden />
         </button>
       </div>
       {showList && (
