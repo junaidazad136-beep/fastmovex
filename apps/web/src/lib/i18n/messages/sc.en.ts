@@ -76,6 +76,7 @@ export const scEn = {
   barcode: {
     lookup: 'Look up', mine: 'You already sell this: {title}', openMine: 'Open it', found: 'We know this product: {title}', use: 'Use these details',
     used: 'Details filled in. Add your own photos and price.', none: 'New barcode: fill in the details yourself.',
+    outside: 'Found in {source}: {title}', outsideNote: 'Name and brand only. Add your own photos, the category and your price.',
   },
   ads: {
     title: 'Ads', lead: 'Show your products at the top of matching searches and on similar product pages. You pay only when a shopper clicks, never more than your bid, and never more than your daily budget.',

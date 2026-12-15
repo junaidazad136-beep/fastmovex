@@ -7,7 +7,11 @@ import { Throttle } from '@nestjs/throttler';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { randomBytes } from 'crypto';
+import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service';
+import { CacheService } from '../cache/cache.service';
+import type { Env } from '../config/env';
+import { lookupOpenBarcode, OpenBarcodeMatch } from './open-barcode';
 import { AuthUser, SellerContext } from '../common/auth-user';
 import { CurrentSeller, CurrentUser, SellerAccess } from '../common/decorators/auth.decorators';
 import { SellerGuard } from '../common/guards/seller.guard';
@@ -83,6 +87,8 @@ export class SellerCentralService {
     private readonly products: SellerProductsService,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly cache: CacheService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   // ------------------------------------------------------------------ cases (help)
@@ -311,10 +317,20 @@ export class SellerCentralService {
         brandId: true, brand: { select: { name: true } }, categoryId: true, category: { select: { name: true } }, warrantyMonths: true,
       },
     });
+    // not on FastMoveX yet: the free open databases (name, brand, size; the seller adds photos, category and price)
+    let outside: (OpenBarcodeMatch & { brandId: string | null }) | null = null;
+    if (!known && !mine && this.config.get('BARCODE_LOOKUP', { infer: true }) === 'open') {
+      const found = await this.cache.wrap<OpenBarcodeMatch | { none: true }>(`open-barcode:${code}`, 7 * 86_400, async () => (await lookupOpenBarcode(code)) ?? { none: true });
+      if (!('none' in found)) {
+        const brand = found.brandName ? await this.prisma.brand.findFirst({ where: { name: { equals: found.brandName, mode: 'insensitive' } }, select: { id: true } }) : null;
+        outside = { ...found, brandId: brand?.id ?? null };
+      }
+    }
     return {
       code,
       mine: mine ? { productId: mine.product.id, title: mine.product.title, sku: mine.sku, variantId: mine.id } : null,
       match: known ? { ...known, brandName: known.brand?.name ?? null, categoryName: known.category.name, brand: undefined, category: undefined } : null,
+      outside,
     };
   }
 

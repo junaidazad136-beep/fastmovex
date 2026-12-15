@@ -100,6 +100,8 @@ export const envSchema = z.object({
   DEEPL_API_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   /** the once-a-minute background pass over older products, imports and store pages (tests turn it off) */
   TRANSLATE_SWEEP: z.enum(['on', 'off']).default('on'),
+  /** Barcodes FastMoveX does not know: look them up in Open Food Facts / Open Beauty Facts (free), or off */
+  BARCODE_LOOKUP: z.enum(['open', 'off']).default('open'),
   /** "Photo to product" for sellers: anthropic (needs ANTHROPIC_API_KEY), fake (tests / local) or off */
   AI_PROVIDER: z.enum(['anthropic', 'fake', 'off']).default('anthropic'),
   /** console.anthropic.com → API keys */
