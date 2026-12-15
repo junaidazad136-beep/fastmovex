@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Heart, ShoppingBag, User } from 'lucide-react';
+import { Bell, Headset, Heart, ShoppingBag, User } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api/client';
@@ -67,13 +67,17 @@ export function HeaderActions() {
           <Badge n={unread} />
         </Link>
       )}
-      <Link href={paths.wishlist(l)} className="relative rounded-xl p-2 hover:bg-ink-100 max-[359px]:hidden sm:p-2.5" aria-label={`${t('nav.wishlist')}${wishlist.count ? ` (${wishlist.count})` : ''}`} data-testid="header-wishlist">
+      <Link href={paths.wishlist(l)} className="relative rounded-xl p-2 hover:bg-ink-100 max-md:hidden sm:p-2.5" aria-label={`${t('nav.wishlist')}${wishlist.count ? ` (${wishlist.count})` : ''}`} data-testid="header-wishlist">
         <Heart className="size-6 text-ink-900 sm:size-[22px]" strokeWidth={1.9} aria-hidden />
         {wishlist.count > 0 ? <span className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-brand-600 ring-2 ring-white sm:end-2 sm:top-2" aria-hidden /> : null}
       </Link>
-      <Link href={paths.cart(l)} className="relative rounded-xl p-2 hover:bg-ink-100 sm:p-2.5" aria-label={`${t('nav.cart')}${count ? ` (${count})` : ''}`} data-testid="header-cart">
+      <Link href={paths.cart(l)} className="relative rounded-xl p-2 hover:bg-ink-100 max-md:hidden sm:p-2.5" aria-label={`${t('nav.cart')}${count ? ` (${count})` : ''}`} data-testid="header-cart">
         <span className="block" data-cart-icon><ShoppingBag className="size-6 text-ink-900 sm:size-[22px]" strokeWidth={1.9} aria-hidden /></span>
         <Badge n={count} testId="cart-count" />
+      </Link>
+      {/* Phones: wishlist and cart live in the bottom tab bar, so the header offers help instead */}
+      <Link href={paths.contact(l)} className="rounded-xl p-2 hover:bg-ink-100 md:hidden" aria-label={t('nav.contact')} data-testid="header-support">
+        <Headset className="size-6 text-ink-900" strokeWidth={1.9} aria-hidden />
       </Link>
     </div>
   );
