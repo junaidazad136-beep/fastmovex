@@ -312,12 +312,12 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
         </div>
       </div>
 
-      {/* Phones: price + "Add to cart" always at the bottom of the screen (the tab bar steps aside on product pages). */}
+      {/* Phones: a slim price + "Add to cart" bar that sits just above the tab bar. */}
       {variant && price && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgb(0_0_0/0.06)] backdrop-blur md:hidden" data-testid="sticky-buy">
+        <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-40 border-t border-ink-100 bg-white/95 px-4 py-2 backdrop-blur md:hidden" data-testid="sticky-buy">
           <div className="flex items-center gap-3">
             <div className="min-w-0 shrink-0">
-              <p className="tabular text-lg font-extrabold leading-tight text-brand-700" data-testid="sticky-price">{money(price.now)}</p>
+              <p className="tabular text-[15px] font-extrabold leading-tight text-brand-700" data-testid="sticky-price">{money(price.now)}</p>
               {names.length > 0 ? (
                 <p className="max-w-[104px] truncate text-xs leading-tight text-ink-600" data-testid="sticky-option">{names.map((n) => selected[n] ? word(selected[n]) : null).filter(Boolean).join(' · ')}</p>
               ) : price.was && price.percent > 0 && (
@@ -333,17 +333,17 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
                   type="button"
                   onClick={add}
                   disabled={!ready || buying || !!away}
-                  className="btn-primary h-12 min-w-0 flex-1 rounded-xl px-2 text-[15px]"
+                  className="btn-primary h-10 min-w-0 flex-1 rounded-lg px-2 text-[14px]"
                   data-testid="sticky-add"
                 >
-                  {justAdded ? <Check className="pop size-5 shrink-0" aria-hidden /> : null}
+                  {justAdded ? <Check className="pop size-4 shrink-0" aria-hidden /> : null}
                   <span className="truncate">{justAdded ? t('product.added') : away ? t('product.onHoliday') : t('product.addToCart')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={buyNow}
                   disabled={!canBuy}
-                  className="btn h-12 min-w-0 flex-1 rounded-xl bg-ink-900 px-2 text-[15px] text-white active:bg-ink-700"
+                  className="btn h-10 min-w-0 flex-1 rounded-lg bg-ink-900 px-2 text-[14px] text-white active:bg-ink-700"
                   data-testid="sticky-buy-now"
                 >
                   {buying && <Spinner />}
@@ -351,7 +351,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
                 </button>
               </>
             ) : (
-              <button type="button" disabled className="btn h-12 min-w-0 flex-1 rounded-xl bg-ink-200 text-[15px] text-ink-500" data-testid="sticky-add">
+              <button type="button" disabled className="btn h-10 min-w-0 flex-1 rounded-lg bg-ink-200 text-[14px] text-ink-500" data-testid="sticky-add">
                 {t('product.outOfStock')}
               </button>
             )}

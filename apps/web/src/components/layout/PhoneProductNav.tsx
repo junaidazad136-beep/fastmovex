@@ -1,7 +1,6 @@
 'use client';
 
-import { ArrowLeft, Search } from 'lucide-react';
-import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useT } from '@/lib/i18n/client';
 import { paths } from '@/lib/urls';
@@ -15,7 +14,7 @@ export function useProductRoute() {
 
 /** The logo: hidden on phones while a product is open (the back arrow takes its place). */
 export function LogoSlot({ children }: { children: React.ReactNode }) {
-  return <div className={`shrink-0 ${useProductRoute() ? 'max-md:hidden' : ''}`}>{children}</div>;
+  return <div className="shrink-0">{children}</div>;
 }
 
 export function PhoneProductNav() {
@@ -28,13 +27,10 @@ export function PhoneProductNav() {
     else router.push(paths.home(t.locale));
   };
   return (
-    <div className="flex items-center gap-1 md:hidden" data-testid="phone-product-nav">
+    <div className="-ms-2 flex items-center md:hidden" data-testid="phone-product-nav">
       <button type="button" onClick={back} aria-label={t('product.back')} className="flex size-11 items-center justify-center rounded-full text-ink-900 active:bg-ink-100">
         <ArrowLeft className="size-6 rtl:rotate-180" aria-hidden />
       </button>
-      <Link href={paths.search(t.locale)} aria-label={t('search.placeholder')} className="flex size-11 items-center justify-center rounded-full text-ink-900 active:bg-ink-100" data-testid="phone-product-search">
-        <Search className="size-[22px]" aria-hidden />
-      </Link>
     </div>
   );
 }

@@ -10,6 +10,5 @@ export function SearchSlot({ where, children }: { where: 'desktop' | 'mobile'; c
   const path = usePathname();
   const show = BROWSE_ROUTE.test(path);
   if (where === 'desktop') return <div className="hidden flex-1 md:block">{show ? children : null}</div>;
-  // product pages on phones: a search button in the header row instead, so the photo gets the room
-  return show && !/^\/(en|ar)\/p\//.test(path) ? <div className="container-page pb-3 md:hidden">{children}</div> : null;
+  return show ? <div className="container-page pb-3 md:hidden">{children}</div> : null;
 }

@@ -373,3 +373,9 @@ html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }
 
 /* Dark: the search box is only a hint lighter than the page (like Binance), not a bright slab */
 html[data-theme='dark'] .fmx-search { background-color: #1e1c25; }
+
+/* phones: the bottom tab bar's height, so the product page's buy bar can sit right on top of it */
+:root { --tabbar-h: 57px; }
+@media (max-width: 767px) {
+  main:has([data-testid='sticky-buy']) { padding-bottom: calc(var(--tabbar-h) + 4.5rem + env(safe-area-inset-bottom)) !important; }
+}
