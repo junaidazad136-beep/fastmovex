@@ -229,7 +229,7 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-        className="h-11 w-full rounded-lg border border-transparent bg-ink-100 pe-24 ps-11 text-[14px] sm:h-12 sm:ps-12 sm:text-[15px] text-ink-900 placeholder:text-ink-500 transition focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-600/15 [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full fmx-search rounded-lg border border-transparent bg-ink-100 pe-24 ps-11 text-[14px] sm:h-12 sm:ps-12 sm:text-[15px] text-ink-900 placeholder:text-ink-500 transition focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-600/15 [&::-webkit-search-cancel-button]:hidden"
       />
       <button type="submit" className="sr-only">{t('search.submit')}</button>
       <div className="absolute end-1.5 top-1/2 flex -translate-y-1/2 items-center">

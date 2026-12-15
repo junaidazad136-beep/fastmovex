@@ -317,7 +317,7 @@ html[data-theme='dark'] {
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -6px rgb(0 0 0 / 0.5);
 }
 html[data-theme='dark'] .bg-white,
-html[data-theme='dark'] .max-lg\:bg-white { background-color: #1a1820; }
+html[data-theme='dark'] .max-lg\:bg-white { background-color: #1e1c25; }
 html[data-theme='dark'] .bg-white\/95,
 html[data-theme='dark'] .bg-white\/90,
 html[data-theme='dark'] .supports-\[backdrop-filter\]\:bg-white\/90,
@@ -370,3 +370,6 @@ html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }
 @media (max-width: 639px) {
   .fmx-header { background-color: var(--color-ink-25) !important; }
 }
+
+/* Dark: the search box is only a hint lighter than the page (like Binance), not a bright slab */
+html[data-theme='dark'] .fmx-search { background-color: #1e1c25; }
