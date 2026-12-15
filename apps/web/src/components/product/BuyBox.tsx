@@ -124,25 +124,10 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
         {/* The shop selling it, once, at the top (Amazon's "Visit the Store" line): its logo line when it has a logo,
             otherwise one plain line. The rating sits on the right. The brand is in the specifications. */}
         <div className="flex min-h-5 items-center gap-3">
-          {product.store.logoUrl ? (
-            <Link href={paths.store(t.locale, product.store.slug)} className="flex min-w-0 items-center gap-2.5" data-testid="product-store">
-              <span className="relative size-9 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-ink-100">
-                <Image src={product.store.logoUrl} alt="" fill sizes="36px" className="object-contain p-0.5" />
-              </span>
-              <span className="min-w-0 leading-tight">
-                <span className="flex items-center gap-1 text-[15px] font-semibold text-ink-900">
-                  <span className="truncate">{storeName}</span>
-                  {product.store.isHouse && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-label={t('product.officialStore')} />}
-                </span>
-                <span className="text-[13px] text-brand-700">{t('product.visitTheStore')}</span>
-              </span>
-            </Link>
-          ) : (
-            <Link href={paths.store(t.locale, product.store.slug)} className="flex min-w-0 items-center gap-1 text-sm text-brand-700 hover:underline" data-testid="product-store">
-              <span className="truncate">{t('product.visitStoreNamed', { name: storeName })}</span>
-              {product.store.isHouse && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-label={t('product.officialStore')} />}
-            </Link>
-          )}
+          <Link href={paths.store(t.locale, product.store.slug)} className="flex min-w-0 items-center gap-1 text-[14px] text-brand-700 hover:underline" data-testid="product-store">
+            <span className="truncate">{t('product.visitStoreNamed', { name: storeName })}</span>
+            {product.store.isHouse && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-label={t('product.officialStore')} />}
+          </Link>
           {product.ratingCount > 0 && (
             <a href="#reviews" className="ms-auto flex shrink-0 items-center gap-1 text-[13px]" aria-label={t('product.seeReviews', { count: product.ratingCount })} data-testid="product-rating">
               <span className="tabular text-ink-800">{product.ratingAvg.toFixed(1)}</span>
@@ -151,7 +136,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
             </a>
           )}
         </div>
-        <h1 className="mt-1.5 text-[17px] font-semibold leading-[23px] tracking-tight text-ink-900 lg:mt-2 lg:text-2xl lg:font-bold lg:tracking-tight" data-testid="product-title">{title}</h1>
+        <h1 className="mt-1 text-[16px] font-normal leading-[22px] text-ink-700 lg:mt-2 lg:text-2xl lg:font-bold lg:leading-8 lg:tracking-tight lg:text-ink-900" data-testid="product-title">{title}</h1>
         {subtitle && <p className="text-sm leading-[19px] text-ink-500 lg:mt-1 lg:text-base" data-testid="product-subtitle">{subtitle}</p>}
         {bought > 0 && (
           <p className="mt-1.5 text-sm text-ink-900" data-testid="bought-last-month">
