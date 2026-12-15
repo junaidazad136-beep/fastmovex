@@ -373,18 +373,3 @@ html[data-theme='dark'] .bg-\[\#f7f7fa\] { background-color: #0f0e13; }
 
 /* Dark: the search box is only a hint lighter than the page (like Binance), not a bright slab */
 html[data-theme='dark'] .fmx-search { background-color: #1e1c25; }
-
-/* Product page on phones: the header and the photo share one soft tint, so the top reads as one piece */
-:root { --pdp-tint: #efe9f8; }
-html[data-theme='dark'] { --pdp-tint: #1d1926; }
-@media (max-width: 767px) {
-  html:has([data-testid='phone-product-nav']) .fmx-header { background-color: var(--pdp-tint) !important; border-bottom-width: 0; }
-}
-
-/* photos on the tint: a white photo background melts into it in light mode; in dark mode the photo stays as it is */
-.pdp-photo { mix-blend-mode: multiply; }
-html[data-theme='dark'] .pdp-photo { mix-blend-mode: normal; }
-/* "Buy now": near-black in light mode, near-white in dark mode, so it always stands apart from the purple button */
-.btn-ink { background-color: #18161d; color: #fff; }
-.btn-ink:active { background-color: #34313d; }
-html[data-theme='dark'] .btn-ink { background-color: #f3f1f6; color: #0f0e13; }
