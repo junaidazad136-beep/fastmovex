@@ -106,6 +106,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const deal = rows.findIndex((s) => typeof s === 'object' && s?.type === 'deals');
   const after = deal >= 0 ? deal + 1 : cats >= 0 ? cats + 2 : 1;
   rows.splice(after, 0, ...(useTabs ? ['tabs' as const] : []), 'coupons');
+  // the guest "For you" first page comes with the page (cached), so the grid is never a wall of grey boxes
+  const forYou = await serverApi.forYouGuest([...seen], 20).catch(() => null);
 
   return (
     <>
@@ -148,7 +150,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       ))}
       <BuyItAgain />
       <RecentlyViewed />
-      <ForYouFeed exclude={[...seen]} />
+      <ForYouFeed exclude={[...seen]} initial={forYou} />
     </>
   );
 }

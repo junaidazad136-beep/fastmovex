@@ -26,17 +26,19 @@ const TILE_EVERY = 12;
  * "For you": an endless grid at the bottom of the home page. The next page loads before you reach the end;
  * chips narrow it to a category; each card says why it is there. Coming back from a product puts you where you were.
  */
-export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
+export function ForYouFeed({ exclude = [], initial = null }: { exclude?: string[]; initial?: { items: unknown[]; hasMore: boolean; chips?: Chip[] } | null }) {
   const t = useT();
   const l = t.locale;
   const { status, user } = useSession();
   const { market } = useShop();
   const who = status === 'user' ? (user?.id ?? 'user') : 'guest';
   const [chip, setChip] = useState('');
-  const [chips, setChips] = useState<Chip[]>([]);
-  const [items, setItems] = useState<Item[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
+  // a guest sees the first page at once, straight from the page itself; a signed-in shopper gets theirs right after
+  const first = useRef(initial ? { items: (initial.items as Item[]).filter((i) => !exclude.includes(i.id)), hasMore: initial.hasMore, chips: initial.chips ?? [] } : null);
+  const [chips, setChips] = useState<Chip[]>(first.current?.chips ?? []);
+  const [items, setItems] = useState<Item[]>(first.current?.items ?? []);
+  const [page, setPage] = useState(first.current ? 1 : 0);
+  const [hasMore, setHasMore] = useState(first.current?.hasMore ?? true);
   const [personal, setPersonal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -114,7 +116,14 @@ export function ForYouFeed({ exclude = [] }: { exclude?: string[] }) {
       try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
       return;
     }
-    setItems([]); setPage(0); setHasMore(true); setChip('');
+    const f = first.current;
+    if (who === 'guest' && f?.items.length) {
+      setChip(''); setChips(f.chips); setItems(f.items); setPage(1); setHasMore(f.hasMore); setPersonal(false);
+      return;
+    }
+    // signed in: the guest cards stay until the shopper's own page replaces them (no flash of empty boxes)
+    if (!f?.items.length) { setItems([]); setPage(0); }
+    setHasMore(true); setChip('');
     void load(1, '', true);
   }, [status, who, load]);
 

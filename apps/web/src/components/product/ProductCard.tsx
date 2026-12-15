@@ -1,6 +1,5 @@
 import { Star } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import type { ProductCard as Card } from '@/lib/api/types';
 import type { T } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
@@ -8,6 +7,7 @@ import { pick, paths } from '@/lib/urls';
 import { CardAddButton, CardDelivery } from './CardActions';
 import { effectivePrice } from './Price';
 import { WishlistButton } from './WishlistButton';
+import { IntentLink } from '../ui/IntentLink';
 
 /** 1234 → "1.2k" (English) / "1.2 ألف" (Arabic, Latin digits). */
 export function compactCount(n: number, locale: string): string {
@@ -56,9 +56,9 @@ export function ProductCard({ p, t, minorUnits = 2, priority = false, sizes, bad
       </div>
       <div className="flex flex-1 flex-col p-2 pb-2.5 pt-1 @min-[150px]:p-2.5 @min-[150px]:pb-3 @min-[150px]:pt-1.5">
         <h3 className="pcard-title">
-          <Link href={href ?? paths.product(locale, p.slug)} className="after:absolute after:inset-0 after:content-['']">
+          <IntentLink href={href ?? paths.product(locale, p.slug)} className="after:absolute after:inset-0 after:content-['']">
             {title}
-          </Link>
+          </IntentLink>
         </h3>
         {p.ratingCount > 0 ? (
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-500 @min-[150px]:mt-1 @min-[150px]:text-[12px]" aria-label={t('product.ratingOutOf', { rating: p.ratingAvg })}>

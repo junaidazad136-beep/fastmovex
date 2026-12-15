@@ -40,6 +40,8 @@ const q = (params: Record<string, string | number | boolean | undefined | null>)
   return s ? `?${s}` : '';
 };
 
+export interface ForYouPage { items: (ProductCard & { reason: unknown })[]; page: number; hasMore: boolean; personal: boolean; chips?: { slug: string; name: string; nameAr: string | null }[] }
+
 export const serverApi = {
   markets: () => read<Market[]>('/markets', { revalidate: 300, tags: ['markets'] }),
   async market(code = env.defaultCountry): Promise<Market> {
@@ -49,6 +51,9 @@ export const serverApi = {
     return m;
   },
   home: () => read<HomeFeed>('/home', { revalidate: 60, tags: ['home'] }),
+  /** the guest "For you" first page, so the feed is on the page at once instead of waiting for the browser to ask */
+  forYouGuest: (exclude: string[], limit: number) =>
+    read<ForYouPage>(`/home/for-you${q({ page: 1, limit, exclude: exclude.slice(0, 60).join(',') || undefined })}`, { revalidate: 120, tags: ['home'] }),
   categories: () => read<CategoryNode[]>('/categories', { revalidate: 300, tags: ['categories'] }),
   brand: (slug: string) => read<BrandDetail>(`/brands/${encodeURIComponent(slug)}`, { revalidate: 300, tags: [`brand:${slug}`] }),
   feed: <T>(page: number) => read<T>(`/feeds/products${q({ page })}`, { noStore: true }),

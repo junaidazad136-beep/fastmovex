@@ -101,12 +101,12 @@ export function CategoryTiles({ items, t, title }: { items: { slug: string; name
       <SectionHead id="home-cats" title={title} href={`/${t.locale}/categories`} linkLabel={t('home.viewAll')} phoneHidden />
       <ScrollTrack>
       <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:-mx-6 sm:gap-4 sm:px-6 lg:mx-0 lg:px-0">
-        {items.slice(0, 24).map((c) => (
+        {items.slice(0, 24).map((c, i) => (
           <li key={c.slug} className="w-[68px] shrink-0 snap-start sm:w-[92px]">
             <Link href={paths.category(t.locale, c.slug)} className="group flex flex-col items-center gap-1.5 text-center" data-testid="category-tile">
               <span className="relative flex size-[64px] items-center justify-center overflow-hidden rounded-2xl bg-ink-100 text-brand-700 transition group-active:scale-95 sm:size-[84px]">
                 {c.imageUrl ? (
-                  <Image src={c.imageUrl} alt="" fill sizes="(min-width: 640px) 84px, 64px" className="object-contain p-1 transition-transform duration-300 group-hover:scale-105" quality={70} />
+                  <Image src={c.imageUrl} alt="" fill loading={i < 6 ? 'eager' : undefined} sizes="(min-width: 640px) 84px, 64px" className="object-contain p-1 transition-transform duration-300 group-hover:scale-105" quality={70} />
                 ) : (
                   <CategoryIcon slug={c.slug} iconUrl={c.iconUrl} />
                 )}

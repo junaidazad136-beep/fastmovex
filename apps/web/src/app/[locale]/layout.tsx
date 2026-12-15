@@ -1,4 +1,5 @@
 import '@fontsource-variable/inter';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
@@ -95,6 +96,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           {!sellerSite && <HideOnSeller><MobileTabBar /></HideOnSeller>}
           <ClientChrome />
         </Providers>
+        {/* real loading times from real phones (Vercel → Speed Insights); does nothing until it is switched on there */}
+        <SpeedInsights />
       </body>
     </html>
   );
