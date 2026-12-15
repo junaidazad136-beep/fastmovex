@@ -35,10 +35,10 @@ export function PhoneProductNav() {
   return (
     // a back button and a search box filling the row, both filled (no outline) with the app's soft corners
     <div className="flex min-w-0 flex-1 items-center gap-2 md:hidden" data-testid="phone-product-nav">
-      <button type="button" onClick={back} aria-label={t('product.back')} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-100 text-ink-900 active:bg-ink-200">
+      <button type="button" onClick={back} aria-label={t('product.back')} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-0 text-ink-900 active:bg-ink-100">
         <ArrowLeft className="size-[22px] rtl:rotate-180" aria-hidden />
       </button>
-      <Link href={paths.search(t.locale)} className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-ink-100 px-3.5 text-[15px] text-ink-500 active:bg-ink-200" data-testid="phone-product-search">
+      <Link href={paths.search(t.locale)} className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-ink-0 px-3.5 text-[15px] text-ink-500 active:bg-ink-100" data-testid="phone-product-search">
         <Search className="size-5 shrink-0 text-ink-700" aria-hidden />
         <span className="truncate">{t('search.placeholder')}</span>
       </Link>

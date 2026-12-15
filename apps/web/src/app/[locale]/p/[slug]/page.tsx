@@ -10,7 +10,8 @@ import { effectivePrice } from '@/components/product/Price';
 import { MoreLikeThis } from '@/components/product/MoreLikeThis';
 import { Questions } from '@/components/product/Questions';
 import { Reviews } from '@/components/product/Reviews';
-import { ReadMore, ShowFirst } from '@/components/product/ReadMore';
+import { ReadMore } from '@/components/product/ReadMore';
+import { Fold } from '@/components/product/Fold';
 import { ViewTracker } from '@/components/product/ViewTracker';
 import { AdClick, SponsoredRail } from '@/components/product/Sponsored';
 import { Suspense } from 'react';
@@ -146,28 +147,28 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
       <div className="mt-3 flex justify-end"><WhatsAppAsk text={t('whatsapp.aboutProduct', { product: title, url: `${env.siteUrl}${paths.product(locale, p.slug)}` })} label={t('whatsapp.askProduct')} /></div>
 
       {/* The seller card is for marketplace sellers on large screens; phones (and the shop's own products) show one line in the buy box. */}
-      <div className={`mt-6 grid gap-4 md:mt-12 lg:gap-8 ${p.store.isHouse ? '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
-        <div className="space-y-4 lg:space-y-8">
-          {description && (
-            <section aria-labelledby="desc" className="pp-panel">
-              <h2 id="desc" className="section-title mb-3">{t('product.description')}</h2>
-              <ReadMore lines={4} className="whitespace-pre-line text-sm leading-6 text-ink-700 sm:text-[15px] sm:leading-7">{description}</ReadMore>
-            </section>
-          )}
-          {(specs.length > 0 || p.brand) && (
-            <section aria-labelledby="specs" className="pp-panel">
-              <h2 id="specs" className="section-title mb-3">{t('product.specifications')}</h2>
-              <ShowFirst count={5} className="divide-y divide-ink-100 overflow-hidden rounded-xl bg-ink-50 text-sm dark:bg-ink-100">
-                {p.brand && (
-                  <div className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500">{t('product.brand')}</dt><dd className="font-medium text-ink-800"><Link href={paths.brand(locale, p.brand.slug)} className="hover:text-brand-600" data-testid="product-brand">{pick(locale, p.brand.name, p.brand.nameAr)}</Link></dd></div>
-                )}
-                {specs.map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500" dir="auto">{k}</dt><dd className="font-medium text-ink-800" dir="auto">{String(v)}</dd></div>
-                ))}
-              </ShowFirst>
-            </section>
-          )}
-        </div>
+      <div className={`mt-4 grid gap-4 md:mt-12 lg:gap-8 ${p.store.isHouse ? '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
+        {(description || specs.length > 0 || p.brand) ? (
+          <div className="divide-y divide-ink-100 self-start overflow-hidden rounded-2xl bg-ink-0">
+            {description && (
+              <Fold id="desc" title={t('product.description')} testId="fold-description">
+                <ReadMore lines={6} className="whitespace-pre-line text-sm leading-6 text-ink-700 sm:text-[15px] sm:leading-7">{description}</ReadMore>
+              </Fold>
+            )}
+            {(specs.length > 0 || p.brand) && (
+              <Fold id="specs" title={t('product.specifications')} testId="fold-specs">
+                <dl className="divide-y divide-ink-100 overflow-hidden rounded-xl bg-ink-50 text-sm">
+                  {p.brand && (
+                    <div className="grid grid-cols-[40%_1fr] gap-4 px-3.5 py-3"><dt className="text-ink-500">{t('product.brand')}</dt><dd className="font-medium text-ink-800"><Link href={paths.brand(locale, p.brand.slug)} className="hover:text-brand-600" data-testid="product-brand">{pick(locale, p.brand.name, p.brand.nameAr)}</Link></dd></div>
+                  )}
+                  {specs.map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[40%_1fr] gap-4 px-3.5 py-3"><dt className="text-ink-500" dir="auto">{k}</dt><dd className="font-medium text-ink-800" dir="auto">{String(v)}</dd></div>
+                  ))}
+                </dl>
+              </Fold>
+            )}
+          </div>
+        ) : <div />}
         {!p.store.isHouse && <aside data-testid="seller-card">
           <div className="card p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-ink-400">{t('product.soldBy')}</p>

@@ -5,7 +5,7 @@ import { SoldBar } from './ProductCard';
 import { MultiBuyOffer } from './MultiBuyOffer';
 import { flyToCart } from '@/lib/fly';
 import { useAddedToast } from '@/lib/state/added';
-import { BadgeCheck, Banknote, Bell, Check, Minus, Plus, ShieldCheck, RotateCcw, Truck, Zap } from 'lucide-react';
+import { BadgeCheck, Bell, Check, Minus, Plus, ShieldCheck, RotateCcw, ShoppingCart, Truck } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api/client';
@@ -24,7 +24,7 @@ import { Countdown } from '../ui/Countdown';
 import { Stars } from '../ui/Stars';
 import { Spinner } from '../ui/Spinner';
 import { BoughtTogether } from './BoughtTogether';
-import { DeliveryLine, PayLaterLine } from './DeliveryLine';
+import { DeliveryTiles, PayLaterLine } from './DeliveryLine';
 import { Gallery, type GalleryImage } from './Gallery';
 import { SizeGuideLink } from './SizeGuide';
 import { SIZE_OPTION } from '@/lib/size-chart';
@@ -53,6 +53,16 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
   // Server-rendered buttons only work once hydrated; keep them disabled until then so an early tap is never lost.
   // …and until we know whether the shopper is signed in, so the item lands in the right cart (account or guest).
   const [mounted, setMounted] = useState(false);
+  // phones: the bar at the bottom of the screen steps away while the price card's own buttons are on screen
+  const buyRef = useRef<HTMLDivElement>(null);
+  const [cardButtonsOnScreen, setCardButtonsOnScreen] = useState(false);
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setCardButtonsOnScreen(e.isIntersecting), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [mounted]);
   useEffect(() => setMounted(true), []);
   const { status } = useSession();
   const ready = mounted && status !== 'loading';
@@ -123,42 +133,36 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
       <div className="max-lg:order-2 max-lg:mt-4 lg:col-start-2 lg:row-start-1" data-testid="product-head">
         {/* The shop selling it, once, at the top (Amazon's "Visit the Store" line): its logo line when it has a logo,
             otherwise one plain line. The rating sits on the right. The brand is in the specifications. */}
-        <div className="flex min-h-5 items-center gap-3">
-          {product.store.logoUrl ? (
-            <Link href={paths.store(t.locale, product.store.slug)} className="flex min-w-0 items-center gap-2.5" data-testid="product-store">
-              <span className="relative size-9 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-ink-100">
-                <Image src={product.store.logoUrl} alt="" fill sizes="36px" className="object-contain p-0.5" />
-              </span>
-              <span className="min-w-0 leading-tight">
-                <span className="flex items-center gap-1 text-[15px] font-semibold text-ink-900">
-                  <span className="truncate">{storeName}</span>
-                  {product.store.isHouse && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-label={t('product.officialStore')} />}
-                </span>
-                <span className="text-[13px] text-brand-700">{t('product.visitTheStore')}</span>
-              </span>
-            </Link>
-          ) : (
-            <Link href={paths.store(t.locale, product.store.slug)} className="flex min-w-0 items-center gap-1 text-sm text-brand-700 hover:underline" data-testid="product-store">
-              <span className="truncate">{t('product.visitStoreNamed', { name: storeName })}</span>
-              {product.store.isHouse && <BadgeCheck className="size-4 shrink-0 text-brand-600" aria-label={t('product.officialStore')} />}
-            </Link>
-          )}
+        <div className="flex min-h-5 items-center gap-2 text-[13px]">
+          {/* who sells it, small and plain like Amazon's "Visit the Store": the name, then the link; the rating on the right */}
+          <Link href={paths.store(t.locale, product.store.slug)} className="flex min-w-0 items-center gap-1.5" data-testid="product-store">
+            <span className="truncate font-semibold text-ink-900">{storeName}</span>
+            {product.store.isHouse && <BadgeCheck className="size-3.5 shrink-0 text-brand-600" aria-label={t('product.officialStore')} />}
+            <span className="shrink-0 text-brand-700">{t('product.visitTheStore')}</span>
+          </Link>
           {product.ratingCount > 0 && (
-            <a href="#reviews" className="ms-auto flex shrink-0 items-center gap-1 text-[13px]" aria-label={t('product.seeReviews', { count: product.ratingCount })} data-testid="product-rating">
-              <span className="tabular text-ink-800">{product.ratingAvg.toFixed(1)}</span>
+            <a href="#reviews" className="ms-auto flex shrink-0 items-center gap-1" aria-label={t('product.seeReviews', { count: product.ratingCount })} data-testid="product-rating">
+              <span className="tabular font-semibold text-ink-800">{product.ratingAvg.toFixed(1)}</span>
               <Stars value={product.ratingAvg} label={t('product.ratingOutOf', { rating: product.ratingAvg })} />
-              <span className="tabular text-brand-700">({product.ratingCount.toLocaleString('en')})</span>
+              <span className="tabular text-ink-500">({product.ratingCount.toLocaleString('en')})</span>
             </a>
           )}
         </div>
-        <h1 className="mt-2 text-[21px] font-bold leading-[27px] tracking-tight text-ink-900 lg:text-2xl" data-testid="product-title">{title}</h1>
+        <h1 className="mt-1.5 text-[22px] font-bold leading-7 tracking-tight text-ink-900 lg:text-[26px] lg:leading-8" data-testid="product-title">{(() => {
+          // the name in two tones: brand and model dark, the rest lighter ("Nova X12 Wireless Earbuds")
+          const words = title.split(/\s+/);
+          const brand = product.brand ? pick(t.locale, product.brand.name, product.brand.nameAr) : '';
+          const strong = brand && title.toLowerCase().startsWith(brand.toLowerCase()) ? brand.split(/\s+/).length + 1 : 2;
+          if (words.length <= strong) return title;
+          return <>{words.slice(0, strong).join(' ')} <span className="font-semibold text-ink-500">{words.slice(strong).join(' ')}</span></>;
+        })()}</h1>
         {subtitle && <p className="mt-0.5 text-[15px] leading-5 text-ink-500 lg:mt-1 lg:text-base" data-testid="product-subtitle">{subtitle}</p>}
         {bought > 0 && (
           <p className="mt-1.5 text-sm text-ink-900" data-testid="bought-last-month">
             <strong className="font-bold">{t('product.boughtCount', { n: bought >= 1000 ? `${bought / 1000}K` : String(bought) })}</strong> {t('product.boughtPeriod')}
           </p>
         )}
-        <InfoTiles returnDays={product.returnWindowDays} cod={!!market.cod} warrantyMonths={product.warrantyMonths ?? 0} />
+        {variant?.inStock && <DeliveryTiles goodsMinor={goods} returnDays={product.returnWindowDays} cod={!!market.cod} warrantyMonths={product.warrantyMonths ?? 0} />}
       </div>
 
       <div className="-mx-4 sm:-mx-6 max-lg:order-1 max-lg:-mt-3 md:mx-0 md:mt-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
@@ -166,36 +170,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
       </div>
 
       <div className="flex flex-col max-lg:order-3 lg:col-start-2 lg:row-start-2">
-        {variant && (
-          <div className="mt-4 rounded-2xl bg-ink-0 p-4 max-lg:order-2" data-testid="price-card">
-            <Price input={variant} currency={variant.currencyCode} minorUnits={market.currency.minorUnits} locale={t.locale} size="lg" showPercent percentLabel={(n) => t('product.percentOff', { n })} />
-            {price?.was && (
-              <p className="mt-1 text-sm font-medium text-success-600">
-                {t('product.youSave', { amount: money((BigInt(price.was) - BigInt(price.now)).toString()) })}
-              </p>
-            )}
-            <p className="mt-1 text-xs text-ink-500">{market.pricesIncludeTax ? t('product.vatIncluded') : t('product.vatExcluded')}</p>
-            <PayLaterLine totalMinor={goods} />
-            {variant.dealEndsAt && price?.onDeal && (
-              <div className="mt-3 rounded-xl bg-deal-500/8 px-3 py-2 text-sm text-deal-600">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{t('product.dealEndsIn')}</span>
-                  <Countdown endsAt={variant.dealEndsAt} />
-                  {variant.dealStockLeft !== null && variant.dealStockLeft <= 20 && (
-                    <span className="text-xs">· {t.plural('product.dealLeft', variant.dealStockLeft)}</span>
-                  )}
-                </div>
-                {variant.dealSoldPercent != null && <SoldBar percent={variant.dealSoldPercent} t={t} big />}
-              </div>
-            )}
-            {product.multiBuy && variant.inStock && price && (
-              <MultiBuyOffer offer={product.multiBuy} qty={qty} maxQty={maxQty} unit={mb?.unit ?? BigInt(price.now)} applied={!!mb?.applied} onPick={() => setQty(Math.min(maxQty, product.multiBuy!.minQty))} />
-            )}
-            {variant.inStock && <DeliveryLine goodsMinor={goods} />}
-          </div>
-        )}
-
-        <div className="max-lg:order-1">
+        <div>
         {names.map((name) => {
           const values = optionValues(product.variants, name);
           const pictures = values.map((v) => valueImage(name, v));
@@ -259,77 +234,86 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
         {chart && !sizeOption && <div className="mt-3"><SizeGuideLink chart={chart} /></div>}
         </div>
 
-        <div className="order-3">
-        <div className="mt-5">
-          {variant?.inStock ? (
-            <p className={`text-sm font-semibold ${variant.lowStockCount !== null ? 'text-warning-600' : 'text-success-600'}`} data-testid="stock-status">
-              {variant.lowStockCount !== null ? t.plural('product.onlyLeft', variant.lowStockCount) : t('product.inStock')}
-            </p>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm font-semibold text-danger-600" data-testid="stock-status">{t('product.outOfStock')}</p>
-              {mounted && <NotifyMe productId={product.id} />}
+        {variant && (
+          <div className="mt-4 rounded-2xl bg-ink-0 p-4" data-testid="price-card">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <Price input={variant} currency={variant.currencyCode} minorUnits={market.currency.minorUnits} locale={t.locale} size="lg" stacked showPercent percentLabel={(n) => t('product.percentOff', { n })} />
+                {variant.inStock ? (
+                  <p className={`mt-1.5 text-[13px] font-semibold ${variant.lowStockCount !== null ? 'text-warning-600' : 'text-success-600'}`} data-testid="stock-status">
+                    {variant.lowStockCount !== null ? t.plural('product.onlyLeft', variant.lowStockCount) : t('product.inStock')}
+                    {price?.was && <span className="ms-2 font-medium text-success-700">· {t('product.youSave', { amount: money((BigInt(price.was) - BigInt(price.now)).toString()) })}</span>}
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-[13px] font-semibold text-danger-600" data-testid="stock-status">{t('product.outOfStock')}</p>
+                )}
+              </div>
+              {variant.inStock && (
+                <div className="flex h-10 shrink-0 items-center rounded-xl bg-ink-100">
+                  <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label={t('product.decrease')} className="flex size-10 items-center justify-center text-ink-700 disabled:text-ink-300">
+                    <Minus className="size-4" aria-hidden />
+                  </button>
+                  <output className="tabular w-6 text-center text-[15px] font-semibold" aria-label={t('product.quantity')} data-testid="qty">{qty}</output>
+                  <button type="button" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label={t('product.increase')} className="flex size-10 items-center justify-center text-ink-700 disabled:text-ink-300">
+                    <Plus className="size-4" aria-hidden />
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+            <p className="mt-1 text-xs text-ink-500">{market.pricesIncludeTax ? t('product.vatIncluded') : t('product.vatExcluded')}</p>
+            <PayLaterLine totalMinor={goods} />
+            {variant.dealEndsAt && price?.onDeal && (
+              <div className="mt-3 rounded-xl bg-deal-500/8 px-3 py-2 text-sm text-deal-600">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{t('product.dealEndsIn')}</span>
+                  <Countdown endsAt={variant.dealEndsAt} />
+                  {variant.dealStockLeft !== null && variant.dealStockLeft <= 20 && (
+                    <span className="text-xs">· {t.plural('product.dealLeft', variant.dealStockLeft)}</span>
+                  )}
+                </div>
+                {variant.dealSoldPercent != null && <SoldBar percent={variant.dealSoldPercent} t={t} big />}
+              </div>
+            )}
+            {product.multiBuy && variant.inStock && price && (
+              <MultiBuyOffer offer={product.multiBuy} qty={qty} maxQty={maxQty} unit={mb?.unit ?? BigInt(price.now)} applied={!!mb?.applied} onPick={() => setQty(Math.min(maxQty, product.multiBuy!.minQty))} />
+            )}
+            
+            {variant.inStock ? (
+              <div ref={buyRef} className="mt-4 flex gap-2.5">
+                <button type="button" onClick={add} disabled={!ready || !!away} className="btn-primary h-12 min-w-0 flex-1 rounded-xl px-2 text-[15px]" data-testid="add-to-cart">
+                  {justAdded ? <Check className="pop size-5 shrink-0" aria-hidden /> : <ShoppingCart className="size-[18px] shrink-0" aria-hidden />}
+                  <span className="truncate">{justAdded ? t('product.added') : t('product.addToCart')}</span>
+                </button>
+                <button type="button" onClick={buyNow} disabled={!canBuy} className="btn btn-ink h-12 min-w-0 flex-1 rounded-xl px-2 text-[15px]" data-testid="buy-now">
+                  {buying ? <Spinner /> : null}
+                  <span className="truncate">{buying ? t('product.buyingNow') : t('product.buyNow')}</span>
+                </button>
+                <span className="max-md:hidden"><WishlistButton productId={product.id} /></span>
+              </div>
+            ) : (
+              mounted && <div className="mt-3"><NotifyMe productId={product.id} /></div>
+            )}
+            {inCart > 0 && (
+              <p className="mt-2.5 text-[13px] text-ink-500">
+                <Link href={paths.cart(t.locale)} className="link">{t('product.viewCart')}</Link> · {t.plural('common.items', inCart)}
+              </p>
+            )}
+          </div>
+        )}
 
         {away && (
-          <div className="mt-4 rounded-2xl border border-warning-600/30 bg-warning-50 p-4 text-sm" data-testid="store-away" role="status">
+          <div className="mt-4 rounded-2xl bg-warning-50 p-4 text-sm" data-testid="store-away" role="status">
             <p className="font-semibold text-warning-600">{t('product.storeAway', { date: new Date(away).toLocaleDateString(t.locale === 'ar' ? 'ar-QA-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' }) })}</p>
             {product.store.awayMessage && <p className="mt-1 text-ink-700" dir="auto">“{product.store.awayMessage}”</p>}
             <p className="mt-1 text-ink-600">{t('product.storeAwayHint')}</p>
           </div>
         )}
-        {/* Phones add from the bar at the bottom of the screen; here they pick the quantity (and save to the wishlist). */}
-        <div className="mt-4 flex items-stretch gap-3">
-          <div className="flex items-center justify-between rounded-xl bg-ink-100 max-md:flex-1">
-            <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label={t('product.decrease')} className="flex size-12 items-center justify-center text-ink-700 disabled:text-ink-300">
-              <Minus className="size-4" aria-hidden />
-            </button>
-            <output className="tabular w-8 text-center font-semibold" aria-label={t('product.quantity')} data-testid="qty">{qty}</output>
-            <button type="button" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label={t('product.increase')} className="flex size-12 items-center justify-center text-ink-700 disabled:text-ink-300">
-              <Plus className="size-4" aria-hidden />
-            </button>
-          </div>
-          <button type="button" onClick={add} disabled={!ready || !variant?.inStock || !!away} className="btn-primary btn-lg flex-1 max-md:hidden" data-testid="add-to-cart">
-            {justAdded ? <Check className="pop size-5" aria-hidden /> : null}
-            {justAdded ? t('product.added') : t('product.addToCart')}
-          </button>
-          <span className="max-md:hidden"><WishlistButton productId={product.id} /></span>
-        </div>
-        {variant?.inStock && (
-          <button type="button" onClick={buyNow} disabled={!canBuy} className="btn btn-lg mt-3 w-full bg-ink-900 text-white hover:bg-ink-800 active:bg-ink-700 max-md:hidden" data-testid="buy-now">
-            {buying ? <Spinner /> : <Zap className="size-5" aria-hidden />}
-            {buying ? t('product.buyingNow') : t('product.buyNow')}
-          </button>
-        )}
-        {inCart > 0 && (
-          <p className="mt-2 text-sm text-ink-500">
-            <Link href={paths.cart(t.locale)} className="link">{t('product.viewCart')}</Link> · {t.plural('common.items', inCart)}
-          </p>
-        )}
-
-        <ul className="mt-6 divide-y divide-ink-100 rounded-2xl bg-ink-0 text-sm max-lg:hidden">
-          {/* who sells it is the top line of the page (Amazon's "Visit the Store"), so it is not repeated here */}
-          <li className="flex items-start gap-3 p-3.5"><Truck className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden /><span className="text-ink-700">{t('product.deliveryNote')}</span></li>
-          <li className="flex items-start gap-3 p-3.5">
-            <RotateCcw className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden />
-            <span className="text-ink-700">
-              {product.returnWindowDays > 0 ? t.plural('product.returnWindow', product.returnWindowDays) : t('product.notReturnable')}
-              {' · '}<Link href={paths.returnsPolicy(t.locale)} className="link">{t('help.returnsPolicy')}</Link>
-            </span>
-          </li>
-          {!!product.warrantyMonths && (
-            <li className="flex items-start gap-3 p-3.5"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden /><span className="text-ink-700">{t.plural('product.warranty', product.warrantyMonths)}</span></li>
-          )}
-        </ul>
-        {variant && <p className="mt-3 text-xs text-ink-400">{t('product.sku')}: <span dir="ltr">{variant.sku}</span></p>}
-        </div>
+        {variant && <p className="mt-3 text-xs text-ink-400 max-lg:hidden">{t('product.sku')}: <span dir="ltr">{variant.sku}</span></p>}
       </div>
 
       {/* Phones: price + "Add to cart" always at the bottom of the screen (the tab bar steps aside on product pages). */}
       {variant && price && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgb(0_0_0/0.06)] backdrop-blur md:hidden" data-testid="sticky-buy">
+        <div className={`fixed inset-x-0 bottom-0 z-40 bg-ink-0/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgb(0_0_0/0.06)] backdrop-blur transition-transform duration-200 md:hidden ${cardButtonsOnScreen ? 'pointer-events-none translate-y-full' : ''}`} aria-hidden={cardButtonsOnScreen || undefined} data-testid="sticky-buy">
           <div className="flex items-center gap-3">
             <div className="min-w-0 shrink-0">
               <p className="tabular text-lg font-extrabold leading-tight text-brand-700" data-testid="sticky-price">{money(price.now)}</p>
@@ -358,7 +342,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
                   type="button"
                   onClick={buyNow}
                   disabled={!canBuy}
-                  className="btn h-12 min-w-0 flex-1 rounded-xl bg-ink-900 px-2 text-[15px] text-white active:bg-ink-700"
+                  className="btn btn-ink h-12 min-w-0 flex-1 rounded-xl px-2 text-[15px]"
                   data-testid="sticky-buy-now"
                 >
                   {buying && <Spinner />}
@@ -382,37 +366,6 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
       />
     )}
     </>
-  );
-}
-
-/**
- * Three small cards under the title (the delivery day is in the price card): pay at the door, returns, and the warranty
- * (or secure payment when there is none). Filled, no outlines, the app's soft corners.
- */
-function InfoTiles({ returnDays, cod, warrantyMonths }: { returnDays: number; cod: boolean; warrantyMonths: number }) {
-  const t = useT();
-  const tiles: { icon: React.ReactNode; label: string; value: string; href?: string }[] = [
-    ...(cod ? [{ icon: <Banknote className="size-4" aria-hidden />, label: t('product.tileCod'), value: t('product.tileCodValue') }] : []),
-    returnDays > 0
-      ? { icon: <RotateCcw className="size-4" aria-hidden />, label: t('product.tileReturns'), value: t('product.tileReturnsValue', { n: returnDays }), href: paths.returnsPolicy(t.locale) }
-      : { icon: <RotateCcw className="size-4" aria-hidden />, label: t('product.tileNoReturns'), value: t('product.tileNoReturnsValue'), href: paths.returnsPolicy(t.locale) },
-    warrantyMonths > 0
-      ? { icon: <ShieldCheck className="size-4" aria-hidden />, label: t('product.tileWarranty'), value: t('product.tileWarrantyValue', { n: warrantyMonths }) }
-      : { icon: <ShieldCheck className="size-4" aria-hidden />, label: t('product.tilePay'), value: t('product.tilePayValue') },
-  ];
-  const tile = 'flex h-full min-w-0 flex-col gap-1 rounded-xl bg-ink-0 px-3 py-2.5';
-  const body = (x: (typeof tiles)[number]) => (
-    <>
-      <span className="flex items-center gap-1.5 text-[12px] text-ink-500"><span className="text-brand-600">{x.icon}</span><span className="truncate">{x.label}</span></span>
-      <span className="truncate text-[14px] font-bold text-ink-900">{x.value}</span>
-    </>
-  );
-  return (
-    <ul className={`mt-3 grid gap-2 ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} data-testid="trust-chips">
-      {tiles.map((x) => (
-        <li key={x.label}>{x.href ? <Link href={x.href} className={tile}>{body(x)}</Link> : <div className={tile}>{body(x)}</div>}</li>
-      ))}
-    </ul>
   );
 }
 

@@ -1,6 +1,8 @@
 'use client';
 
-import { CalendarClock, MapPin, Zap } from 'lucide-react';
+import { Banknote, CalendarClock, MapPin, RotateCcw, ShieldCheck, Truck, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { paths } from '@/lib/urls';
 import { useEffect, useState } from 'react';
 import { dayLabel, useDeliveryDetails, type DeliveryDetails } from '@/lib/delivery-promise';
 import { useT } from '@/lib/i18n/client';
@@ -111,6 +113,58 @@ export function DeliveryLine({ goodsMinor }: { goodsMinor: bigint }) {
       <p className="mt-1 flex items-center gap-1 text-[13px] text-ink-500">
         <MapPin className="size-3.5 shrink-0" aria-hidden />
         <span>{t('product.deliverTo', { country: t.locale === 'ar' ? market.nameAr : market.name })}</span>
+      </p>
+    </div>
+  );
+}
+
+interface Tile { key: string; icon: React.ReactNode; label: string; value: string; tone?: 'ok'; href?: string; testId?: string }
+
+/**
+ * Product page, under the title: four small cards in two rows — the delivery day, "Order within" while today's or
+ * tomorrow's cut-off is near (otherwise cash on delivery), returns, then cash on delivery or the warranty — and one line
+ * with where it goes. Filled, no outlines, the app's soft corners. The day comes from the real delivery windows.
+ */
+export function DeliveryTiles({ goodsMinor, returnDays, cod, warrantyMonths }: { goodsMinor: bigint; returnDays: number; cod: boolean; warrantyMonths: number }) {
+  const t = useT();
+  const money = useMoney();
+  const { market } = useShop();
+  const { details, left } = useDeliveryCountdown();
+  const leftText = useLeftText();
+  const whenOf = useWhen();
+  const flat = BigInt(market.delivery.flatFeeMinor ?? '0');
+  const freeOver = market.delivery.freeOverMinor ? BigInt(market.delivery.freeOverMinor) : null;
+  const free = flat === 0n || (freeOver !== null && goodsMinor >= freeOver);
+
+  if (!details) return <div className="mt-3 grid grid-cols-2 gap-2" aria-hidden>{[0, 1, 2, 3].map((i) => <div key={i} className="h-[62px] rounded-xl skeleton" />)}</div>;
+
+  const fast = left !== null && (details.promise.kind === 'today' || details.promise.kind === 'tomorrow');
+  const codTile: Tile = { key: 'cod', icon: <Banknote className="size-3.5" aria-hidden />, label: t('product.tileCod'), value: t('product.tileCodValue') };
+  const extra: Tile = warrantyMonths > 0
+    ? { key: 'warranty', icon: <ShieldCheck className="size-3.5" aria-hidden />, label: t('product.tileWarranty'), value: t('product.tileWarrantyValue', { n: warrantyMonths }) }
+    : { key: 'pay', icon: <ShieldCheck className="size-3.5" aria-hidden />, label: t('product.tilePay'), value: t('product.tilePayValue') };
+  const tiles: Tile[] = [
+    { key: 'day', icon: <Truck className="size-3.5" aria-hidden />, label: free ? t('product.freeDelivery') : t('product.deliveryFee', { fee: money(flat) }), value: whenOf(details), testId: 'delivery-date' },
+    fast ? { key: 'fast', icon: <Zap className="size-3.5" aria-hidden />, label: t('product.orderWithinLead'), value: leftText(left!), tone: 'ok' as const, testId: 'order-within' } : cod ? codTile : extra,
+    { key: 'returns', icon: <RotateCcw className="size-3.5" aria-hidden />, label: returnDays > 0 ? t('product.tileReturns') : t('product.tileNoReturns'), value: returnDays > 0 ? t('product.tileReturnsValue', { n: returnDays }) : t('product.tileNoReturnsValue'), href: paths.returnsPolicy(t.locale) },
+    fast && cod ? codTile : extra,
+  ].filter((x, i, all) => all.findIndex((y) => y.key === x.key) === i);
+  const box = 'flex h-full min-w-0 flex-col gap-1 rounded-xl bg-ink-0 px-3 py-2.5';
+  const inner = (x: Tile) => (
+    <>
+      <span className="flex items-center gap-1.5 text-[12px] leading-4 text-ink-500"><span className={x.tone ? 'text-success-600' : 'text-ink-600'}>{x.icon}</span><span className="truncate">{x.label}</span></span>
+      <strong className={`truncate text-[14px] font-bold leading-5 ${x.tone ? 'tabular text-success-700' : 'text-ink-900'}`} data-testid={x.testId}>{x.value}</strong>
+    </>
+  );
+  return (
+    <div className="mt-3" data-testid="delivery-line">
+      <ul className="grid grid-cols-2 gap-2" data-testid="trust-chips">
+        {tiles.map((x) => <li key={x.key}>{x.href ? <Link href={x.href} className={box}>{inner(x)}</Link> : <div className={box}>{inner(x)}</div>}</li>)}
+      </ul>
+      <p className="mt-2 flex items-center gap-2 rounded-xl bg-ink-0 px-3 py-2.5 text-[13px] text-ink-700">
+        <MapPin className="size-4 shrink-0 text-ink-600" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">{t('product.deliverTo', { country: t.locale === 'ar' ? market.nameAr : market.name })}</span>
+        {!free && freeOver !== null && <span className="shrink-0 text-[12px] text-ink-500">{t('product.freeOver', { amount: money(freeOver) })}</span>}
       </p>
     </div>
   );
