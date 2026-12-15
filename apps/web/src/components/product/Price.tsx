@@ -32,20 +32,10 @@ export function Price({
 }) {
   const { now, was, percent, onDeal } = effectivePrice(input);
   const nowCls = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-[15px]' : 'text-lg';
-  const text = formatMoney(now, currency, locale, { minorUnits, compact: size === 'sm' });
-  // the big price on a product page: small currency, big whole number, raised small decimals ("QAR 149⁰⁰")
-  const parts = size === 'lg' ? /^(\D*?)\s?([\d,]+)([.٫]\d+)?\s?(\D*)$/.exec(text) : null;
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <span className={`tabular font-bold ${nowCls} ${onDeal ? 'text-deal-600' : 'text-ink-900'}`} data-testid="price-now">
-        {parts ? (
-          <span className="inline-flex items-start leading-none">
-            {parts[1] && <span className="me-1 mt-1 text-base font-semibold">{parts[1].trim()}<span className="sr-only"> </span></span>}
-            <span className="text-[34px] font-extrabold tracking-tight">{parts[2]}</span>
-            {parts[3] && <span className="mt-0.5 text-base font-semibold"><span className="sr-only">{parts[3][0]}</span>{parts[3].slice(1)}</span>}
-            {parts[4] && <span className="ms-1 mt-1 text-base font-semibold">{parts[4].trim()}</span>}
-          </span>
-        ) : text}
+        {formatMoney(now, currency, locale, { minorUnits, compact: size === 'sm' })}
       </span>
       {was && (
         <span className="tabular text-[13px] text-ink-400 line-through" data-testid="price-was">

@@ -11,7 +11,7 @@ import { LocationButton } from './LocationButton';
 import { ThemeToggle } from './ThemeToggle';
 import { SearchBox } from './SearchBox';
 import { SearchSlot } from './SearchSlot';
-import { LogoSlot, NotOnPhoneProduct, PhoneProductNav } from './PhoneProductNav';
+import { LogoSlot, PhoneProductNav } from './PhoneProductNav';
 
 /** 🇶🇦 from "QA" (regional indicator letters). */
 function flagOf(code: string): string {
@@ -52,7 +52,7 @@ export function Header({ t, market, categories }: { t: T; market: Market; catego
           <Suspense fallback={<div className="h-11 rounded-lg bg-ink-100" />}><SearchBox /></Suspense>
         </SearchSlot>
         <div className="ms-auto flex items-center gap-0.5 md:ms-0 sm:gap-1">
-          <NotOnPhoneProduct><LocationButton country={pick(l, market.name, market.nameAr)} flag={flagOf(market.code)} /></NotOnPhoneProduct>
+          <LocationButton country={pick(l, market.name, market.nameAr)} flag={flagOf(market.code)} />
           <HeaderActions />
         </div>
       </div>

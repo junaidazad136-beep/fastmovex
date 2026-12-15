@@ -157,7 +157,7 @@ export default async function ProductPage({ params }: PageProps<'/[locale]/p/[sl
           {(specs.length > 0 || p.brand) && (
             <section aria-labelledby="specs" className="pp-panel">
               <h2 id="specs" className="section-title mb-3">{t('product.specifications')}</h2>
-              <ShowFirst count={5} className="divide-y divide-ink-100 overflow-hidden rounded-xl bg-ink-50 text-sm dark:bg-ink-100">
+              <ShowFirst count={5} className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-white text-sm">
                 {p.brand && (
                   <div className="grid grid-cols-[40%_1fr] gap-4 px-4 py-3"><dt className="text-ink-500">{t('product.brand')}</dt><dd className="font-medium text-ink-800"><Link href={paths.brand(locale, p.brand.slug)} className="hover:text-brand-600" data-testid="product-brand">{pick(locale, p.brand.name, p.brand.nameAr)}</Link></dd></div>
                 )}

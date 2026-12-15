@@ -10,8 +10,7 @@ import { ZoomViewer } from './ZoomViewer';
 
 export interface GalleryImage { id: string; url: string; alt: string; variantId: string | null }
 
-/** buttons on the photo: soft squares (the app's corners), filled white, no outline */
-const ROUND_BTN = 'flex size-11 items-center justify-center rounded-xl bg-white text-ink-800 shadow-[0_1px_4px_rgb(0_0_0/0.08)] transition hover:text-brand-700 dark:bg-ink-100';
+const ROUND_BTN = 'flex size-10 items-center justify-center rounded-full bg-white/95 text-ink-800 shadow-[0_1px_6px_rgb(0_0_0/0.12)] ring-1 ring-black/5 transition hover:text-brand-700';
 
 /**
  * Phones: edge-to-edge photos you swipe, dots under them, share and save on the photo. Larger screens: thumbnails beside
@@ -81,42 +80,26 @@ export function Gallery({ images, activeVariantId, productId, title }: { images:
         </ul>
       )}
       <div className="relative flex-1">
-        <div ref={track} tabIndex={0} aria-label={t('product.gallery')} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto bg-[#f2f0f5] focus-visible:outline-2 md:rounded-2xl dark:bg-ink-50" data-testid="gallery-track">
+        <div ref={track} tabIndex={0} aria-label={t('product.gallery')} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto bg-ink-50 focus-visible:outline-2 md:rounded-2xl" data-testid="gallery-track">
           {images.map((im, i) => (
             <button key={im.id} type="button" onClick={() => setZoom(i)} aria-label={t('product.openZoom')} className="relative block aspect-square w-full shrink-0 cursor-zoom-in snap-center" data-testid="gallery-slide">
-              <Image src={im.url} alt={im.alt} fill priority={i === 0} sizes="(min-width: 1024px) 560px, 100vw" className={`object-contain p-2 mix-blend-multiply md:p-4 dark:mix-blend-normal ${images.length > 1 ? 'max-md:ps-20' : ''}`} quality={80} />
+              <Image src={im.url} alt={im.alt} fill priority={i === 0} sizes="(min-width: 1024px) 560px, 100vw" className="object-contain p-2 md:p-4" quality={80} />
             </button>
           ))}
         </div>
-        {/* phones: the other photos as small cards down the left edge of the photo (three, then "+N") */}
         {images.length > 1 && (
-          <ul className="absolute start-3 top-3 flex flex-col gap-2 md:hidden" data-testid="gallery-thumbs">
-            {images.slice(0, images.length > 4 ? 3 : 4).map((im, i) => (
-              <li key={im.id}>
-                <button type="button" onClick={() => goTo(i)} aria-label={t('product.imageOf', { n: i + 1, total: images.length })} aria-current={i === index}
-                  className={`relative block size-14 overflow-hidden rounded-xl bg-white shadow-[0_1px_4px_rgb(0_0_0/0.08)] transition dark:bg-ink-100 ${i === index ? 'ring-2 ring-brand-600' : ''}`}>
-                  <Image src={im.url} alt="" fill sizes="56px" className="object-contain p-1" />
-                </button>
-              </li>
-            ))}
-            {images.length > 4 && (
-              <li>
-                <button type="button" onClick={() => setZoom(3)} aria-label={t('product.openZoom')} className="tabular flex size-14 items-center justify-center rounded-xl bg-white text-[15px] font-semibold text-ink-700 shadow-[0_1px_4px_rgb(0_0_0/0.08)] dark:bg-ink-100" data-testid="gallery-more">
-                  +{images.length - 3}
-                </button>
-              </li>
-            )}
-          </ul>
+          <span className="tabular pointer-events-none absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-ink-800 shadow-[0_1px_6px_rgb(0_0_0/0.12)] md:hidden" dir="ltr" data-testid="gallery-count">{index + 1} / {images.length}</span>
         )}
-        <span className={`pointer-events-none absolute bottom-3 start-3 flex size-9 items-center justify-center rounded-xl bg-white text-ink-700 shadow-[0_1px_4px_rgb(0_0_0/0.08)] dark:bg-ink-100 ${images.length > 1 ? 'max-md:hidden' : ''}`} aria-hidden><Expand className="size-4" /></span>
+        <span className="pointer-events-none absolute bottom-3 start-3 flex size-9 items-center justify-center rounded-full bg-white/95 text-ink-700 shadow-[0_1px_6px_rgb(0_0_0/0.12)]" aria-hidden><Expand className="size-4" /></span>
         <div className="absolute end-3 top-3 flex flex-col gap-2">
-          {productId && <WishlistButton productId={productId} className={`${ROUND_BTN} md:hidden`} />}
           <button type="button" onClick={share} className={ROUND_BTN} aria-label={t('product.share')} title={t('product.share')} data-testid="share"><Share2 className="size-[18px]" aria-hidden /></button>
+          {productId && <WishlistButton productId={productId} className={`${ROUND_BTN} md:hidden`} />}
         </div>
         {images.length > 1 && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5 md:hidden" data-testid="gallery-dots">
+          <div className="flex justify-center gap-1.5 pt-2.5 md:hidden" data-testid="gallery-dots">
             {images.map((im, i) => (
-              <span key={im.id} aria-hidden className={`h-1.5 rounded-full transition-all ${i === index ? 'w-5 bg-brand-600' : 'w-1.5 bg-ink-300'}`} />
+              <button key={im.id} type="button" onClick={() => goTo(i)} aria-label={t('product.imageOf', { n: i + 1, total: images.length })} aria-current={i === index}
+                className={`h-1.5 rounded-full transition-all ${i === index ? 'w-5 bg-brand-600' : 'w-1.5 bg-ink-300'}`} />
             ))}
           </div>
         )}

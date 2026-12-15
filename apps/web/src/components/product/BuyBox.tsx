@@ -120,7 +120,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
     // photos on the left, everything else on the right.
     <>
     <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
-      <div className="max-lg:order-2 max-lg:mt-4 lg:col-start-2 lg:row-start-1" data-testid="product-head">
+      <div className="lg:col-start-2 lg:row-start-1" data-testid="product-head">
         {/* The shop selling it, once, at the top (Amazon's "Visit the Store" line): its logo line when it has a logo,
             otherwise one plain line. The rating sits on the right. The brand is in the specifications. */}
         <div className="flex min-h-5 items-center gap-3">
@@ -151,23 +151,22 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
             </a>
           )}
         </div>
-        <h1 className="mt-2 text-[21px] font-bold leading-[27px] tracking-tight text-ink-900 lg:text-2xl" data-testid="product-title">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-[15px] leading-5 text-ink-500 lg:mt-1 lg:text-base" data-testid="product-subtitle">{subtitle}</p>}
+        <h1 className="mt-1.5 text-[17px] font-semibold leading-[23px] tracking-tight text-ink-900 lg:mt-2 lg:text-2xl lg:font-bold lg:tracking-tight" data-testid="product-title">{title}</h1>
+        {subtitle && <p className="text-sm leading-[19px] text-ink-500 lg:mt-1 lg:text-base" data-testid="product-subtitle">{subtitle}</p>}
         {bought > 0 && (
           <p className="mt-1.5 text-sm text-ink-900" data-testid="bought-last-month">
             <strong className="font-bold">{t('product.boughtCount', { n: bought >= 1000 ? `${bought / 1000}K` : String(bought) })}</strong> {t('product.boughtPeriod')}
           </p>
         )}
-        <InfoTiles returnDays={product.returnWindowDays} cod={!!market.cod} warrantyMonths={product.warrantyMonths ?? 0} />
       </div>
 
-      <div className="-mx-4 sm:-mx-6 max-lg:order-1 max-lg:-mt-3 md:mx-0 md:mt-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="-mx-4 mt-3 sm:-mx-6 md:mx-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-0">
         <Gallery images={images} activeVariantId={variant?.id} productId={product.id} title={title} />
       </div>
 
-      <div className="flex flex-col max-lg:order-3 lg:col-start-2 lg:row-start-2">
+      <div className="flex flex-col lg:col-start-2 lg:row-start-2">
         {variant && (
-          <div className="mt-4 rounded-2xl bg-ink-0 p-4 max-lg:order-2" data-testid="price-card">
+          <div className="mt-4 rounded-2xl border border-ink-100 bg-white p-4 max-lg:order-2">
             <Price input={variant} currency={variant.currencyCode} minorUnits={market.currency.minorUnits} locale={t.locale} size="lg" showPercent percentLabel={(n) => t('product.percentOff', { n })} />
             {price?.was && (
               <p className="mt-1 text-sm font-medium text-success-600">
@@ -192,6 +191,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
               <MultiBuyOffer offer={product.multiBuy} qty={qty} maxQty={maxQty} unit={mb?.unit ?? BigInt(price.now)} applied={!!mb?.applied} onPick={() => setQty(Math.min(maxQty, product.multiBuy!.minQty))} />
             )}
             {variant.inStock && <DeliveryLine goodsMinor={goods} />}
+            <TrustChips returnDays={product.returnWindowDays} cod={!!market.cod} warrantyMonths={product.warrantyMonths ?? 0} />
           </div>
         )}
 
@@ -219,7 +219,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
                         type="button"
                         onClick={choose}
                         aria-pressed={active}
-                        className={`min-w-12 rounded-xl px-3.5 py-2.5 text-sm transition ${active ? 'bg-brand-50 font-semibold text-brand-700 ring-2 ring-brand-600' : 'bg-ink-100 text-ink-800 hover:bg-ink-200'} ${available ? '' : 'text-ink-400 line-through decoration-ink-300'}`}
+                        className={`min-w-12 rounded-xl border px-3.5 py-2 text-sm transition ${active ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700 ring-1 ring-brand-600' : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'} ${available ? '' : 'text-ink-400 line-through decoration-ink-300'}`}
                       >
                         {word(value)}
                       </button>
@@ -233,7 +233,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
                       type="button"
                       onClick={choose}
                       aria-pressed={active}
-                      className={`w-[104px] shrink-0 overflow-hidden rounded-xl bg-ink-0 text-start transition ${active ? 'ring-2 ring-brand-600' : ''}`}
+                      className={`w-[104px] shrink-0 overflow-hidden rounded-xl border bg-white text-start transition ${active ? 'border-brand-600 ring-2 ring-brand-600' : 'border-ink-200 hover:border-ink-400'}`}
                       data-testid="option-card"
                     >
                       <span className={`relative block aspect-square bg-ink-50 ${available ? '' : 'opacity-40'}`}>
@@ -282,7 +282,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
         )}
         {/* Phones add from the bar at the bottom of the screen; here they pick the quantity (and save to the wishlist). */}
         <div className="mt-4 flex items-stretch gap-3">
-          <div className="flex items-center justify-between rounded-xl bg-ink-100 max-md:flex-1">
+          <div className="flex items-center justify-between rounded-xl border border-ink-200 bg-white max-md:flex-1">
             <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label={t('product.decrease')} className="flex size-12 items-center justify-center text-ink-700 disabled:text-ink-300">
               <Minus className="size-4" aria-hidden />
             </button>
@@ -309,7 +309,7 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
           </p>
         )}
 
-        <ul className="mt-6 divide-y divide-ink-100 rounded-2xl bg-ink-0 text-sm max-lg:hidden">
+        <ul className="mt-6 divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-white text-sm max-lg:hidden">
           {/* who sells it is the top line of the page (Amazon's "Visit the Store"), so it is not repeated here */}
           <li className="flex items-start gap-3 p-3.5"><Truck className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden /><span className="text-ink-700">{t('product.deliveryNote')}</span></li>
           <li className="flex items-start gap-3 p-3.5">
@@ -385,37 +385,20 @@ export function ProductBuy({ product, images, title, together = [], togetherKind
   );
 }
 
-/**
- * Three small cards under the title (the delivery day is in the price card): pay at the door, returns, and the warranty
- * (or secure payment when there is none). Filled, no outlines, the app's soft corners.
- */
-function InfoTiles({ returnDays, cod, warrantyMonths }: { returnDays: number; cod: boolean; warrantyMonths: number }) {
+/** Short promises right under the price (the delivery day is the line above): pay at the door, returns, warranty. */
+function TrustChips({ returnDays, cod, warrantyMonths }: { returnDays: number; cod: boolean; warrantyMonths: number }) {
   const t = useT();
-  const tiles: { icon: React.ReactNode; label: string; value: string; href?: string }[] = [
-    ...(cod ? [{ icon: <Banknote className="size-4" aria-hidden />, label: t('product.tileCod'), value: t('product.tileCodValue') }] : []),
-    returnDays > 0
-      ? { icon: <RotateCcw className="size-4" aria-hidden />, label: t('product.tileReturns'), value: t('product.tileReturnsValue', { n: returnDays }), href: paths.returnsPolicy(t.locale) }
-      : { icon: <RotateCcw className="size-4" aria-hidden />, label: t('product.tileNoReturns'), value: t('product.tileNoReturnsValue'), href: paths.returnsPolicy(t.locale) },
-    warrantyMonths > 0
-      ? { icon: <ShieldCheck className="size-4" aria-hidden />, label: t('product.tileWarranty'), value: t('product.tileWarrantyValue', { n: warrantyMonths }) }
-      : { icon: <ShieldCheck className="size-4" aria-hidden />, label: t('product.tilePay'), value: t('product.tilePayValue') },
-  ];
-  const tile = 'flex h-full min-w-0 flex-col gap-1 rounded-xl bg-ink-0 px-3 py-2.5';
-  const body = (x: (typeof tiles)[number]) => (
-    <>
-      <span className="flex items-center gap-1.5 text-[12px] text-ink-500"><span className="text-brand-600">{x.icon}</span><span className="truncate">{x.label}</span></span>
-      <span className="truncate text-[14px] font-bold text-ink-900">{x.value}</span>
-    </>
-  );
+  const chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink-50 px-2.5 py-1 text-[12.5px] font-medium text-ink-800 ring-1 ring-ink-100';
   return (
-    <ul className={`mt-3 grid gap-2 ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} data-testid="trust-chips">
-      {tiles.map((x) => (
-        <li key={x.label}>{x.href ? <Link href={x.href} className={tile}>{body(x)}</Link> : <div className={tile}>{body(x)}</div>}</li>
-      ))}
+    <ul className="mt-3 flex flex-wrap gap-1.5" data-testid="trust-chips">
+      {cod && <li className={chip}><Banknote className="size-3.5 text-brand-600" aria-hidden />{t('product.chipCod')}</li>}
+      <li><Link href={paths.returnsPolicy(t.locale)} className={`${chip} hover:ring-brand-200`}><RotateCcw className="size-3.5 text-brand-600" aria-hidden />{returnDays > 0 ? t('product.chipReturns', { n: returnDays }) : t('product.chipNoReturns')}</Link></li>
+      {warrantyMonths > 0 && <li className={chip}><ShieldCheck className="size-3.5 text-brand-600" aria-hidden />{t.plural('product.warranty', warrantyMonths)}</li>}
     </ul>
   );
 }
 
+/** "Tell me when it is back": saves the product with the back-in-stock alert on (email, app, WhatsApp if chosen). */
 function NotifyMe({ productId }: { productId: string }) {
   const t = useT();
   const { status } = useSession();
