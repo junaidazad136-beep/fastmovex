@@ -1,9 +1,9 @@
 import {
   BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res,
-  UploadedFile, UseGuards, UseInterceptors,
+  UploadedFile, UploadedFiles, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthUser, SellerContext } from '../common/auth-user';
@@ -11,6 +11,7 @@ import { CurrentSeller, CurrentUser, Public, RequirePermissions, SellerAccess } 
 import { SellerGuard } from '../common/guards/seller.guard';
 import { UPLOAD_LIMITS } from '../storage/file-validation';
 import { AdminProductsService } from './admin-products.service';
+import { AI_MAX_PHOTOS, AiDraftService } from './ai-draft.service';
 import { AdminCatalogService } from './admin-catalog.service';
 import { CatalogCsvService } from './catalog-csv.service';
 import {
@@ -53,7 +54,7 @@ export class PublicProductsController {
 @UseGuards(SellerGuard) // approved sellers only; seller comes from the token, never the URL
 @Controller({ path: 'seller', version: '1' })
 export class SellerProductsController {
-  constructor(private readonly products: SellerProductsService, private readonly csv: CatalogCsvService) {}
+  constructor(private readonly products: SellerProductsService, private readonly csv: CatalogCsvService, private readonly ai: AiDraftService) {}
 
   @Get('products') list(@CurrentSeller() s: SellerContext, @Query() q: SellerProductsQuery) {
     return this.products.list(s, q);
@@ -81,6 +82,20 @@ export class SellerProductsController {
     if (!file?.buffer?.length) throw new BadRequestException('Attach a CSV file in the "file" field');
     if (file.buffer.includes(0)) throw new BadRequestException('This is not a text (CSV) file. In Excel choose File → Save as → CSV UTF-8.');
     return this.csv.import(file.buffer, dryRun === 'true' || dryRun === '1', u.id, await this.csv.sellerScope(s));
+  }
+
+  // ---- "photo to product": the AI reads 1–3 photos and fills the form; nothing is saved here, the seller checks and saves
+
+  @Get('products/ai-draft/status') aiStatus(@CurrentSeller() s: SellerContext) {
+    return this.ai.status(s);
+  }
+
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FilesInterceptor('files', AI_MAX_PHOTOS, { limits: { fileSize: UPLOAD_LIMITS.image, files: AI_MAX_PHOTOS } }))
+  @HttpCode(200) @Post('products/ai-draft')
+  aiDraft(@CurrentSeller() s: SellerContext, @UploadedFiles() files: Express.Multer.File[] | undefined) {
+    return this.ai.draft(s, files);
   }
 
   @Post('products') create(@CurrentSeller() s: SellerContext, @Body() dto: CreateProductDto, @CurrentUser() u: AuthUser) {

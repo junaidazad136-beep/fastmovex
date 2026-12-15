@@ -1,6 +1,6 @@
 'use client';
 
-import { ImagePlus, Languages, Minus, Plus, Send, Trash2 } from 'lucide-react';
+import { ImagePlus, Languages, Minus, Plus, Send, Sparkles, Trash2, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -123,6 +123,71 @@ const basicsBody = (f: Basics) => ({
     : { multiBuyMinQty: null, multiBuyPercent: null }),
 });
 
+interface AiDraft { title: string; titleAr: string; shortDescription: string; shortDescriptionAr: string; description: string; descriptionAr: string; categoryId: string | null; brandId: string | null; unclear: boolean }
+
+/**
+ * "Fill from photos": 1–3 photos go to the API, which asks the AI for a title, description and category. Nothing is saved
+ * here and the price is never guessed; the seller checks the form. The photos are kept and added when the product is saved.
+ */
+function AiFill({ files, setFiles, onDraft }: { files: File[]; setFiles: (f: File[]) => void; onDraft: (d: AiDraft) => void }) {
+  const t = useT();
+  const [status, setStatus] = useState<{ enabled: boolean; maxPhotos: number; usedToday: number; dailyLimit: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ tone: 'ok' | 'warn' | 'error'; text: string } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+  useEffect(() => { api<typeof status>('/seller/products/ai-draft/status').then(setStatus).catch(() => setStatus(null)); }, []);
+  if (!status?.enabled) return null;
+  const max = status.maxPhotos;
+  const left = Math.max(0, status.dailyLimit - status.usedToday);
+
+  async function run() {
+    if (!files.length) return;
+    setBusy(true); setNote(null);
+    try {
+      const fd = new FormData();
+      files.forEach((f) => fd.append('files', f));
+      const d = await api<AiDraft>('/seller/products/ai-draft', { method: 'POST', body: fd });
+      setStatus((x) => (x ? { ...x, usedToday: x.usedToday + 1 } : x));
+      if (d.unclear) { setNote({ tone: 'warn', text: t('seller.form.ai.unclear') }); return; }
+      onDraft(d);
+      setNote({ tone: 'ok', text: d.categoryId ? t('seller.form.ai.done') : `${t('seller.form.ai.done')} ${t('seller.form.ai.noCategory')}` });
+    } catch (err) { setNote({ tone: 'error', text: errorMessage(err, t) }); } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="card space-y-3 p-4 sm:p-5" data-testid="ai-fill">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Sparkles className="size-5" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">{t('seller.form.ai.title')}</h2>
+          <p className="hint">{t('seller.form.ai.hint')}</p>
+        </div>
+      </div>
+      {files.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2">
+          {previews.map((u, i) => (
+            <li key={u} className="relative aspect-square overflow-hidden rounded-xl bg-ink-50">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+              <img src={u} alt="" className="size-full object-cover" />
+              <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} className="absolute end-1 top-1 flex size-7 items-center justify-center rounded-full bg-black/55 text-white" aria-label={t('seller.form.ai.remove')}><X className="size-4" aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="button" className="btn-secondary flex-1" disabled={busy} onClick={() => input.current?.click()} data-testid="ai-pick"><ImagePlus className="size-4" aria-hidden />{files.length ? t('seller.form.ai.retake') : t('seller.form.ai.pick')}</button>
+        <button type="button" className="btn-primary flex-1" disabled={busy || !files.length || left <= 0} onClick={() => void run()} data-testid="ai-run">{busy ? <Spinner /> : <Sparkles className="size-4" aria-hidden />}{busy ? t('seller.form.ai.working') : t('seller.form.ai.run')}</button>
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" tabIndex={-1} aria-hidden data-testid="ai-input"
+        onChange={(e) => { const picked = [...(e.target.files ?? [])].slice(0, max); e.target.value = ''; if (picked.length) { setFiles(picked); setNote(null); } }} />
+      {note && <p role="status" className={`rounded-xl p-3 text-sm ${note.tone === 'ok' ? 'bg-success-50 text-success-700' : note.tone === 'warn' ? 'bg-warning-50 text-warning-600' : 'bg-danger-50 text-danger-600'}`} data-testid="ai-note">{note.text}</p>}
+      <p className="hint">{files.length ? `${t('seller.form.ai.photosKept')} · ` : ''}{t('seller.form.ai.left', { count: left })}</p>
+    </section>
+  );
+}
+
 /** New product: the basics plus one price and stock. Photos come next (on the product's own page). */
 export function NewProductForm() {
   const t = useT();
@@ -133,6 +198,7 @@ export function NewProductForm() {
   const [f, setF] = useState<Basics>({ title: '', titleAr: '', shortDescription: '', shortDescriptionAr: '', brandId: '', categoryId: '', description: '', descriptionAr: '', warrantyMonths: '', returnPolicyDays: '', sizeChartId: '', multiBuyMinQty: '', multiBuyPercent: '' });
   const [v, setV] = useState({ price: '', oldPrice: '', stock: '1', sku: '', barcode: '' });
   const [skuTouched, setSkuTouched] = useState(false);
+  const [aiFiles, setAiFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { if (!skuTouched && f.title.trim().length >= 3) setV((x) => ({ ...x, sku: suggestSku(f.title) })); }, [f.title, skuTouched]);
@@ -154,6 +220,12 @@ export function NewProductForm() {
           }],
         },
       });
+      // the photos used for "Fill from photos" become the product's first photos (a failed one can be added again on the next page)
+      for (const file of aiFiles) {
+        const fd = new FormData();
+        fd.append('file', file);
+        await api(`/seller/products/${p.id}/images`, { method: 'POST', body: fd }).catch(() => {});
+      }
       toast({ tone: 'success', message: t('seller.form.created') });
       router.replace(paths.sellerProduct(t.locale, p.id));
     } catch (err) { setError(errorMessage(err, t)); } finally { setBusy(false); }
@@ -162,6 +234,10 @@ export function NewProductForm() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-2xl space-y-4" data-testid="new-product">
       <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('seller.form.newTitle')}</h1>
+      <AiFill files={aiFiles} setFiles={setAiFiles} onDraft={(d) => setF((x) => ({
+        ...x, title: d.title || x.title, titleAr: d.titleAr || x.titleAr, shortDescription: d.shortDescription || x.shortDescription, shortDescriptionAr: d.shortDescriptionAr || x.shortDescriptionAr,
+        description: d.description || x.description, descriptionAr: d.descriptionAr || x.descriptionAr, categoryId: d.categoryId ?? x.categoryId, brandId: d.brandId ?? x.brandId,
+      }))} />
       <section className="card p-4 sm:p-5"><BasicsFields f={f} setF={setF} /></section>
       <section className="card space-y-3 p-4 sm:p-5">
         <h2 className="font-semibold">{t('seller.form.priceStock')}</h2>

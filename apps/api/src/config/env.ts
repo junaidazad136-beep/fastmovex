@@ -100,6 +100,14 @@ export const envSchema = z.object({
   DEEPL_API_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   /** the once-a-minute background pass over older products, imports and store pages (tests turn it off) */
   TRANSLATE_SWEEP: z.enum(['on', 'off']).default('on'),
+  /** "Photo to product" for sellers: anthropic (needs ANTHROPIC_API_KEY), fake (tests / local) or off */
+  AI_PROVIDER: z.enum(['anthropic', 'fake', 'off']).default('anthropic'),
+  /** console.anthropic.com → API keys */
+  ANTHROPIC_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(20, 'ANTHROPIC_API_KEY looks too short').optional()),
+  /** the model that reads the photos; a small, cheap one is enough */
+  AI_MODEL: z.string().min(3).default('claude-haiku-5-5'),
+  /** AI drafts one store may make per day (keeps the bill in check) */
+  AI_DAILY_LIMIT: z.coerce.number().int().min(1).max(10_000).default(100),
   /** Public https address of this API, so gateways can call the webhook (e.g. https://api.fastmovex.qa). */
   API_PUBLIC_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
 });
@@ -131,6 +139,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     if (env.GOOGLE_JWKS_URL !== 'https://www.googleapis.com/oauth2/v3/certs') problems.push('GOOGLE_JWKS_URL must not be changed in production');
     if (env.APPLE_JWKS_URL !== 'https://appleid.apple.com/auth/keys') problems.push('APPLE_JWKS_URL must not be changed in production');
     if (env.TRANSLATE_PROVIDER === 'fake') problems.push('TRANSLATE_PROVIDER=fake is for tests only (use deepl or off)');
+    if (env.AI_PROVIDER === 'fake') problems.push('AI_PROVIDER=fake is for tests only (use anthropic or off)');
     if (env.DEEPL_API_URL) problems.push('DEEPL_API_URL is for tests only; remove it in production');
     if (!!env.VAPID_PUBLIC_KEY !== !!env.VAPID_PRIVATE_KEY) problems.push('Set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (or neither)');
     if (problems.length) throw new Error(`Unsafe production configuration:\n  ${problems.join('\n  ')}`);
